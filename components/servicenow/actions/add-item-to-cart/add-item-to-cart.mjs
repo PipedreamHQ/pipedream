@@ -78,6 +78,14 @@ export default {
       optional: true,
       trim: true,
     });
+    const cartBefore = cartName
+      ? undefined
+      : await this.servicenow.getCart({
+        $,
+      });
+    const existingCartItemIds = new Set(
+      catalogCartItems(cartBefore).map(({ cartItemId }) => cartItemId),
+    );
     const response = await this.servicenow.addItemToCart({
       $,
       catalogItemSysId: this.catalogItemSysId,
@@ -97,16 +105,20 @@ export default {
     const cart = cartName
       ? `cart ${cartName}`
       : "cart";
-    let matching = catalogCartItems(response).filter(
-      (item) => !item.catalogItemId || item.catalogItemId === this.catalogItemSysId,
+    if (cartName && !itemGuid) {
+      $.export("$summary", `Successfully added catalog item ${this.catalogItemSysId} to ${cart}`);
+      return response;
+    }
+    const isNewMatchingItem = (item) => (
+      (!item.catalogItemId || item.catalogItemId === this.catalogItemSysId)
+      && (!existingCartItemIds.has(item.cartItemId) || item.cartItemId === itemGuid)
     );
+    let matching = catalogCartItems(response).filter(isNewMatchingItem);
     if (!cartName && (!matching.length || itemGuid)) {
       const cart = await this.servicenow.getCart({
         $,
       });
-      matching = catalogCartItems(cart).filter(
-        (item) => !item.catalogItemId || item.catalogItemId === this.catalogItemSysId,
-      );
+      matching = catalogCartItems(cart).filter(isNewMatchingItem);
     }
     const cartItemId = itemGuid
       ? matching.find((item) => item.cartItemId === itemGuid)?.cartItemId

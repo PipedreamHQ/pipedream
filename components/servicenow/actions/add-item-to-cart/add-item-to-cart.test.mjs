@@ -39,6 +39,7 @@ test("finds cart item identities in ServiceNow recurring-price groups", () => {
 
 test("reserves and verifies an attachment staging cart item", async () => {
   const addCalls = [];
+  let getCartCalls = 0;
   const context = {
     ...action,
     catalogItemSysId: CATALOG_ITEM_ID,
@@ -56,6 +57,14 @@ test("reserves and verifies an attachment staging cart item", async () => {
         };
       },
       async getCart() {
+        getCartCalls += 1;
+        if (getCartCalls === 1) {
+          return {
+            none: {
+              items: [],
+            },
+          };
+        }
         return {
           none: {
             items: [
@@ -78,6 +87,37 @@ test("reserves and verifies an attachment staging cart item", async () => {
   assert.equal(addCalls[0].data.sysparm_item_guid, ITEM_GUID);
 });
 
+test("uses the returned reserved id without querying the default cart for a named cart", async () => {
+  const response = {
+    cart_id: "cart_plan_42",
+    items: [{
+      cart_item_id: ITEM_GUID,
+      catalog_item_id: CATALOG_ITEM_ID,
+    }],
+  };
+  const context = {
+    ...action,
+    catalogItemSysId: CATALOG_ITEM_ID,
+    quantity: 1,
+    cartName: "cart_plan_42",
+    itemGuid: ITEM_GUID,
+    servicenow: {
+      async addItemToCart({ data }) {
+        assert.equal(data.sysparm_cart_name, "cart_plan_42");
+        assert.equal(data.sysparm_item_guid, ITEM_GUID);
+        return response;
+      },
+      async getCart() {
+        assert.fail("the default cart cannot verify a named cart line");
+      },
+    },
+  };
+  const result = await action.run.call(context, {
+    $: exportProbe(),
+  });
+  assert.equal(result.cart_item_id, ITEM_GUID);
+});
+
 test("returns the actual cart item created when no reserved guid is requested", async () => {
   const actualCartItemId = "d".repeat(32);
   const context = {
@@ -98,6 +138,13 @@ test("returns the actual cart item created when no reserved guid is requested", 
           ],
         };
       },
+      async getCart() {
+        return {
+          none: {
+            items: [],
+          },
+        };
+      },
     },
   };
 
@@ -108,7 +155,57 @@ test("returns the actual cart item created when no reserved guid is requested", 
   assert.equal(response.cart_item_id, actualCartItemId);
 });
 
+test("returns the newly added line when the cart already contains the same catalog item", async () => {
+  const existingCartItemId = "d".repeat(32);
+  const newCartItemId = "e".repeat(32);
+  let getCartCalls = 0;
+  const context = {
+    ...action,
+    catalogItemSysId: CATALOG_ITEM_ID,
+    quantity: 1,
+    variables: {},
+    servicenow: {
+      async addItemToCart() {
+        return {
+          cart_id: "default",
+        };
+      },
+      async getCart() {
+        getCartCalls += 1;
+        return {
+          none: {
+            items: getCartCalls === 1
+              ? [
+                {
+                  cart_item_id: existingCartItemId,
+                  catalog_item_id: CATALOG_ITEM_ID,
+                },
+              ]
+              : [
+                {
+                  cart_item_id: existingCartItemId,
+                  catalog_item_id: CATALOG_ITEM_ID,
+                },
+                {
+                  cart_item_id: newCartItemId,
+                  catalog_item_id: CATALOG_ITEM_ID,
+                },
+              ],
+          },
+        };
+      },
+    },
+  };
+
+  const response = await action.run.call(context, {
+    $: exportProbe(),
+  });
+
+  assert.equal(response.cart_item_id, newCartItemId);
+});
+
 test("fails closed when ServiceNow ignores the reserved item GUID", async () => {
+  let getCartCalls = 0;
   const context = {
     ...action,
     catalogItemSysId: CATALOG_ITEM_ID,
@@ -120,14 +217,17 @@ test("fails closed when ServiceNow ignores the reserved item GUID", async () => 
         return {};
       },
       async getCart() {
+        getCartCalls += 1;
         return {
           none: {
-            items: [
-              {
-                cart_item_id: "c".repeat(32),
-                catalog_item_id: CATALOG_ITEM_ID,
-              },
-            ],
+            items: getCartCalls === 1
+              ? []
+              : [
+                {
+                  cart_item_id: "c".repeat(32),
+                  catalog_item_id: CATALOG_ITEM_ID,
+                },
+              ],
           },
         };
       },

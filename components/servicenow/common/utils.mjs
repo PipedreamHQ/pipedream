@@ -67,7 +67,7 @@ export function assertSafeQueryValue(value, label) {
 
 const SYS_ID = /^[0-9a-f]{32}$/i;
 
-function assertSysId(id, message) {
+function assertNormalizedSysId(id, message) {
   if (!SYS_ID.test(id)) {
     throw new ConfigurationError(`${message}. Got: \`${id}\`.`);
   }
@@ -80,7 +80,7 @@ export function sysId(value, label) {
   if (!id) {
     throw new ConfigurationError(`\`${label}\` is required.`);
   }
-  return assertSysId(id, `\`${label}\` must be a 32-character ServiceNow \`sys_id\``);
+  return assertNormalizedSysId(id, `\`${label}\` must be a 32-character ServiceNow \`sys_id\``);
 }
 
 // 1 to `max` distinct ServiceNow `sys_id`s, trimmed and lowercased, in input order.
@@ -91,7 +91,7 @@ export function sysIdList(value, label, max) {
       : [
         value,
       ]).map((id) => String(id ?? "").trim()).filter(Boolean)
-      .map((id) => assertSysId(id, `\`${label}\` must hold 32-character ServiceNow \`sys_id\`s`))),
+      .map((id) => assertNormalizedSysId(id, `\`${label}\` must hold 32-character ServiceNow \`sys_id\`s`))),
   ];
   if (!ids.length || ids.length > max) {
     throw new ConfigurationError(`\`${label}\` must list 1-${max} \`sys_id\`s. Got ${ids.length}.`);
