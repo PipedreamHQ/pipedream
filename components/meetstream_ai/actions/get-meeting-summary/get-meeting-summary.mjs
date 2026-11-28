@@ -11,7 +11,7 @@ export default {
   type: "action",
   annotations: {
     destructiveHint: false,
-    openWorldHint: false,
+    openWorldHint: true,
     readOnlyHint: true,
   },
   props: {
@@ -31,7 +31,7 @@ export default {
     limit: {
       type: "integer",
       label: "Maximum Highlights",
-      description: "Select between 1 and 20 speaker-attributed excerpts",
+      description: "Number of speaker-attributed excerpts from 1 to 20, for example `5`",
       default: 5,
       min: 1,
       max: 20,

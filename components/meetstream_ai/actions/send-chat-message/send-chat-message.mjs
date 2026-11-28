@@ -22,7 +22,7 @@ export default {
     message: {
       type: "string",
       label: "Message",
-      description: "Meeting chat text, 1 to 2000 characters after trimming",
+      description: "Meeting chat text, 1 to 2000 characters after trimming, for example `The notes are ready.`",
     },
   },
   async run({ $ }) {

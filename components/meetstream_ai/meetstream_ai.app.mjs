@@ -1,6 +1,6 @@
-import axios from "axios";
+import { axios } from "@pipedream/platform";
 
-const statusHints = {
+const STATUS_HINTS = {
   400: "Check the request fields and the model or provider configured in MeetStream.",
   401: "Reconnect the MeetStream account with a valid API key.",
   403: "Confirm that the bot or agent belongs to the connected account.",
@@ -10,6 +10,10 @@ const statusHints = {
   429: "The API rate limit was reached.",
   503: "The service or bot command channel is temporarily unavailable.",
 };
+
+function isSuccessfulStatus(status) {
+  return status >= 200 && status < 300;
+}
 
 function segment(id) {
   if (typeof id !== "string" || !id.trim() || id === "." || id === "..") {
@@ -25,12 +29,12 @@ export default {
     botId: {
       type: "string",
       label: "Bot ID",
-      description: "The bot_id returned by Create Bot",
+      description: "The `bot_id` returned by **Create Bot**, for example `00000000-0000-4000-8000-000000000003`.",
     },
     transcriptId: {
       type: "string",
       label: "Transcript ID",
-      description: "An optional transcript_id for a specific transcription run. Defaults to the bot's first transcript.",
+      description: "The `transcript_id` returned by **Create Bot** when transcription is enabled, for example `00000000-0000-4000-8000-000000000004`. Omit it to read the bot's first transcript.",
       optional: true,
     },
   },
@@ -46,39 +50,33 @@ export default {
       };
     },
     async _makeRequest({
-      path, headers, returnFullResponse = false, ...opts
+      $, path, headers, returnFullResponse = false, validateStatus = isSuccessfulStatus, ...opts
     }) {
+      const authHeaders = this._headers();
+      let response;
       try {
-        delete opts.$;
-        const response = await axios({
+        response = await axios($, {
           ...opts,
           url: this._baseUrl() + path,
           headers: {
             ...headers,
-            ...this._headers(),
+            ...authHeaders,
           },
           maxRedirects: 0,
           timeout: 30000,
+          debug: false,
+          // Handle HTTP failures here so the platform does not export a provider error body.
+          validateStatus: () => true,
+          returnFullResponse: true,
         });
-        if (returnFullResponse) {
-          const {
-            data, status, statusText, headers,
-          } = response;
-          return {
-            data,
-            status,
-            statusText,
-            headers,
-          };
-        }
-        return response.data;
       } catch (error) {
-        if (!error.response) throw new Error(`MeetStream request failed: ${error.code || error.message}`);
-        const {
-          status, headers: responseHeaders,
-        } = error.response;
-        // Upstream errors may echo private inputs. Expose the status and safe recovery guidance.
-        const hint = statusHints[status] || "Inspect the request in your MeetStream dashboard.";
+        throw new Error(`MeetStream request failed: ${error.code || "network error"}`);
+      }
+      const {
+        data, status, statusText, headers: responseHeaders,
+      } = response;
+      if (!validateStatus(status)) {
+        const hint = STATUS_HINTS[status] || "Inspect the request in your MeetStream dashboard.";
         const retryAfter = responseHeaders?.["retry-after"];
         const retry = /^\d{1,8}$/.test(retryAfter || "")
           ? ` Retry after ${retryAfter} seconds.`
@@ -87,13 +85,21 @@ export default {
         failure.status = status;
         throw failure;
       }
+      return returnFullResponse
+        ? {
+          data,
+          status,
+          statusText,
+          headers: responseHeaders,
+        }
+        : data;
     },
     createBotInstance(opts = {}) {
       const hasKey = Boolean(opts.headers?.["Idempotency-Key"]);
       return this._makeRequest({
         method: "POST",
         path: "/bots/create_bot",
-        validateStatus: (status) => (status >= 200 && status < 300) || (status === 507 && hasKey),
+        validateStatus: (status) => isSuccessfulStatus(status) || (status === 507 && hasKey),
         ...opts,
       });
     },

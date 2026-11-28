@@ -24,14 +24,14 @@ export default {
       label: "Workspace Webhook Signing Secret",
       secret: true,
       optional: true,
-      description: "Enter the signing secret generated for this endpoint in MeetStream. Takes precedence over a per-bot token.",
+      description: "Use the signing secret generated for this endpoint in MeetStream. Illustrative only: `example-signing-secret`. Takes precedence over a per-bot token.",
     },
     callbackToken: {
       type: "string",
       label: "Per-bot Callback Token",
       secret: true,
       optional: true,
-      description: "For an unsigned per-bot callback only. Generate 32 random bytes as hex and append it as /<token> to the source URL.",
+      description: "For unsigned per-bot callbacks, generate 32 random bytes as hex and append /<token> to the source URL. Format example only, never use this value: `0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef`.",
     },
   },
   async run({
@@ -69,8 +69,22 @@ export default {
     const age = Date.now() - ts;
     if (age > 3 * 60 * 60 * 1000 || age < -5 * 60 * 1000) return respond(401);
 
+    // A bot can have multiple transcription runs. A dashboard resend strips the
+    // original identity and changes its timestamp, so it cannot identify a run.
+    if (!event.transcript_id && !event.event_id && !event.bot_event && "status" in event) {
+      return this.http.respond({
+        status: 422,
+        body: "This dashboard resend has no event or transcript ID. Run Get Meeting Summary with the transcript ID.",
+      });
+    }
+    const id = event.transcript_id
+      ? digest(JSON.stringify([
+        event.bot_id,
+        event.transcript_id,
+      ])).toString("hex")
+      : event.event_id || digest(bodyRaw).toString("hex");
     this.$emit(event, {
-      id: event.event_id || digest(bodyRaw).toString("hex"),
+      id,
       summary: `Transcript ready for bot ${event.bot_id}`,
       ts,
     });

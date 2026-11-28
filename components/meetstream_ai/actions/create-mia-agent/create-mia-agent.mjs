@@ -16,12 +16,12 @@ export default {
     agentName: {
       type: "string",
       label: "Agent Name",
-      description: "Display name for the configuration",
+      description: "Display name for the configuration, for example `Meeting Assistant`",
     },
     mode: {
       type: "string",
       label: "Mode",
-      description: "Agent operating mode",
+      description: "Agent operating mode, for example `pipeline`",
       options: [
         "pipeline",
         "realtime",
@@ -31,18 +31,18 @@ export default {
     model: {
       type: "object",
       label: "Model",
-      description: "Model configuration including provider and system_prompt. Pipeline mode also requires model.",
+      description: "Model settings. Pipeline example: `{\"provider\":\"openai\",\"model\":\"gpt-4.1-mini\",\"system_prompt\":\"Summarize decisions.\",\"key_source\":\"meetstream\"}`.",
     },
     voice: {
       type: "object",
       label: "Voice",
-      description: "Pipeline voice configuration including provider and voice_id",
+      description: "Pipeline voice settings, for example `{\"provider\":\"openai\",\"voice_id\":\"alloy\",\"key_source\":\"meetstream\"}`.",
       optional: true,
     },
     transcriber: {
       type: "object",
       label: "Transcriber",
-      description: "Pipeline speech-to-text configuration including provider",
+      description: "Pipeline speech-to-text settings, for example `{\"provider\":\"deepgram\",\"model\":\"nova-3\",\"key_source\":\"meetstream\"}`.",
       optional: true,
     },
   },

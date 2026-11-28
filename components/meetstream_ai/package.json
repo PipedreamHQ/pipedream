@@ -1,6 +1,6 @@
 {
   "name": "@pipedream/meetstream_ai",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "Pipedream Meetstream AI Components",
   "main": "meetstream_ai.app.mjs",
   "keywords": [
@@ -13,6 +13,6 @@
     "access": "public"
   },
   "dependencies": {
-    "axios": "^1.15.2"
+    "@pipedream/platform": "^3.4.0"
   }
 }
