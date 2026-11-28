@@ -1,0 +1,79 @@
+import {
+  createHash, createHmac, timingSafeEqual,
+} from "node:crypto";
+
+function digest(value) {
+  return createHash("sha256").update(value)
+    .digest();
+}
+
+export default {
+  key: "meetstream_ai-transcript-ready",
+  name: "New Ready Transcript (Instant)",
+  description: "Emit new completed post-call transcript event from a signed workspace endpoint or private per-bot callback. [See the documentation](https://docs.meetstream.ai/guides/webhooks/webhooks-and-events)",
+  version: "0.0.1",
+  type: "source",
+  dedupe: "unique",
+  props: {
+    http: {
+      type: "$.interface.http",
+      customResponse: true,
+    },
+    signingSecret: {
+      type: "string",
+      label: "Workspace Webhook Signing Secret",
+      secret: true,
+      optional: true,
+      description: "Enter the signing secret generated for this endpoint in MeetStream. Takes precedence over a per-bot token.",
+    },
+    callbackToken: {
+      type: "string",
+      label: "Per-bot Callback Token",
+      secret: true,
+      optional: true,
+      description: "For an unsigned per-bot callback only. Generate 32 random bytes as hex and append it as /<token> to the source URL.",
+    },
+  },
+  async run({
+    method, path, headers, bodyRaw,
+  }) {
+    const respond = (status) => this.http.respond({
+      status,
+    });
+    if (method !== "POST") return respond(405);
+    if (!this.signingSecret && !this.callbackToken) return respond(503);
+    if (typeof bodyRaw !== "string") return respond(400);
+    if (this.signingSecret) {
+      const signature = headers["x-meetstream-signature"];
+      if (!/^sha256=[0-9a-f]{64}$/i.test(signature || "")) return respond(401);
+      const actual = createHmac("sha256", this.signingSecret).update(bodyRaw)
+        .digest();
+      if (!timingSafeEqual(actual, Buffer.from(signature.slice(7), "hex"))) return respond(401);
+    } else {
+      if (!/^[0-9a-f]{64}$/i.test(this.callbackToken)) return respond(503);
+      if (!timingSafeEqual(digest(path || ""), digest(`/${this.callbackToken}`))) return respond(401);
+    }
+
+    let event;
+    try {
+      event = JSON.parse(bodyRaw);
+    } catch {
+      return respond(400);
+    }
+    if (!event || typeof event !== "object" || Array.isArray(event)) return respond(400);
+    if ((event.bot_event ?? event.event) !== "transcription.processed") return respond(204);
+    if (typeof event.bot_id !== "string" || !event.bot_id.trim()) return respond(400);
+    const ts = Date.parse(event.timestamp);
+    if (!Number.isFinite(ts)) return respond(400);
+    // MeetStream's last automatic retry is roughly 2h40m after the original timestamp.
+    const age = Date.now() - ts;
+    if (age > 3 * 60 * 60 * 1000 || age < -5 * 60 * 1000) return respond(401);
+
+    this.$emit(event, {
+      id: event.event_id || digest(bodyRaw).toString("hex"),
+      summary: `Transcript ready for bot ${event.bot_id}`,
+      ts,
+    });
+    return respond(204);
+  },
+};

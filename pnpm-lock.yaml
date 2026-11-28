@@ -9785,9 +9785,9 @@ importers:
 
   components/meetstream_ai:
     dependencies:
-      '@pipedream/platform':
-        specifier: ^3.1.1
-        version: 3.1.1
+      axios:
+        specifier: ^1.15.2
+        version: 1.15.2
 
   components/meetup: {}
 
