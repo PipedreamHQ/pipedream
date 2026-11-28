@@ -119,6 +119,14 @@ export default {
         ...opts,
       });
     },
+    getTranscriptions({
+      botId, ...opts
+    }) {
+      return this._makeRequest({
+        path: `/bots/${segment(botId)}/transcriptions`,
+        ...opts,
+      });
+    },
     getTranscript({
       botId, transcriptId, ...opts
     }) {

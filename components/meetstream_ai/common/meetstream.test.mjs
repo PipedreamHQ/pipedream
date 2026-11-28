@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import test from "node:test";
+import summary from "../actions/get-meeting-summary/get-meeting-summary.mjs";
 import app from "../meetstream_ai.app.mjs";
 import source from "../sources/transcript-ready/transcript-ready.mjs";
 
@@ -115,4 +116,59 @@ test("redelivery keeps a stable ID while separate transcripts for a bot remain d
     status: 422,
     emittedId: undefined,
   });
+});
+
+test("a recap only reads an unambiguous post-call run belonging to the bot", async () => {
+  const runs = [
+    {
+      provider: "meeting_captions",
+      transcript_id: null,
+    },
+    {
+      provider: "meetstream",
+      transcript_id: "first",
+    },
+  ];
+  const reads = [];
+  const client = {
+    async getTranscriptions({ botId }) {
+      assert.equal(botId, "example");
+      return {
+        transcriptions: runs,
+      };
+    },
+    async getTranscript({ transcriptId }) {
+      reads.push(transcriptId);
+      return {
+        status: 200,
+        data: [
+          {
+            speaker: "Ari",
+            transcript: "Ship on Tuesday.",
+          },
+        ],
+      };
+    },
+  };
+  const recap = (transcriptId) => summary.run.call({
+    meetstreamAi: client,
+    botId: "example",
+    transcriptId,
+  }, {
+    $: {
+      export() {},
+    },
+  });
+  assert.equal((await recap()).transcript_id, "first");
+  runs.push({
+    provider: "deepgram",
+    transcript_id: "second",
+  });
+  await assert.rejects(recap(), /multiple post-call runs/);
+  await assert.rejects(recap("from-another-bot"), /No matching/);
+  assert.equal((await recap("second")).transcript_id, "second");
+  assert.deepEqual(reads, [
+    "first",
+    "second",
+  ]);
 });
