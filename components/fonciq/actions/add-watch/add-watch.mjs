@@ -41,7 +41,7 @@ export default {
     idempotencyKey: {
       type: "string",
       label: "Clé d'idempotence (optionnel) / Idempotency key (optional)",
-      description: "Valeur stable qui identifie cette création, ex. `{{steps.trigger.context.id}}`. Une reprise avec la même clé ne crée pas une deuxième surveillance. Vide : clé dérivée du lot, de l'URL, de la cadence et du compte. / Stable value identifying this creation, e.g. `{{steps.trigger.context.id}}`. A retry with the same key does not create a second watch. Empty: key derived from lot, URL, cadence and account.",
+      description: "Valeur stable qui identifie cette création, ex. `{{steps.trigger.context.id}}`, une clé par demande. Une reprise avec la même clé ne crée pas une deuxième surveillance. Vide : clé dérivée du lot, de l'URL, de la cadence et du compte. / Stable value identifying this creation, e.g. `{{steps.trigger.context.id}}`, one key per request. A retry with the same key does not create a second watch. Empty: key derived from lot, URL, cadence and account.",
       optional: true,
     },
   },
