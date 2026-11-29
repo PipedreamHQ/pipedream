@@ -5,7 +5,7 @@ export default {
   key: "linkedin-create-text-post-organization",
   name: "Create a Simple Post (Organization)",
   description: "Create post on LinkedIn using text, URL or article. [See the documentation](https://learn.microsoft.com/en-us/linkedin/marketing/integrations/community-management/shares/posts-api?view=li-lms-2022-11&tabs=http#create-organic-posts) for more information",
-  version: "0.0.14",
+  version: "0.1.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -52,12 +52,18 @@ export default {
       };
     }
     const response = await this.linkedin.createPost({
+      returnFullResponse: true,
       $,
       data,
     });
-    $.export("$summary", "Successfully created a new Post as Organization");
-    return response || {
+    // LinkedIn returns the new post's URN in the `x-restli-id` response header, not in the body
+    const postId = response?.headers?.["x-restli-id"];
+    $.export("$summary", postId
+      ? `Successfully created a new Post as Organization with ID ${postId}`
+      : "Successfully created a new Post as Organization");
+    return {
       success: true,
+      id: postId,
     };
   },
 };
