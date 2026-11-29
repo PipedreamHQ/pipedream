@@ -593,10 +593,15 @@ export default {
     },
   },
   methods: {
+    // Some connected accounts have no api_domain in $auth; fall back to the
+    // global Pipedrive API host so requests never go to "undefined/...".
+    _apiDomain() {
+      return this.$auth.api_domain || "https://api.pipedrive.com";
+    },
     api(model, version = "v1") {
       const config = new pd[version].Configuration({
         accessToken: this.$auth.oauth_access_token,
-        basePath: `${this.$auth.api_domain}/api/${version}`,
+        basePath: `${this._apiDomain()}/api/${version}`,
       });
       return new pd[version][model](config);
     },
@@ -775,7 +780,7 @@ export default {
     }) {
       return axios($, {
         method,
-        url: `${this.$auth.api_domain}/api/v2${path}`,
+        url: `${this._apiDomain()}/api/v2${path}`,
         headers: {
           Authorization: `Bearer ${this.$auth.oauth_access_token}`,
         },

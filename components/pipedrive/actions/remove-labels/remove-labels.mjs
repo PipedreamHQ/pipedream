@@ -11,9 +11,10 @@ const ENTITY_TYPES = [
 export default {
   key: "pipedrive-remove-labels",
   name: "Remove Labels",
-  description: "Removes one or more specific labels from a lead, person, deal, or organization in Pipedrive, leaving all other labels intact. [See the documentation](https://developers.pipedrive.com/docs/api/v1)",
-  version: "0.0.2",
+  description: "Removes one or more specific labels from a lead, person, deal or organization in Pipedrive, leaving all its other labels intact. Use it to untag a record; pass the `type`, the record's `entityId` and the `labelIds` to remove. To add labels use **Add Labels** instead; to see a label's id use the List Lead, Person, Organization or Deal Label IDs Options action for that type. The labels are read first and written back, so a label change made by someone else in between can be overwritten. Returns the updated record including its remaining `label_ids`, or the unchanged record if none of the labels were on it. Example: type=`person`, entityId=`1042`, labelIds=`[\"12\"]` → the person without label 12. [See the documentation](https://developers.pipedrive.com/docs/api/v1/Leads#updateLead)",
+  version: "1.0.0",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: true,
     openWorldHint: true,
@@ -24,27 +25,18 @@ export default {
     type: {
       type: "string",
       label: "Entity Type",
-      description: "The type of the item to remove labels from",
+      description: "The kind of record to remove labels from, e.g. `person`.",
       options: ENTITY_TYPES,
-      reloadProps: true,
     },
     entityId: {
-      propDefinition: [
-        pipedriveApp,
-        "entityId",
-        ({ type }) => ({
-          type,
-        }),
-      ],
+      type: "string",
+      label: "Entity ID",
+      description: "The ID of the record to remove labels from: a lead UUID or a numeric person, deal or organization ID. Use **Get All Leads**, **List Persons**, **List Deals** or **List Organizations** to get it, e.g. `1042`.",
     },
     labelIds: {
-      propDefinition: [
-        pipedriveApp,
-        "removeLabelIds",
-        ({ type }) => ({
-          type,
-        }),
-      ],
+      type: "string[]",
+      label: "Label IDs",
+      description: "The IDs of the labels to remove. Use **List Lead Label IDs Options**, **List Person Label IDs Options**, **List Organization Label IDs Options** or **List Deal Label IDs Options** for the record's type to get them, e.g. `[\"12\"]`.",
     },
   },
   methods: {
@@ -70,45 +62,30 @@ export default {
       throw new ConfigurationError("Please select at least one label to remove.");
     }
 
-    let updatedItem;
-    try {
-      const item = await this.getItem(type, entityId);
-      const currentLabelIds = item?.label_ids ?? [];
+    const item = await this.getItem(type, entityId);
+    const currentLabelIds = item?.label_ids ?? [];
 
-      const removeSet = new Set(labelIds.map(String));
-      const updatedLabelIds = currentLabelIds.filter(
-        (id) => !removeSet.has(String(id)),
-      );
+    const removeSet = new Set(labelIds.map(String));
+    const updatedLabelIds = currentLabelIds.filter(
+      (id) => !removeSet.has(String(id)),
+    );
 
-      const removedCount = currentLabelIds.length - updatedLabelIds.length;
-      if (removedCount === 0) {
-        $.export("$summary", "No matching labels found on the item — nothing was changed.");
-        return item;
-      }
-
-      const response = await this.pipedriveApp[`update${this.capitalizedType(type)}`]({
-        [`${type}Id`]: entityId,
-        label_ids: updatedLabelIds,
-      });
-      updatedItem = response?.data ?? response;
-
-      $.export(
-        "$summary",
-        `Successfully removed ${removedCount} label(s) from the ${type}. ${updatedLabelIds.length} label(s) remain.`,
-      );
-    } catch (error) {
-      if (error instanceof ConfigurationError) {
-        throw error;
-      }
-      let serialized;
-      try {
-        serialized = JSON.stringify(error, null, 2);
-      } catch {
-        serialized = String(error);
-      }
-      const message = error?.message ?? serialized;
-      throw new Error(`Failed to update ${type} labels: ${message}`);
+    const removedCount = currentLabelIds.length - updatedLabelIds.length;
+    if (removedCount === 0) {
+      $.export("$summary", "No matching labels found on the item — nothing was changed.");
+      return item;
     }
+
+    const response = await this.pipedriveApp[`update${this.capitalizedType(type)}`]({
+      [`${type}Id`]: entityId,
+      label_ids: updatedLabelIds,
+    });
+    const updatedItem = response?.data ?? response;
+
+    $.export(
+      "$summary",
+      `Successfully removed ${removedCount} label(s) from the ${type}. ${updatedLabelIds.length} label(s) remain.`,
+    );
 
     return updatedItem;
   },
