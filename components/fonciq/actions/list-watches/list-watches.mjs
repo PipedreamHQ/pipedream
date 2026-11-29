@@ -11,17 +11,18 @@ export default {
     readOnlyHint: true,
   },
   type: "action",
-  description: `${APP_DESCRIPTION_FR} GET /v1/watches (portée watches:write). / ${APP_DESCRIPTION_EN} GET /v1/watches (scope watches:write).`,
+  ai: "optimized",
+  description: `${APP_DESCRIPTION_FR} Liste les surveillances de lots du compte (portée watches:write). / ${APP_DESCRIPTION_EN} Lists the account's lot watches (scope watches:write).`,
   props: {
     fonciq,
     lot: {
       propDefinition: [fonciq, "lot"],
       optional: true,
-      description: "Filtrer par lot (optionnel) / Filter by lot (optional).",
+      description: "Ne garder que les surveillances de ce lot, ex. `1234567`. / Keep only the watches on this lot, e.g. `1234567`.",
     },
   },
   async run({ $ }) {
-    const body = await this.fonciq.fonciqRequest($, { path: "/v1/watches" });
+    const body = await this.fonciq.listWatches($);
     const watches = body.watches || [];
     const lotFilter = (this.lot || "").trim();
     const filtered = lotFilter ? watches.filter((w) => w.lot === lotFilter) : watches;

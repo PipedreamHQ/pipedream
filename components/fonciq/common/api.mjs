@@ -26,7 +26,3 @@ export async function fonciqRequest($, $auth, {
     },
   });
 }
-
-export function newIdempotencyKey() {
-  return crypto.randomUUID();
-}

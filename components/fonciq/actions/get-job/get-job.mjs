@@ -11,7 +11,8 @@ export default {
     readOnlyHint: true,
   },
   type: "action",
-  description: `${APP_DESCRIPTION_FR} GET /v1/jobs/{id}. / ${APP_DESCRIPTION_EN} GET /v1/jobs/{id}.`,
+  ai: "optimized",
+  description: `${APP_DESCRIPTION_FR} Renvoie l'état d'une demande au Registre (en attente, réussie, échouée). / ${APP_DESCRIPTION_EN} Returns the status of a registry request (pending, succeeded, failed).`,
   props: {
     fonciq,
     jobId: {
@@ -23,9 +24,7 @@ export default {
     if (!jobId) {
       throw new Error("jobId est requis. / jobId is required.");
     }
-    const job = await this.fonciq.fonciqRequest($, {
-      path: `/v1/jobs/${encodeURIComponent(jobId)}`,
-    });
+    const job = await this.fonciq.getJob($, jobId);
     $.export("$summary", `Job ${jobId}: ${job.status}`);
     return job;
   },

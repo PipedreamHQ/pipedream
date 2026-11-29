@@ -16,7 +16,8 @@ export default {
     readOnlyHint: true,
   },
   type: "action",
-  description: `${APP_DESCRIPTION_FR} Lignes structurées via GET /v1/jobs/{id}/results, GET /v1/documents/{id}/entries ou le profil stocké GET /v1/lots/{lot}. Un tirage Registre frais passe par POST /v1/registre/requests (${PAID_WALLET_FR}). / ${APP_DESCRIPTION_EN} Structured lines via GET /v1/jobs/{id}/results, GET /v1/documents/{id}/entries, or stored GET /v1/lots/{lot}. A fresh registry pull uses POST /v1/registre/requests (${PAID_WALLET_EN}).`,
+  ai: "optimized",
+  description: `${APP_DESCRIPTION_FR} Renvoie les lignes structurées de l'index des immeubles à partir d'une demande terminée, d'un document livré ou du profil stocké d'un lot. Ne commande rien : un nouveau tirage au Registre est une demande séparée (${PAID_WALLET_FR}). / ${APP_DESCRIPTION_EN} Returns the structured lines of the land index from a finished request, a delivered document, or a lot's stored profile. Orders nothing: a fresh registry pull is a separate request (${PAID_WALLET_EN}).`,
   props: {
     fonciq,
     jobId: {
@@ -24,14 +25,13 @@ export default {
       optional: true,
     },
     documentId: {
-      type: "string",
-      label: "Identifiant de document / Document ID",
+      propDefinition: [fonciq, "documentId"],
       optional: true,
     },
     lot: {
       propDefinition: [fonciq, "lot"],
       optional: true,
-      description: "Profil stocké / Stored profile.",
+      description: "Lot dont on lit le profil stocké, ex. `1234567`. Utilisez **Find Lot** pour le trouver. / Lot whose stored profile is read, e.g. `1234567`. Use **Find Lot** to find it.",
     },
   },
   async run({ $ }) {
@@ -40,26 +40,20 @@ export default {
     const lot = (this.lot || "").trim();
 
     if (jobId) {
-      const results = await this.fonciq.fonciqRequest($, {
-        path: `/v1/jobs/${encodeURIComponent(jobId)}/results`,
-      });
+      const results = await this.fonciq.getJobResults($, jobId);
       const blocks = results.indexes || (results.index ? [results.index] : []);
       $.export("$summary", `Job results for ${jobId}`);
       return blocks.map((block) => ({ ...block, source: "job", job_id: jobId }));
     }
 
     if (documentId) {
-      const block = await this.fonciq.fonciqRequest($, {
-        path: `/v1/documents/${encodeURIComponent(documentId)}/entries`,
-      });
+      const block = await this.fonciq.getDocumentEntries($, documentId);
       $.export("$summary", `Document entries for ${documentId}`);
       return [{ ...block, source: "document", document_id: documentId }];
     }
 
     if (lot) {
-      const profile = await this.fonciq.fonciqRequest($, {
-        path: `/v1/lots/${encodeURIComponent(lot)}`,
-      });
+      const profile = await this.fonciq.getLot($, lot);
       $.export("$summary", `Stored index for lot ${lot}`);
       return [
         {

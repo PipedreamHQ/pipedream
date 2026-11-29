@@ -11,7 +11,8 @@ export default {
     readOnlyHint: true,
   },
   type: "action",
-  description: `${APP_DESCRIPTION_FR} GET /v1/lots/resolve (adresse ou matricule) ou GET /v1/lots/{lot}. Sans consultation du Registre. / ${APP_DESCRIPTION_EN} GET /v1/lots/resolve (address or matricule) or GET /v1/lots/{lot}. Does not consult the registry.`,
+  ai: "optimized",
+  description: `${APP_DESCRIPTION_FR} Recherche un lot par numéro, adresse ou matricule. Sans consultation du Registre. / ${APP_DESCRIPTION_EN} Find a lot by number, address, or matricule. Does not consult the registry.`,
   props: {
     fonciq,
     lot: {
@@ -21,11 +22,13 @@ export default {
     address: {
       type: "string",
       label: "Adresse / Address",
+      description: "Adresse civique au Québec, ex. `1000 rue De La Gauchetière O, Montréal`. / Québec civic address, e.g. `1000 rue De La Gauchetière O, Montréal`.",
       optional: true,
     },
     matricule: {
       type: "string",
       label: "Matricule / Matricule",
+      description: "Matricule du rôle d'évaluation municipal, ex. `12345678900000000`. / Municipal assessment roll number, e.g. `12345678900000000`.",
       optional: true,
     },
   },
@@ -35,9 +38,7 @@ export default {
     const matricule = (this.matricule || "").trim();
 
     if (lot) {
-      const profile = await this.fonciq.fonciqRequest($, {
-        path: `/v1/lots/${encodeURIComponent(lot)}`,
-      });
+      const profile = await this.fonciq.getLot($, lot);
       $.export("$summary", `Lot ${lot}`);
       return profile;
     }
@@ -48,12 +49,9 @@ export default {
       );
     }
 
-    const resolved = await this.fonciq.fonciqRequest($, {
-      path: "/v1/lots/resolve",
-      params: {
-        ...(address ? { address } : {}),
-        ...(matricule ? { matricule } : {}),
-      },
+    const resolved = await this.fonciq.resolveLots($, {
+      ...(address ? { address } : {}),
+      ...(matricule ? { matricule } : {}),
     });
     const lots = resolved.lots || [];
     $.export("$summary", `Found ${lots.length} lot(s)`);

@@ -6,7 +6,7 @@ export default {
   name: "New Inscription on Lot",
   version: "0.0.1",
   type: "source",
-  description: `Triggers when a new registration number appears on GET /v1/lots/{lot} (stored profile). ${APP_DESCRIPTION_FR} Pour les webhooks de surveillance signés, utilisez votre URL Pipedream dans « Ajouter une surveillance ». / ${APP_DESCRIPTION_EN} For signed watch webhooks, use your Pipedream URL in Add watch.`,
+  description: `Emit new event when a new registration number appears on a lot's stored profile. ${APP_DESCRIPTION_FR} Pour les webhooks de surveillance signés, utilisez votre URL Pipedream dans **Add Watch**. / ${APP_DESCRIPTION_EN} For signed watch webhooks, use your Pipedream URL in **Add Watch**.`,
   dedupe: "unique",
   props: {
     fonciq,
@@ -39,9 +39,7 @@ export default {
       throw new Error("Le numéro de lot est requis. / Lot number is required.");
     }
 
-    const profile = await this.fonciq.fonciqRequest($, {
-      path: `/v1/lots/${encodeURIComponent(lot)}`,
-    });
+    const profile = await this.fonciq.getLot($, lot);
 
     const current = profile?.registre?.inscriptions || [];
     const previous = await this.loadInscriptions();
@@ -52,7 +50,6 @@ export default {
     }
 
     const added = current.filter((ins) => !previous.includes(ins));
-    await this.saveInscriptions(current);
 
     for (const inscription of added) {
       const item = {
@@ -68,6 +65,10 @@ export default {
         ts: Date.now(),
       });
     }
+
+    // Saved after the emits: a failed run re-emits (deduped by id) instead of
+    // skipping the inscriptions it did not reach.
+    await this.saveInscriptions(current);
   },
 };
 

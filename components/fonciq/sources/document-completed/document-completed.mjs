@@ -6,7 +6,7 @@ export default {
   name: "Document Completed",
   version: "0.0.1",
   type: "source",
-  description: `Triggers when GET /v1/jobs/{id} reports status succeeded. ${APP_DESCRIPTION_FR} Fournissez le job_id de POST /v1/registre/requests ou POST /v1/batches. / ${APP_DESCRIPTION_EN} Pass job_id from POST /v1/registre/requests or POST /v1/batches.`,
+  description: `Emit new event when a registry request finishes successfully. ${APP_DESCRIPTION_FR} Fournissez le job_id d'une demande d'index ou d'un lot de demandes. / ${APP_DESCRIPTION_EN} Pass the job_id of an index request or of a batch.`,
   dedupe: "unique",
   props: {
     fonciq,
@@ -39,25 +39,19 @@ export default {
       throw new Error("jobId est requis. / jobId is required.");
     }
 
-    const job = await this.fonciq.fonciqRequest($, {
-      path: `/v1/jobs/${encodeURIComponent(jobId)}`,
-    });
-
+    const job = await this.fonciq.getJob($, jobId);
     const prev = await this.loadLastStatus();
+
+    if (job.status === "succeeded" && prev !== "succeeded") {
+      this.$emit(job, {
+        id: job.id || jobId,
+        summary: `Document terminé / Document completed: ${jobId}`,
+        ts: Date.now(),
+      });
+    }
+
+    // Saved after the emit: a failed run re-checks instead of skipping the event.
     await this.saveLastStatus(job.status);
-
-    if (job.status !== "succeeded") {
-      return;
-    }
-    if (prev === "succeeded") {
-      return;
-    }
-
-    this.$emit(job, {
-      id: job.id || jobId,
-      summary: `Document terminé / Document completed: ${jobId}`,
-      ts: Date.now(),
-    });
   },
 };
 

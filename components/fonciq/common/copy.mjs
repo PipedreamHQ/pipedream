@@ -17,4 +17,4 @@ export const PAID_WALLET_EN =
   "Billed to the Fonciq wallet on fq_live_ keys (fq_test_: trial, no live charge).";
 
 export const API_KEY_HELP =
-  "Créez une clé fq_test_ ou fq_live_ dans Studio › Développeurs. / Create an fq_test_ or fq_live_ key in Studio › Developers.";
+  "Créez une clé fq_test_ ou fq_live_ sur https://fonciq.ca/developpeurs. / Create an fq_test_ or fq_live_ key at https://fonciq.ca/developpeurs.";

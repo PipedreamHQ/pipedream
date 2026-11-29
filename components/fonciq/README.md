@@ -6,7 +6,7 @@ Fonciq connects your automations to the Québec land registry and Québec public
 
 # Getting Started
 
-Créez une clé d'API dans Fonciq Studio › Développeurs, puis connectez votre compte Fonciq dans Pipedream. / Create an API key in Fonciq Studio › Developers, then connect your Fonciq account in Pipedream.
+Créez une clé d'API sur https://fonciq.ca/developpeurs, puis connectez votre compte Fonciq dans Pipedream. / Create an API key at https://fonciq.ca/developpeurs, then connect your Fonciq account in Pipedream.
 
 - Documentation: https://api.fonciq.ca/plateforme
 - Support: https://fonciq.ca/contact

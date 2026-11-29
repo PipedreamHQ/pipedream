@@ -11,12 +11,12 @@ export default {
     readOnlyHint: true,
   },
   type: "action",
-  description: `${APP_DESCRIPTION_FR} GET /v1/documents/{id}/entries. / ${APP_DESCRIPTION_EN} GET /v1/documents/{id}/entries.`,
+  ai: "optimized",
+  description: `${APP_DESCRIPTION_FR} Renvoie les lignes structurées d'un document Fonciq déjà livré. / ${APP_DESCRIPTION_EN} Returns the structured lines of a delivered Fonciq document.`,
   props: {
     fonciq,
     documentId: {
-      type: "string",
-      label: "Identifiant de document / Document ID",
+      propDefinition: [fonciq, "documentId"],
     },
   },
   async run({ $ }) {
@@ -24,9 +24,7 @@ export default {
     if (!documentId) {
       throw new Error("documentId est requis. / documentId is required.");
     }
-    const block = await this.fonciq.fonciqRequest($, {
-      path: `/v1/documents/${encodeURIComponent(documentId)}/entries`,
-    });
+    const block = await this.fonciq.getDocumentEntries($, documentId);
     $.export("$summary", `Entries for ${documentId}`);
     return block;
   },
