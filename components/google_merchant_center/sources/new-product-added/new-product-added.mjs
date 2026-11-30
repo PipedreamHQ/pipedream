@@ -49,7 +49,10 @@ export default {
     // Migrate IDs saved by the Content API version of this source
     products
       .filter((product) => savedIds.has(toLegacyProductId(product)))
-      .forEach(({ name }) => savedIds.add(name));
+      .forEach((product) => {
+        savedIds.delete(toLegacyProductId(product));
+        savedIds.add(product.name);
+      });
 
     products
       .filter(({ name }) => !savedIds.has(name))
@@ -63,6 +66,8 @@ export default {
         savedIds.add(name);
       });
 
-    this._setSavedIds(products.map(({ name }) => name));
+    this._setSavedIds([
+      ...savedIds,
+    ]);
   },
 };

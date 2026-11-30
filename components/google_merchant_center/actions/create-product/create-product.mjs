@@ -8,7 +8,7 @@ import googleMerchant from "../../google_merchant_center.app.mjs";
 export default {
   key: "google_merchant_center-create-product",
   name: "Create Product",
-  description: "Creates a product in your Google Merchant Center account. If a product with the same Offer ID, Content Language and Feed Label already exists in the data source, it is replaced. Use **List Data Sources** to find the Data Source ID when the account has more than one API data source. Returns the created product input. [See the documentation](https://developers.google.com/merchant/api/reference/rest/products_v1/accounts.productInputs/insert)",
+  description: "Creates a product in your Google Merchant Center account. If a product with the same Offer ID, Content Language and Feed Label already exists in the data source, it is replaced; a matching product in a different data source is moved to the selected one. Feed Label does not set a target country: set default countries on the data source, or add `shipping` in Additional Options. Use **List Data Sources** to find the Data Source ID when the account has more than one API data source. Returns the created product input. [See the documentation](https://developers.google.com/merchant/api/reference/rest/products_v1/accounts.productInputs/insert)",
   version: "1.0.0",
   annotations: {
     destructiveHint: true,
@@ -45,7 +45,7 @@ export default {
     feedLabel: {
       type: "string",
       label: "Feed Label",
-      description: "A label to categorize and identify your products, typically the country of sale, e.g. `US`. Supports A-Z, 0-9, hyphen and underscore, no spaces (max 20 chars). See [Using feed labels](https://support.google.com/merchants/answer/14994087).",
+      description: "A label to categorize and identify your products, e.g. `US`. Does not set the target country. Supports A-Z, 0-9, hyphen and underscore, no spaces (max 20 chars). See [Using feed labels](https://support.google.com/merchants/answer/14994087).",
     },
     legacyLocal: {
       type: "boolean",
