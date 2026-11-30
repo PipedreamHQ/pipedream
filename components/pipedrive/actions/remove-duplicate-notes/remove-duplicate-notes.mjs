@@ -4,8 +4,9 @@ import pipedriveApp from "../../pipedrive.app.mjs";
 export default {
   key: "pipedrive-remove-duplicate-notes",
   name: "Remove Duplicate Notes",
-  description: "Remove duplicate notes from an object in Pipedrive. See the documentation for [getting notes](https://developers.pipedrive.com/docs/api/v1/Notes#getNotes) and [deleting notes](https://developers.pipedrive.com/docs/api/v1/Notes#deleteNote)",
-  version: "0.0.13",
+  description: "Permanently deletes duplicate notes. Always ask the user to confirm (or to narrow to a record) before calling this without a record ID, and do not call it until they answer; an account-wide request such as \"delete all duplicate notes\" needs that confirmation first. Finds the notes attached to the given Pipedrive record(s) and permanently deletes later copies of identical notes (compared ignoring case and surrounding whitespace), keeping the oldest by creation time. Pass at least one record ID (lead, deal, person, organization, user or project): with none, it scans and deletes duplicates across every note in the account. Deletion cannot be undone, so use **Search Notes** to review the notes first. Returns the unique notes that remain and the duplicates removed, each paired with the original it copied. Example: personId=42 → deletes the repeated notes on person 42 and returns the remaining unique notes with `duplicatesFound`. [See the documentation](https://developers.pipedrive.com/docs/api/v1/Notes#getNotes) for getting notes and [the delete note reference](https://developers.pipedrive.com/docs/api/v1/Notes#deleteNote)",
+  version: "1.0.0",
+  ai: "optimized",
   annotations: {
     destructiveHint: true,
     openWorldHint: true,
@@ -15,51 +16,45 @@ export default {
   props: {
     pipedriveApp,
     leadId: {
-      propDefinition: [
-        pipedriveApp,
-        "leadId",
-      ],
-      description: "The ID of the lead that the notes are attached to",
+      type: "string",
+      label: "Lead ID",
+      description: "ID (UUID) of the lead whose notes to deduplicate, e.g. `adf21080-0e10-11eb-879b-05d71fb426ec`. Use **Get All Leads** to get it.",
+      optional: true,
     },
     dealId: {
-      propDefinition: [
-        pipedriveApp,
-        "dealId",
-      ],
-      description: "The ID of the deal that the notes are attached to",
+      type: "string",
+      label: "Deal ID",
+      description: "ID of the deal whose notes to deduplicate, e.g. `123`. Use **List Deals** to get it.",
+      optional: true,
     },
     personId: {
-      propDefinition: [
-        pipedriveApp,
-        "personId",
-      ],
-      description: "The ID of the person that the notes are attached to",
+      type: "integer",
+      label: "Person ID",
+      description: "ID of the person whose notes to deduplicate, e.g. `42`. Use **List Persons** to get it.",
+      optional: true,
     },
     organizationId: {
-      propDefinition: [
-        pipedriveApp,
-        "organizationId",
-      ],
-      description: "The ID of the organization that the notes are attached to",
+      type: "integer",
+      label: "Organization ID",
+      description: "ID of the organization whose notes to deduplicate, e.g. `7`. Use **List Organizations** to get it.",
+      optional: true,
     },
     userId: {
-      propDefinition: [
-        pipedriveApp,
-        "userId",
-      ],
-      description: "The ID of the user that the notes are attached to",
+      type: "integer",
+      label: "User ID",
+      description: "ID of the user who created the notes, e.g. `12345678`. Filters notes by their creator. Use **List User ID Options** to get it.",
+      optional: true,
     },
     projectId: {
-      propDefinition: [
-        pipedriveApp,
-        "projectId",
-      ],
-      description: "The ID of the project that the notes are attached to",
+      type: "string",
+      label: "Project ID",
+      description: "ID of the project whose notes to deduplicate, e.g. `5`. Use **List Projects** to get it.",
+      optional: true,
     },
     keyword: {
       type: "string",
       label: "Keyword",
-      description: "Only remove duplicate notes that contain the specified keyword(s)",
+      description: "Only remove duplicate notes that contain this keyword, e.g. `fence check`",
       optional: true,
     },
   },
@@ -135,7 +130,10 @@ export default {
     } = this.getDuplicateNotes(notes);
 
     for (const note of duplicates) {
-      await this.pipedriveApp.deleteNote(note.duplicate.id);
+      await this.pipedriveApp.removeNote({
+        $,
+        noteId: note.duplicate.id,
+      });
     }
 
     result = {

@@ -766,6 +766,21 @@ export default {
         id: noteId,
       });
     },
+    // Pipedrive answers a successful note delete with HTTP 410 and `{success: true}`
+    // on some hosts, which the SDK reports as an error, so 410 is accepted as success.
+    async removeNote({
+      $, noteId,
+    }) {
+      const response = await axios($, {
+        method: "DELETE",
+        url: `${this.$auth.api_domain}/api/v1/notes/${encodeURIComponent(noteId)}`,
+        headers: {
+          Authorization: `Bearer ${this.$auth.oauth_access_token}`,
+        },
+        validateStatus: (status) => (status >= 200 && status < 300) || status === 410,
+      });
+      return response;
+    },
     // Projects, project boards + phases, and Tasks live on Pipedrive's
     // /api/v2/* REST endpoints but the JS SDK's v2 exports don't include
     // ProjectsApi, TasksApi, BoardsApi, or PhasesApi. Route through raw
