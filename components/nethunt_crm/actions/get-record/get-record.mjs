@@ -3,8 +3,8 @@ import nethuntCrm from "../../nethunt_crm.app.mjs";
 export default {
   key: "nethunt_crm-get-record",
   name: "Get Record",
-  description: "Retrieve a record by its ID. [See docs here](https://nethunt.com/integration-api#find-record)",
-  version: "0.0.2",
+  description: "Retrieve a record by its ID. [See legacy docs](https://nethunt.com/integration-api#find-record) and [v2 docs](https://nethunt.com/api/v2/docs#tag/records/GET/api/v2/folders/{folderId}/records/{recordId})",
+  version: "0.0.3",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
