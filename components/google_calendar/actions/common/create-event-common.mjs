@@ -116,6 +116,9 @@ export default {
       ].includes(url?.protocol)) {
         throw new ConfigurationError(`\`Conference URL\` must be an http(s) URL, got \`${value}\``);
       }
+      if (url.href.length > constants.CONFERENCE_URI_MAX_LENGTH) {
+        throw new ConfigurationError(`\`Conference URL\` must be at most ${constants.CONFERENCE_URI_MAX_LENGTH} characters, got ${url.href.length}.`);
+      }
       if (this.createMeetRoom || this.removeConference) {
         throw new ConfigurationError("`Conference URL` can't be combined with `Create Meet Room` or `Remove Conference`: set only one.");
       }

@@ -273,7 +273,7 @@ export default {
     conferenceUrl: {
       label: "Conference URL",
       type: "string",
-      description: "Join URL of a Zoom, Microsoft Teams, Webex or other video meeting to attach as the event's conference, shown in Google Calendar as a join button, e.g. `https://zoom.us/j/1234567890`. Google Calendar can't create Zoom meetings: create one first with **Zoom > Create Meeting** and pass its `join_url`.",
+      description: "Join URL of a Zoom, Microsoft Teams, Webex or other video meeting to attach as the event's conference (max 1300 chars), shown in Google Calendar as a join button, e.g. `https://zoom.us/j/1234567890`. Google Calendar can't create Zoom meetings: create one first with **Zoom > Create Meeting** and pass its `join_url`.",
       optional: true,
     },
     conferenceName: {
