@@ -153,17 +153,26 @@ function statusSummary(noun, {
     : ""}`;
 }
 
-// Checks once, then every POLL_MS until isFinal or the wait runs out.
-// Returns the last result either way.
+// Checks once, then every POLL_MS until isFinal or the wait runs out. Each check gets
+// CHECK_TIMEOUT_MS. Returns the last result either way, also when a later check fails.
 async function poll({
   check, isFinal, seconds,
 }) {
   const wait = Math.min(constants.MAX_WAIT_SECONDS, Math.max(0, Number(seconds) || 0));
   const deadline = Date.now() + wait * 1000;
-  let result = await check();
+  const timeout = constants.CHECK_TIMEOUT_MS;
+  let result = await check({
+    timeout,
+  });
   while (!isFinal(result) && Date.now() + constants.POLL_MS <= deadline) {
     await new Promise((resolve) => setTimeout(resolve, constants.POLL_MS));
-    result = await check();
+    const next = await check({
+      timeout,
+    }).catch(() => undefined);
+    if (!next) {
+      break;
+    }
+    result = next;
   }
   return result;
 }

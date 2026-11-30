@@ -37,9 +37,10 @@ export default {
     const render = await utils.poll({
       seconds: this.waitSeconds,
       isFinal,
-      check: async () => (await this.app.getRender({
+      check: async ({ timeout }) => (await this.app.getRender({
         $,
         renderId,
+        timeout,
         // Without this Shotstack sends back the whole submitted edit on every check.
         params: {
           data: false,

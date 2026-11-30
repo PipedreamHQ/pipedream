@@ -32,9 +32,10 @@ export default {
     const job = await utils.poll({
       seconds: this.waitSeconds,
       isFinal: utils.isGenerationFinal,
-      check: () => this.app.getGeneration({
+      check: ({ timeout }) => this.app.getGeneration({
         $,
         generationId,
+        timeout,
       }),
     });
     const summary = utils.statusSummary("Generation", job);
