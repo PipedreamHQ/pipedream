@@ -260,13 +260,13 @@ export default {
     repeatUntil: {
       type: "string",
       label: "Repeat Until",
-      description: "The event will repeat only until this date, if set. Only one of `Repeat Until` or Repeat `How Many Times` may be entered.",
+      description: "The event will repeat only until this date, if set, e.g. `2026-12-31`. Only one of `Repeat Until` or Repeat `How Many Times` may be entered.",
       optional: true,
     },
     repeatTimes: {
       type: "integer",
       label: "Repeat How Many Times?",
-      description: "Limit the number of times this event will occur. Only one of `Repeat Until` or Repeat `How Many Times` may be entered.",
+      description: "Limit the number of times this event will occur, e.g. `5`. Only one of `Repeat Until` or Repeat `How Many Times` may be entered.",
       optional: true,
       min: 1,
     },

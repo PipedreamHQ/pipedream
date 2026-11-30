@@ -116,10 +116,10 @@ export default {
       options: Object.keys(constants.REPEAT_FREQUENCIES),
     },
     repeatInterval: {
-      type: "integer",
-      label: "Repeat Interval",
-      description: "Enter 1 to \"repeat every day\", enter 2 to \"repeat every other day\", etc. Defaults to 1.",
-      optional: true,
+      propDefinition: [
+        googleCalendar,
+        "repeatInterval",
+      ],
     },
     repeatSpecificDays: {
       type: "string[]",
@@ -129,16 +129,16 @@ export default {
       options: constants.DAYS_OF_WEEK,
     },
     repeatUntil: {
-      type: "string",
-      label: "Repeat Until",
-      description: "The event will repeat only until this date, if set. Only one of `Repeat Until` or Repeat `How Many Times` may be entered.",
-      optional: true,
+      propDefinition: [
+        googleCalendar,
+        "repeatUntil",
+      ],
     },
     repeatTimes: {
-      type: "integer",
-      label: "Repeat How Many Times?",
-      description: "Limit the number of times this event will occur. Only one of `Repeat Until` or Repeat `How Many Times` may be entered.",
-      optional: true,
+      propDefinition: [
+        googleCalendar,
+        "repeatTimes",
+      ],
     },
   },
   methods: {
