@@ -1,6 +1,6 @@
 export default {
   type: "app",
-  app: "toneden",
+  app: "google_bigquery_oauth",
   propDefinitions: {},
   methods: {
     // this.$auth contains connected account data
