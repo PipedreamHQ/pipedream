@@ -8,9 +8,9 @@ export default {
     + " Not for reading a Page's posts (use **List Posts**) or comments (use **List Comments**)."
     + " Do NOT use it to get Page access tokens or other credentials: this tool never returns them, so for such requests decline instead of calling it."
     + " Returns an array of objects with id, name, category and tasks (e.g. `CREATE_CONTENT`, `MODERATE`)."
-    + " Example: maxResults=10 → `[{\"id\": \"112233445566\", \"name\": \"Acme Bakery\", \"category\": \"Bakery\", \"tasks\": [\"CREATE_CONTENT\", \"MODERATE\"]}]`."
+    + " Example: maxResults=10 -> `[{\"id\": \"112233445566\", \"name\": \"Acme Bakery\", \"category\": \"Bakery\", \"tasks\": [\"CREATE_CONTENT\", \"MODERATE\"]}]`."
     + " [See the documentation](https://developers.facebook.com/docs/graph-api/reference/user/accounts/)",
-  version: "0.0.1",
+  version: "0.0.2",
   type: "action",
   ai: "optimized",
   annotations: {
