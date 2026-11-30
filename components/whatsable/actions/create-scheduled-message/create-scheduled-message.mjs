@@ -45,8 +45,21 @@ export default {
       ],
     },
   },
+  methods: {
+    _isRfc3339(value) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(\.\d+)?(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/i.exec(value ?? "");
+      if (!match) return false;
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      const date = new Date(Date.UTC(year, month - 1, day));
+      return date.getUTCFullYear() === year
+        && date.getUTCMonth() === month - 1
+        && date.getUTCDate() === day;
+    },
+  },
   async run({ $ }) {
-    if (!/(Z|[+-]\d{2}:\d{2})$/i.test(this.sendAt) || Number.isNaN(Date.parse(this.sendAt))) {
+    if (!this._isRfc3339(this.sendAt)) {
       throw new ConfigurationError("**Send At** must be an RFC 3339 date-time with a time zone offset, e.g. `2026-12-01T09:00:00+06:00`.");
     }
     const response = await this.whatsable.scheduleMessage({

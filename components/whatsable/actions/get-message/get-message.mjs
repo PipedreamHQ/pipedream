@@ -17,7 +17,7 @@ export default {
     messageId: {
       type: "string",
       label: "Message ID",
-      description: "The ID of the message, as returned by **Send Message** or **List Messages**.",
+      description: "The ID of the message, as returned by **Send Message** or **List Messages**, e.g. `cm2v8b1a00001qz8h3j4k5l6m`.",
     },
   },
   async run({ $ }) {

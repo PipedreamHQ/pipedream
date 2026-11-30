@@ -39,15 +39,16 @@ export default {
       const b = Buffer.from(expected);
       return a.length === b.length && timingSafeEqual(a, b);
     },
-    generateMeta(body) {
-      // Whatsable webhook payloads have no event ID. Per the docs, phone_number plus
-      // user_last_message_time identifies a message; fall back to a hash of the body.
+    generateMeta(body, rawBody) {
+      // Whatsable webhook payloads have no event ID, and user_last_message_time is in
+      // whole seconds, so two messages sent in the same second would share a
+      // phone + time key. Whatsable stores each delivery's payload and resends the
+      // same bytes on retry, so a hash of the body is the same for a retry and
+      // different for distinct messages.
       const phone = body.phone_number;
       const time = body.user_last_message_time;
-      const id = phone != null && time != null
-        ? `${phone}-${time}`
-        : createHash("sha256").update(JSON.stringify(body))
-          .digest("hex");
+      const id = createHash("sha256").update(rawBody ?? JSON.stringify(body))
+        .digest("hex");
       const ts = Number.isFinite(Number(time)) && time != null
         ? Number(time) * 1000
         : Date.now();
@@ -79,7 +80,7 @@ export default {
     if (body.incoming_message === false) {
       return;
     }
-    this.$emit(body, this.generateMeta(body));
+    this.$emit(body, this.generateMeta(body, event.bodyRaw));
   },
   sampleEmit,
 };

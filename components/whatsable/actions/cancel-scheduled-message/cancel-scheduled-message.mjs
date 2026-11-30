@@ -17,7 +17,7 @@ export default {
     scheduledMessageId: {
       type: "string",
       label: "Scheduled Message ID",
-      description: "The ID of the scheduled message to cancel, as returned by **Create Scheduled Text Message**.",
+      description: "The ID of the scheduled message to cancel, as returned by **Create Scheduled Text Message**, e.g. `cm2v8b1a00001qz8h3j4k5l6m`.",
     },
   },
   async run({ $ }) {

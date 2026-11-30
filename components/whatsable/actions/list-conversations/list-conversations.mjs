@@ -25,7 +25,7 @@ export default {
         whatsable,
         "labelId",
       ],
-      description: "Only include conversations whose contact has this label. Use **List Labels** to see your labels.",
+      description: "Only include conversations whose contact has this label. Use **List Labels** and pass a label's `id`, e.g. `cm2v8m9z00004qz8hq7r8s9t0`.",
     },
     unread: {
       type: "boolean",
@@ -34,10 +34,11 @@ export default {
       optional: true,
     },
     query: {
-      type: "string",
-      label: "Search",
-      description: "Search by contact name, @username, phone digits, or text in the last message.",
-      optional: true,
+      propDefinition: [
+        whatsable,
+        "query",
+      ],
+      description: "Match conversations by the contact's name (partial, ignoring case), `@username` or three or more phone digits, or by text in the last message, e.g. `ada` or `refund`.",
     },
     maxResults: {
       propDefinition: [

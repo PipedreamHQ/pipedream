@@ -7,12 +7,12 @@ export default {
     to: {
       type: "string",
       label: "Recipient",
-      description: "The recipient: an E.164 phone number (e.g. `+15551234567`; spaces and dashes are allowed), a business-scoped WhatsApp user ID, or a WhatsApp `@username`.",
+      description: "The recipient: an E.164 phone number (e.g. `+15551234567`; spaces and dashes are allowed), a business-scoped WhatsApp user ID (e.g. `US.13491208655302741918`), or a WhatsApp `@username` (e.g. `@ada`). Use **List Contacts** and read a contact's `wa_user_id` or `username` to get these.",
     },
     from: {
       type: "string",
       label: "From Number",
-      description: "The Whatsable number to send from. Leave blank to use the API key's default number. Use **List Numbers** to see the numbers this key may use.",
+      description: "The Whatsable number to send from. Leave blank to use the API key's default number. Use **List Numbers** and pass a number's `id` (e.g. `cm2v8b1a00001qz8h3j4k5l6m`) or its E.164 phone (e.g. `+15551234567`).",
       optional: true,
       async options({ prevContext }) {
         return this._paginatedOptions({
@@ -32,7 +32,7 @@ export default {
     numberId: {
       type: "string",
       label: "Number ID",
-      description: "Only include data for this Whatsable number. Use **List Numbers** to see the numbers this key may use.",
+      description: "Only include data for this Whatsable number. Use **List Numbers** and pass a number's `id`, e.g. `cm2v8b1a00001qz8h3j4k5l6m`.",
       optional: true,
       async options({ prevContext }) {
         return this._paginatedOptions({
@@ -52,7 +52,7 @@ export default {
     labelId: {
       type: "string",
       label: "Label ID",
-      description: "Only include contacts with this label. Use **List Labels** to see your labels.",
+      description: "Only include contacts with this label. Use **List Labels** and pass a label's `id`, e.g. `cm2v8m9z00004qz8hq7r8s9t0`.",
       optional: true,
       async options({ prevContext }) {
         return this._paginatedOptions({
@@ -70,22 +70,40 @@ export default {
     text: {
       type: "string",
       label: "Message Text",
-      description: "The text message body, up to 4096 characters.",
+      description: "The text message body, up to 4096 characters, e.g. `Hi Ada, your order has shipped.`",
     },
     previewUrl: {
       type: "boolean",
       label: "Preview URL",
-      description: "Show a preview of the first link in the message.",
+      description: "Show a preview of the first link in the message, e.g. `true`.",
       optional: true,
       default: false,
     },
     maxResults: {
       type: "integer",
       label: "Max Results",
-      description: "The maximum number of results to return. The action follows `next_cursor` until it has this many or there are no more.",
+      description: "The maximum number of results to return. The action follows `next_cursor` until it has this many or there are no more, e.g. `50`.",
       optional: true,
       default: 100,
       min: 1,
+    },
+    phone: {
+      type: "string",
+      label: "Phone Number",
+      description: "A contact's phone number in E.164 format, e.g. `+15551234567`.",
+      optional: true,
+    },
+    waUserId: {
+      type: "string",
+      label: "WhatsApp User ID",
+      description: "A contact's business-scoped WhatsApp user ID: a country code, a period, then letters and digits, e.g. `US.13491208655302741918`. Use **List Contacts** and read a contact's `wa_user_id`.",
+      optional: true,
+    },
+    query: {
+      type: "string",
+      label: "Search",
+      description: "Match contacts by name (partial, ignoring case), `@username`, or three or more phone digits, e.g. `ada` or `5551234`.",
+      optional: true,
     },
     analyticsFrom: {
       type: "string",
@@ -178,6 +196,9 @@ export default {
         for (const item of data) {
           yield item;
           if (max && ++count >= max) return;
+        }
+        if (hasMore && nextCursor && nextCursor === cursor) {
+          throw new Error(`Whatsable returned the same pagination cursor twice (${cursor})`);
         }
         cursor = hasMore
           ? nextCursor

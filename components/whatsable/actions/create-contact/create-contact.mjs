@@ -16,21 +16,23 @@ export default {
   props: {
     whatsable,
     phone: {
-      type: "string",
-      label: "Phone Number",
+      propDefinition: [
+        whatsable,
+        "phone",
+      ],
       description: "The contact's phone number in E.164 format, e.g. `+15551234567`. Provide this or **WhatsApp User ID**.",
-      optional: true,
     },
     waUserId: {
-      type: "string",
-      label: "WhatsApp User ID",
-      description: "The contact's business-scoped WhatsApp user ID. Provide this or **Phone Number**.",
-      optional: true,
+      propDefinition: [
+        whatsable,
+        "waUserId",
+      ],
+      description: "The contact's business-scoped WhatsApp user ID: a country code, a period, then letters and digits, e.g. `US.13491208655302741918`. Use **List Contacts** and read a contact's `wa_user_id`. Provide this or **Phone Number**.",
     },
     name: {
       type: "string",
       label: "Name",
-      description: "The name to give the contact if it is created.",
+      description: "The name to give the contact if it is created, e.g. `Ada Lovelace`.",
       optional: true,
     },
   },

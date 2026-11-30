@@ -41,7 +41,7 @@ export default {
     pauseAi: {
       type: "boolean",
       label: "Pause AI",
-      description: "Stop the AI agent from answering this conversation once the message is sent, as when a team member replies.",
+      description: "Stop the AI agent from answering this conversation once the message is sent, as when a team member replies, e.g. `true`.",
       optional: true,
       default: false,
     },
@@ -60,6 +60,10 @@ export default {
         pause_ai: this.pauseAi ?? false,
       },
     });
+    if (response.status === "failed") {
+      const reason = response.error?.message || JSON.stringify(response.error);
+      throw new Error(`Whatsable could not send message ${response.id} to ${this.to}: ${reason}`);
+    }
     $.export("$summary", `Sent message ${response.id} to ${this.to}`);
     return response;
   },

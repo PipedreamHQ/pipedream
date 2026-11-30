@@ -23,13 +23,13 @@ export default {
     status: {
       type: "string",
       label: "Status",
-      description: "Only include templates with this review status, e.g. `APPROVED`.",
+      description: "Only include templates with this review status, e.g. `approved`. One of `pending`, `approved`, `rejected`, `paused` or `disabled`.",
       optional: true,
     },
     name: {
       type: "string",
       label: "Name",
-      description: "Only include templates with this name.",
+      description: "Only include templates with this name, e.g. `order_shipped`.",
       optional: true,
     },
     language: {

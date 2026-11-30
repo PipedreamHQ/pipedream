@@ -15,21 +15,23 @@ export default {
   props: {
     whatsable,
     phone: {
-      type: "string",
-      label: "Phone",
-      description: "Only include the contact with this E.164 phone number.",
-      optional: true,
+      propDefinition: [
+        whatsable,
+        "phone",
+      ],
+      description: "Only include the contact with this E.164 phone number, e.g. `+15551234567`.",
     },
     waUserId: {
-      type: "string",
-      label: "WhatsApp User ID",
-      description: "Only include the contact with this business-scoped WhatsApp user ID.",
-      optional: true,
+      propDefinition: [
+        whatsable,
+        "waUserId",
+      ],
+      description: "Only include the contact with this business-scoped WhatsApp user ID: a country code, a period, then letters and digits, e.g. `US.13491208655302741918`. Run **List Contacts** without this filter and read a contact's `wa_user_id`.",
     },
     username: {
       type: "string",
       label: "Username",
-      description: "Only include the contact with this WhatsApp username.",
+      description: "Only include the contact with this WhatsApp username, without `@`, e.g. `ada`.",
       optional: true,
     },
     labelId: {
@@ -45,10 +47,10 @@ export default {
       optional: true,
     },
     query: {
-      type: "string",
-      label: "Search",
-      description: "Search contacts by name (partial match), @username, or three or more phone digits.",
-      optional: true,
+      propDefinition: [
+        whatsable,
+        "query",
+      ],
     },
     maxResults: {
       propDefinition: [
