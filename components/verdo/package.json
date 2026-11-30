@@ -1,0 +1,18 @@
+{
+  "name": "@pipedream/verdo",
+  "version": "0.1.0",
+  "description": "Pipedream Verdo Components",
+  "main": "verdo.app.mjs",
+  "keywords": [
+    "pipedream",
+    "verdo"
+  ],
+  "homepage": "https://pipedream.com/apps/verdo",
+  "author": "Pipedream <support@pipedream.com> (https://pipedream.com/)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^3.4.0"
+  }
+}
