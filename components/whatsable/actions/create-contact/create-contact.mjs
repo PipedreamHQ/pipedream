@@ -1,10 +1,11 @@
+import { ConfigurationError } from "@pipedream/platform";
 import whatsable from "../../whatsable.app.mjs";
 
 export default {
-  name: "Create or Find Contact",
-  description: "Find a contact by phone or WhatsApp user ID, or create one with an optional name",
   key: "whatsable-create-contact",
-  version: "0.0.2",
+  name: "Create or Find Contact",
+  description: "Finds a contact by phone number or WhatsApp user ID, or creates it if it does not exist. An existing contact keeps its name. Returns the contact, including its `id`. [See the documentation](https://docs.whatsable.app/api-reference/v1/contacts/create-contact)",
+  version: "0.0.1",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -17,45 +18,35 @@ export default {
     phone: {
       type: "string",
       label: "Phone Number",
-      description: "Phone in international format. Use phone or WhatsApp user ID.",
+      description: "The contact's phone number in E.164 format, e.g. `+15551234567`. Provide this or **WhatsApp User ID**.",
       optional: true,
     },
-    wa_user_id: {
+    waUserId: {
       type: "string",
       label: "WhatsApp User ID",
-      description: "Business-scoped WhatsApp user ID. Use phone or this ID.",
+      description: "The contact's business-scoped WhatsApp user ID. Provide this or **Phone Number**.",
       optional: true,
     },
     name: {
       type: "string",
-      label: "Contact Name",
-      description: "Name set on a newly created contact",
+      label: "Name",
+      description: "The name to give the contact if it is created.",
       optional: true,
     },
   },
   async run({ $ }) {
-    if (!this.phone && !this.wa_user_id) throw new Error("Provide either Phone Number or WhatsApp User ID.");
+    if (!this.phone && !this.waUserId) {
+      throw new ConfigurationError("Provide either **Phone Number** or **WhatsApp User ID**.");
+    }
     const response = await this.whatsable.createContact({
       $,
       data: {
-        ...(this.phone
-          ? {
-            phone: this.phone,
-          }
-          : {}),
-        ...(this.wa_user_id
-          ? {
-            wa_user_id: this.wa_user_id,
-          }
-          : {}),
-        ...(this.name
-          ? {
-            name: this.name,
-          }
-          : {}),
+        phone: this.phone,
+        wa_user_id: this.waUserId,
+        name: this.name,
       },
     });
-    $.export("$summary", "Found or created Whatsable contact");
+    $.export("$summary", `Found or created contact ${response.id}`);
     return response;
   },
 };

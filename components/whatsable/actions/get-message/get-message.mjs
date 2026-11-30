@@ -1,9 +1,9 @@
 import whatsable from "../../whatsable.app.mjs";
 
 export default {
-  name: "Get Message",
-  description: "Retrieve a specific message from Whatsable",
   key: "whatsable-get-message",
+  name: "Get Message",
+  description: "Retrieves a message and its delivery status (`sent`, `delivered`, `read` or `failed`). [See the documentation](https://docs.whatsable.app/api-reference/v1/messages/get-message)",
   version: "0.0.1",
   type: "action",
   ai: "optimized",
@@ -12,24 +12,20 @@ export default {
     openWorldHint: true,
     readOnlyHint: true,
   },
-
   props: {
     whatsable,
-    message_id: {
+    messageId: {
       type: "string",
       label: "Message ID",
-      description: "The ID of the message to retrieve",
+      description: "The ID of the message, as returned by **Send Message** or **List Messages**.",
     },
   },
-
   async run({ $ }) {
     const response = await this.whatsable.getMessage({
       $,
-      id: this.message_id,
+      messageId: this.messageId,
     });
-
-    $.export("$summary", `Retrieved message ${this.message_id}`);
-
+    $.export("$summary", `Retrieved message ${this.messageId} (status: ${response.status})`);
     return response;
   },
 };

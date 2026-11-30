@@ -1,10 +1,10 @@
 import whatsable from "../../whatsable.app.mjs";
 
 export default {
-  name: "List Message Templates",
-  description: "Retrieve Whatsable message templates with cursor pagination",
   key: "whatsable-list-templates",
-  version: "0.0.2",
+  name: "List Message Templates",
+  description: "Lists WhatsApp message templates, optionally filtered by number, status, name or language. Returns an array of templates with their variables. [See the documentation](https://docs.whatsable.app/api-reference/v1/templates/list-templates)",
+  version: "0.0.1",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -14,29 +14,52 @@ export default {
   },
   props: {
     whatsable,
-    limit: {
-      type: "integer",
-      label: "Limit",
-      description: "Maximum number of templates (1–100)",
-      default: 25,
+    numberId: {
+      propDefinition: [
+        whatsable,
+        "numberId",
+      ],
+    },
+    status: {
+      type: "string",
+      label: "Status",
+      description: "Only include templates with this review status, e.g. `APPROVED`.",
       optional: true,
     },
-    cursor: {
+    name: {
       type: "string",
-      label: "Cursor",
-      description: "Cursor from the previous response's next_cursor",
+      label: "Name",
+      description: "Only include templates with this name.",
       optional: true,
+    },
+    language: {
+      type: "string",
+      label: "Language",
+      description: "Only include templates in this language code, e.g. `en_US`.",
+      optional: true,
+    },
+    maxResults: {
+      propDefinition: [
+        whatsable,
+        "maxResults",
+      ],
     },
   },
   async run({ $ }) {
-    const response = await this.whatsable.listTemplates({
+    const templates = await this.whatsable.getAll({
       $,
+      fn: this.whatsable.listTemplates,
+      max: this.maxResults,
       params: {
-        limit: this.limit,
-        cursor: this.cursor,
+        number_id: this.numberId,
+        status: this.status,
+        name: this.name,
+        language: this.language,
       },
     });
-    $.export("$summary", "Retrieved Whatsable message templates");
-    return response;
+    $.export("$summary", `Retrieved ${templates.length} template${templates.length === 1
+      ? ""
+      : "s"}`);
+    return templates;
   },
 };

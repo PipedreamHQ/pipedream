@@ -1,9 +1,9 @@
 import whatsable from "../../whatsable.app.mjs";
 
 export default {
-  name: "Get Template Analytics",
-  description: "Retrieve template performance analytics from Whatsable",
   key: "whatsable-get-template-analytics",
+  name: "Get Template Analytics",
+  description: "Retrieves template send counts and how each template performed for a period of days. [See the documentation](https://docs.whatsable.app/api-reference/v1/analytics/get-template-analytics)",
   version: "0.0.1",
   type: "action",
   ai: "optimized",
@@ -12,53 +12,45 @@ export default {
     openWorldHint: true,
     readOnlyHint: true,
   },
-
   props: {
     whatsable,
     from: {
-      type: "string",
-      label: "Start Date",
-      description: "Start date in YYYY-MM-DD format",
+      propDefinition: [
+        whatsable,
+        "analyticsFrom",
+      ],
     },
     to: {
-      type: "string",
-      label: "End Date",
-      description: "End date in YYYY-MM-DD format",
+      propDefinition: [
+        whatsable,
+        "analyticsTo",
+      ],
     },
-    time_zone: {
-      type: "string",
-      label: "Timezone",
-      description: "IANA timezone, e.g. Asia/Dhaka",
-      default: "Asia/Dhaka",
-      optional: true,
+    timeZone: {
+      propDefinition: [
+        whatsable,
+        "timeZone",
+      ],
     },
-    number_id: {
-      type: "string",
-      label: "Number ID",
-      description: "Filter analytics by Whatsable number ID, e.g. `123456789`.",
-      optional: true,
+    numberId: {
+      propDefinition: [
+        whatsable,
+        "numberId",
+      ],
     },
   },
-
   async run({ $ }) {
-    const response = await this.whatsable._makeRequest({
+    const response = await this.whatsable.getAnalytics({
       $,
-      method: "GET",
-      path: "/analytics/templates",
+      report: "templates",
       params: {
         from: this.from,
         to: this.to,
-        time_zone: this.time_zone,
-        ...(this.number_id
-          ? {
-            number_id: this.number_id,
-          }
-          : {}),
+        time_zone: this.timeZone || "UTC",
+        number_id: this.numberId,
       },
     });
-
     $.export("$summary", `Retrieved template analytics from ${this.from} to ${this.to}`);
-
     return response;
   },
 };

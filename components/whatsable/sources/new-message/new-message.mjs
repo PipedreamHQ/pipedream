@@ -1,41 +1,85 @@
-import { createHash } from "crypto";
+import {
+  createHash, createHmac, timingSafeEqual,
+} from "crypto";
+import whatsable from "../../whatsable.app.mjs";
+import sampleEmit from "./test-event.mjs";
 
 export default {
-  name: "New Incoming WhatsApp Message",
-  description: "Emit new Whatsable incoming message events.",
   key: "whatsable-new-message",
-  version: "0.0.3",
+  name: "New Incoming Message (Instant)",
+  description: "Emit new event when a WhatsApp message arrives at your Whatsable number. After deploying, copy this source's endpoint URL and add it in Whatsable under **Settings → Webhooks** with **Send to: Your own server** and **Incoming messages** ticked. [See the documentation](https://docs.whatsable.app/features/webhooks)",
+  version: "0.0.1",
   type: "source",
   dedupe: "unique",
   props: {
-    http: "$.interface.http",
+    whatsable,
+    http: {
+      type: "$.interface.http",
+      customResponse: true,
+    },
+    signingSecret: {
+      type: "string",
+      label: "Signing Secret",
+      description: "If you turned on **Sign requests** when adding the webhook in Whatsable, paste its signing secret here. Requests without a valid `X-Notifyer-Signature-256` signature will then be rejected.",
+      secret: true,
+      optional: true,
+    },
+  },
+  methods: {
+    _isValidSignature(event) {
+      const timestamp = event.headers["x-notifyer-timestamp"];
+      const signature = event.headers["x-notifyer-signature-256"];
+      if (!timestamp || !signature) return false;
+      if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
+      const rawBody = event.bodyRaw ?? JSON.stringify(event.body);
+      const expected = "sha256=" + createHmac("sha256", this.signingSecret)
+        .update(`${timestamp}.${rawBody}`)
+        .digest("hex");
+      const a = Buffer.from(signature);
+      const b = Buffer.from(expected);
+      return a.length === b.length && timingSafeEqual(a, b);
+    },
+    generateMeta(body) {
+      // Whatsable webhook payloads have no event ID. Per the docs, phone_number plus
+      // user_last_message_time identifies a message; fall back to a hash of the body.
+      const phone = body.phone_number;
+      const time = body.user_last_message_time;
+      const id = phone != null && time != null
+        ? `${phone}-${time}`
+        : createHash("sha256").update(JSON.stringify(body))
+          .digest("hex");
+      const ts = Number.isFinite(Number(time)) && time != null
+        ? Number(time) * 1000
+        : Date.now();
+      return {
+        id,
+        summary: `New message from ${body.recipient_name || phone || "unknown sender"}`,
+        ts,
+      };
+    },
   },
   async run(event) {
-    const payload = event.body;
-    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-      throw new Error("Invalid Whatsable webhook payload: expected an object.");
+    if (this.signingSecret && !this._isValidSignature(event)) {
+      this.http.respond({
+        status: 401,
+        body: "Invalid signature",
+      });
+      return;
     }
-    // Configure this source with an incoming-only webhook in Whatsable.
-    // Payloads may omit a message ID; phone + documented message timestamp is the fallback.
-    const phone = payload.phone_number || "unknown";
-    const timestamp = payload.user_last_message_time ?? payload.timestamp ?? payload.created_at;
-    const eventIdentifier = `${phone}-${timestamp ?? "unknown"}`;
-    const id = createHash("sha256").update(eventIdentifier)
-      .digest("hex");
-    const timestampNumber = Number(timestamp);
-    const ts = Number.isFinite(timestampNumber)
-      ? (timestampNumber > 1e12
-        ? timestampNumber
-        : timestampNumber * 1000)
-      : (timestamp
-        ? new Date(timestamp).getTime()
-        : Date.now());
-    this.$emit(payload, {
-      id,
-      summary: `Incoming WhatsApp message from ${payload.recipient_name || phone}`,
-      ts: Number.isFinite(ts)
-        ? ts
-        : Date.now(),
+    this.http.respond({
+      status: 200,
     });
+
+    const { body } = event;
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      console.log("Ignoring request with a non-object body");
+      return;
+    }
+    // Outgoing-message deliveries carry `incoming_message: false`; skip them.
+    if (body.incoming_message === false) {
+      return;
+    }
+    this.$emit(body, this.generateMeta(body));
   },
+  sampleEmit,
 };

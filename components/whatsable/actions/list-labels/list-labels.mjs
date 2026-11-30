@@ -1,10 +1,10 @@
 import whatsable from "../../whatsable.app.mjs";
 
 export default {
-  name: "List Labels",
-  description: "Retrieve Whatsable labels with cursor pagination",
   key: "whatsable-list-labels",
-  version: "0.0.2",
+  name: "List Labels",
+  description: "Lists the labels in your Whatsable account. Returns an array of labels, each with its `id`, `name` and `color`. [See the documentation](https://docs.whatsable.app/api-reference/v1/labels/list-labels)",
+  version: "0.0.1",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -14,31 +14,22 @@ export default {
   },
   props: {
     whatsable,
-    limit: {
-      type: "integer",
-      label: "Limit",
-      description: "Maximum labels (1–100)",
-      default: 25,
-      optional: true,
-    },
-    cursor: {
-      type: "string",
-      label: "Cursor",
-      description: "Cursor from previous response's next_cursor",
-      optional: true,
+    maxResults: {
+      propDefinition: [
+        whatsable,
+        "maxResults",
+      ],
     },
   },
   async run({ $ }) {
-    const response = await this.whatsable._makeRequest({
+    const labels = await this.whatsable.getAll({
       $,
-      method: "GET",
-      path: "/labels",
-      params: {
-        limit: this.limit,
-        cursor: this.cursor,
-      },
+      fn: this.whatsable.listLabels,
+      max: this.maxResults,
     });
-    $.export("$summary", "Retrieved Whatsable labels");
-    return response;
+    $.export("$summary", `Retrieved ${labels.length} label${labels.length === 1
+      ? ""
+      : "s"}`);
+    return labels;
   },
 };

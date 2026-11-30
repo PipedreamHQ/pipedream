@@ -1,10 +1,10 @@
 import whatsable from "../../whatsable.app.mjs";
 
 export default {
-  name: "Create Label",
-  description: "Create a Whatsable label with required color and optional description, keywords, and number restrictions",
   key: "whatsable-create-label",
-  version: "0.0.2",
+  name: "Create Label",
+  description: "Creates a label that can be applied to contacts. Returns the new label, including its `id`. [See the documentation](https://docs.whatsable.app/api-reference/v1/labels/create-label)",
+  version: "0.0.1",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -16,59 +16,56 @@ export default {
     whatsable,
     name: {
       type: "string",
-      label: "Label Name",
-      description: "Unique label name (up to 60 characters)",
+      label: "Name",
+      description: "A unique label name, up to 60 characters.",
     },
     color: {
       type: "string",
       label: "Color",
-      description: "Required label color value as accepted by Whatsable",
+      description: "The label's color.",
+      options: [
+        "label-1",
+        "label-2",
+        "label-3",
+        "label-4",
+        "label-5",
+        "label-6",
+      ],
     },
     description: {
       type: "string",
       label: "Description",
-      description: "Optional description (up to 280 characters)",
+      description: "A description of the label, up to 280 characters.",
       optional: true,
     },
     keywords: {
       type: "string[]",
       label: "Keywords",
-      description: "Optional keyword list for label automation",
+      description: "Keywords for label automation.",
       optional: true,
     },
-    number_ids: {
+    numberIds: {
+      propDefinition: [
+        whatsable,
+        "numberId",
+      ],
       type: "string[]",
       label: "Number IDs",
-      description: "Optional number IDs to restrict this label to. Omit for all numbers.",
-      optional: true,
+      description: "Limit the label to these numbers. Leave blank for all numbers.",
     },
   },
   async run({ $ }) {
-    const response = await this.whatsable._makeRequest({
+    const response = await this.whatsable.createLabel({
       $,
-      method: "POST",
-      path: "/labels",
       data: {
         name: this.name,
         color: this.color,
-        ...(this.description
-          ? {
-            description: this.description,
-          }
-          : {}),
-        ...(this.keywords?.length
-          ? {
-            keywords: this.keywords,
-          }
-          : {}),
-        ...(this.number_ids?.length
-          ? {
-            number_ids: this.number_ids,
-          }
-          : {}),
+        description: this.description,
+        keywords: this.keywords,
+        number_ids: this.numberIds,
       },
     });
-    $.export("$summary", `Created label "${this.name}"`);
+    $.export("$summary", `Created label "${response.name}" (${response.id})`);
     return response;
   },
 };

@@ -1,10 +1,11 @@
+import { ConfigurationError } from "@pipedream/platform";
 import whatsable from "../../whatsable.app.mjs";
 
 export default {
-  name: "Create Scheduled Text Message",
-  description: "Schedule a Whatsable text message for future delivery",
   key: "whatsable-create-scheduled-message",
-  version: "0.0.2",
+  name: "Create Scheduled Text Message",
+  description: "Schedules a WhatsApp text message to be sent at a future time. Returns the scheduled message, including its `id` (use it with **Cancel Scheduled Message**). [See the documentation](https://docs.whatsable.app/api-reference/v1/scheduled-messages/schedule-message)",
+  version: "0.0.1",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -15,58 +16,53 @@ export default {
   props: {
     whatsable,
     to: {
-      type: "string",
-      label: "Recipient",
-      description: "Phone number, WhatsApp user ID, or username",
+      propDefinition: [
+        whatsable,
+        "to",
+      ],
     },
     from: {
-      type: "string",
-      label: "From Number",
-      description: "Optional Whatsable number ID or E.164 sender",
-      optional: true,
+      propDefinition: [
+        whatsable,
+        "from",
+      ],
     },
     text: {
-      type: "string",
-      label: "Message Text",
-      description: "Text message body (up to 4096 characters)",
+      propDefinition: [
+        whatsable,
+        "text",
+      ],
     },
-    send_at: {
+    sendAt: {
       type: "string",
       label: "Send At",
-      description: "Future RFC3339 date-time including timezone offset, e.g. 2026-12-01T09:00:00+06:00",
+      description: "A future RFC 3339 date-time that includes its time zone offset, e.g. `2026-12-01T09:00:00+06:00` or `2026-12-01T03:00:00Z`.",
     },
-    preview_url: {
-      type: "boolean",
-      label: "Preview URL",
-      description: "Enable URL preview",
-      default: false,
-      optional: true,
+    previewUrl: {
+      propDefinition: [
+        whatsable,
+        "previewUrl",
+      ],
     },
   },
   async run({ $ }) {
-    if (!this.send_at || !/(Z|[+-]\\d{2}:\\d{2})$/.test(this.send_at)) {
-      throw new Error("send_at must be an RFC3339 date-time with an explicit timezone offset.");
+    if (!/(Z|[+-]\d{2}:\d{2})$/i.test(this.sendAt) || Number.isNaN(Date.parse(this.sendAt))) {
+      throw new ConfigurationError("**Send At** must be an RFC 3339 date-time with a time zone offset, e.g. `2026-12-01T09:00:00+06:00`.");
     }
-    const response = await this.whatsable._makeRequest({
+    const response = await this.whatsable.scheduleMessage({
       $,
-      method: "POST",
-      path: "/scheduled-messages",
       data: {
         to: this.to,
-        ...(this.from
-          ? {
-            from: this.from,
-          }
-          : {}),
+        from: this.from,
         type: "text",
         text: {
           body: this.text,
-          preview_url: this.preview_url ?? false,
+          preview_url: this.previewUrl ?? false,
         },
-        send_at: this.send_at,
+        send_at: this.sendAt,
       },
     });
-    $.export("$summary", "Scheduled Whatsable text message");
+    $.export("$summary", `Scheduled message ${response.id} for ${response.send_at ?? this.sendAt}`);
     return response;
   },
 };

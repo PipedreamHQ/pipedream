@@ -1,9 +1,9 @@
 import whatsable from "../../whatsable.app.mjs";
 
 export default {
-  name: "Cancel Scheduled Message",
-  description: "Cancel a scheduled Whatsable message",
   key: "whatsable-cancel-scheduled-message",
+  name: "Cancel Scheduled Message",
+  description: "Cancels a scheduled message that has not been sent yet. Returns the scheduled message with its new `status`. [See the documentation](https://docs.whatsable.app/api-reference/v1/scheduled-messages/cancel-scheduled-message)",
   version: "0.0.1",
   type: "action",
   ai: "optimized",
@@ -12,25 +12,20 @@ export default {
     openWorldHint: true,
     readOnlyHint: false,
   },
-
   props: {
     whatsable,
-    scheduled_message_id: {
+    scheduledMessageId: {
       type: "string",
       label: "Scheduled Message ID",
-      description: "ID of the scheduled message to cancel",
+      description: "The ID of the scheduled message to cancel, as returned by **Create Scheduled Text Message**.",
     },
   },
-
   async run({ $ }) {
-    const response = await this.whatsable._makeRequest({
+    const response = await this.whatsable.cancelScheduledMessage({
       $,
-      method: "POST",
-      path: `/scheduled-messages/${this.scheduled_message_id}/cancel`,
+      scheduledMessageId: this.scheduledMessageId,
     });
-
-    $.export("$summary", `Cancelled scheduled message ${this.scheduled_message_id}`);
-
+    $.export("$summary", `Cancelled scheduled message ${this.scheduledMessageId}`);
     return response;
   },
 };

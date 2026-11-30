@@ -1,10 +1,10 @@
 import whatsable from "../../whatsable.app.mjs";
 
 export default {
-  name: "Send Text Message",
-  description: "Send a text message through Whatsable",
-  key: "whatsable-send-text-message",
-  version: "0.0.1",
+  key: "whatsable-send-message",
+  name: "Send Message",
+  description: "Sends a WhatsApp text message through Whatsable. A text message reaches the recipient only within 24 hours of their last message to that number. Returns the created message, including its `id` and `status`. [See the documentation](https://docs.whatsable.app/api-reference/v1/messages/send-message)",
+  version: "1.0.0",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -12,68 +12,55 @@ export default {
     openWorldHint: true,
     readOnlyHint: false,
   },
-
   props: {
     whatsable,
     to: {
-      type: "string",
-      label: "Recipient",
-      description: "Recipient phone number, business-scoped ID, or WhatsApp username",
+      propDefinition: [
+        whatsable,
+        "to",
+      ],
     },
     from: {
-      type: "string",
-      label: "From Number (Optional)",
-      description: "Sending Whatsable number ID or E.164 phone number. Leave blank to use your default number.",
-      optional: true,
+      propDefinition: [
+        whatsable,
+        "from",
+      ],
     },
     text: {
-      type: "string",
-      label: "Message",
-      description: "Text message body",
+      propDefinition: [
+        whatsable,
+        "text",
+      ],
     },
-    preview_url: {
-      type: "boolean",
-      label: "Preview URLs",
-      description: "Enable link previews in the message",
-      default: false,
-      optional: true,
+    previewUrl: {
+      propDefinition: [
+        whatsable,
+        "previewUrl",
+      ],
     },
-    pause_ai: {
+    pauseAi: {
       type: "boolean",
       label: "Pause AI",
-      description: "Pause AI automation for this message",
-      default: false,
+      description: "Stop the AI agent from answering this conversation once the message is sent, as when a team member replies.",
       optional: true,
+      default: false,
     },
   },
-
   async run({ $ }) {
     const response = await this.whatsable.sendMessage({
       $,
-      headers: {
-        "Idempotency-Key": `${Date.now()}-${Math.random()}`,
-      },
       data: {
         to: this.to,
-        ...(this.from
-          ? {
-            from: this.from,
-          }
-          : {}),
+        from: this.from,
         type: "text",
         text: {
           body: this.text,
-          preview_url: this.preview_url ?? false,
+          preview_url: this.previewUrl ?? false,
         },
-        pause_ai: this.pause_ai ?? false,
+        pause_ai: this.pauseAi ?? false,
       },
     });
-
-    $.export(
-      "$summary",
-      `Message request created for ${this.to}`,
-    );
-
+    $.export("$summary", `Sent message ${response.id} to ${this.to}`);
     return response;
   },
 };

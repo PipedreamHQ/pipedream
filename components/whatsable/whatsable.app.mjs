@@ -3,31 +3,122 @@ import { axios } from "@pipedream/platform";
 export default {
   type: "app",
   app: "whatsable",
-
   propDefinitions: {
-    api_key: {
+    to: {
       type: "string",
-      label: "API Key",
-      description: "Your Whatsable API key",
-      secret: true,
+      label: "Recipient",
+      description: "The recipient: an E.164 phone number (e.g. `+15551234567`; spaces and dashes are allowed), a business-scoped WhatsApp user ID, or a WhatsApp `@username`.",
+    },
+    from: {
+      type: "string",
+      label: "From Number",
+      description: "The Whatsable number to send from. Leave blank to use the API key's default number. Use **List Numbers** to see the numbers this key may use.",
+      optional: true,
+      async options({ prevContext }) {
+        return this._paginatedOptions({
+          prevContext,
+          fn: this.listNumbers,
+          mapper: ({
+            id, phone, display_name: displayName,
+          }) => ({
+            label: displayName
+              ? `${displayName} (${phone})`
+              : phone,
+            value: id,
+          }),
+        });
+      },
+    },
+    numberId: {
+      type: "string",
+      label: "Number ID",
+      description: "Only include data for this Whatsable number. Use **List Numbers** to see the numbers this key may use.",
+      optional: true,
+      async options({ prevContext }) {
+        return this._paginatedOptions({
+          prevContext,
+          fn: this.listNumbers,
+          mapper: ({
+            id, phone, display_name: displayName,
+          }) => ({
+            label: displayName
+              ? `${displayName} (${phone})`
+              : phone,
+            value: id,
+          }),
+        });
+      },
+    },
+    labelId: {
+      type: "string",
+      label: "Label ID",
+      description: "Only include contacts with this label. Use **List Labels** to see your labels.",
+      optional: true,
+      async options({ prevContext }) {
+        return this._paginatedOptions({
+          prevContext,
+          fn: this.listLabels,
+          mapper: ({
+            id, name,
+          }) => ({
+            label: name,
+            value: id,
+          }),
+        });
+      },
+    },
+    text: {
+      type: "string",
+      label: "Message Text",
+      description: "The text message body, up to 4096 characters.",
+    },
+    previewUrl: {
+      type: "boolean",
+      label: "Preview URL",
+      description: "Show a preview of the first link in the message.",
+      optional: true,
+      default: false,
+    },
+    maxResults: {
+      type: "integer",
+      label: "Max Results",
+      description: "The maximum number of results to return. The action follows `next_cursor` until it has this many or there are no more.",
+      optional: true,
+      default: 100,
+      min: 1,
+    },
+    analyticsFrom: {
+      type: "string",
+      label: "Start Date",
+      description: "The first day of the period, in `YYYY-MM-DD` format (e.g. `2026-11-01`).",
+    },
+    analyticsTo: {
+      type: "string",
+      label: "End Date",
+      description: "The last day of the period, in `YYYY-MM-DD` format (e.g. `2026-11-30`).",
+    },
+    timeZone: {
+      type: "string",
+      label: "Time Zone",
+      description: "The IANA time zone the days are counted in (e.g. `America/New_York`).",
+      optional: true,
+      default: "UTC",
     },
   },
-
   methods: {
     _baseUrl() {
       return "https://api.whatsable.app/v1";
     },
-
-    async _makeRequest({
-      $,
-      path = "",
-      method = "GET",
-      headers = {},
-      ...opts
+    /**
+     * Makes an authenticated request to the Whatsable API v1.
+     * @param {object} opts - axios options plus `$` and `path`
+     * @returns {Promise<object>} the response body
+     */
+    _makeRequest({
+      $ = this, path = "", headers = {}, ...opts
     } = {}) {
       return axios($, {
         ...opts,
-        method,
         url: `${this._baseUrl()}${path}`,
         headers: {
           ...headers,
@@ -35,76 +126,167 @@ export default {
         },
       });
     },
-
-    async testConnection($) {
-      return this._makeRequest({
-        $,
-        method: "GET",
-        path: "/me",
+    async _paginatedOptions({
+      prevContext, fn, mapper,
+    }) {
+      const {
+        data = [], next_cursor: nextCursor,
+      } = await fn.call(this, {
+        params: {
+          limit: 100,
+          ...(prevContext?.cursor
+            ? {
+              cursor: prevContext.cursor,
+            }
+            : {}),
+        },
       });
+      return {
+        options: data.map(mapper),
+        context: {
+          cursor: nextCursor,
+        },
+      };
     },
-
-    async sendMessage(args = {}) {
+    /**
+     * Follows `next_cursor` on a list endpoint and yields each item.
+     * @param {object} opts
+     * @param {Function} opts.fn - an app list method
+     * @param {object} [opts.params] - query parameters
+     * @param {number} [opts.max] - stop after this many items
+     */
+    async *paginate({
+      fn, params = {}, max, ...opts
+    }) {
+      let cursor;
+      let count = 0;
+      do {
+        const {
+          data = [], has_more: hasMore, next_cursor: nextCursor,
+        } = await fn.call(this, {
+          ...opts,
+          params: {
+            ...params,
+            limit: 100,
+            ...(cursor
+              ? {
+                cursor,
+              }
+              : {}),
+          },
+        });
+        for (const item of data) {
+          yield item;
+          if (max && ++count >= max) return;
+        }
+        cursor = hasMore
+          ? nextCursor
+          : null;
+      } while (cursor);
+    },
+    /**
+     * Collects up to `max` items from a list endpoint.
+     * @returns {Promise<object[]>}
+     */
+    async getAll(opts) {
+      const items = [];
+      for await (const item of this.paginate(opts)) {
+        items.push(item);
+      }
+      return items;
+    },
+    sendMessage(opts = {}) {
       return this._makeRequest({
-        ...args,
         method: "POST",
         path: "/messages",
+        ...opts,
       });
     },
-
-    async listMessages(args = {}) {
+    listMessages(opts = {}) {
       return this._makeRequest({
-        ...args,
-        method: "GET",
         path: "/messages",
+        ...opts,
       });
     },
-
-    async getMessage(args = {}) {
+    getMessage({
+      messageId, ...opts
+    }) {
       return this._makeRequest({
-        ...args,
-        method: "GET",
-        path: `/messages/${args.id}`,
+        path: `/messages/${encodeURIComponent(messageId)}`,
+        ...opts,
       });
     },
-
-    async listTemplates(args = {}) {
+    listTemplates(opts = {}) {
       return this._makeRequest({
-        ...args,
-        method: "GET",
         path: "/templates",
+        ...opts,
       });
     },
-
-    async listContacts(args = {}) {
+    listContacts(opts = {}) {
       return this._makeRequest({
-        ...args,
-        method: "GET",
         path: "/contacts",
+        ...opts,
       });
     },
-
-    async createContact(args = {}) {
+    createContact(opts = {}) {
       return this._makeRequest({
-        ...args,
         method: "POST",
         path: "/contacts",
+        ...opts,
       });
     },
-
-    async listNumbers(args = {}) {
+    listNumbers(opts = {}) {
       return this._makeRequest({
-        ...args,
-        method: "GET",
         path: "/numbers",
+        ...opts,
       });
     },
-
-    async listConversations(args = {}) {
+    listConversations(opts = {}) {
       return this._makeRequest({
-        ...args,
-        method: "GET",
         path: "/conversations",
+        ...opts,
+      });
+    },
+    listLabels(opts = {}) {
+      return this._makeRequest({
+        path: "/labels",
+        ...opts,
+      });
+    },
+    createLabel(opts = {}) {
+      return this._makeRequest({
+        method: "POST",
+        path: "/labels",
+        ...opts,
+      });
+    },
+    scheduleMessage(opts = {}) {
+      return this._makeRequest({
+        method: "POST",
+        path: "/scheduled-messages",
+        ...opts,
+      });
+    },
+    cancelScheduledMessage({
+      scheduledMessageId, ...opts
+    }) {
+      return this._makeRequest({
+        method: "POST",
+        path: `/scheduled-messages/${encodeURIComponent(scheduledMessageId)}/cancel`,
+        ...opts,
+      });
+    },
+    /**
+     * Reads one of the analytics reports.
+     * @param {object} opts
+     * @param {"messages"|"templates"|"conversations"} opts.report
+     */
+    getAnalytics({
+      report, ...opts
+    }) {
+      return this._makeRequest({
+        path: `/analytics/${report}`,
+        ...opts,
       });
     },
   },
