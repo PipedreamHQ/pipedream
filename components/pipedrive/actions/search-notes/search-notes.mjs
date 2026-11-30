@@ -3,7 +3,7 @@ import pipedriveApp from "../../pipedrive.app.mjs";
 export default {
   key: "pipedrive-search-notes",
   name: "Search Notes",
-  description: "Search for notes in Pipedrive. [See the documentation](https://developers.pipedrive.com/docs/api/v1/Notes#getNotes)",
+  description: "Finds notes in Pipedrive, optionally only those attached to one lead, deal, person, organization or project, created by one user, in a date range, or containing a search term. Use it to read a record's notes or to review notes before **Remove Duplicate Notes**. Get the record IDs with **Get All Leads**, **List Deals**, **List Persons**, **List Organizations**, **List Projects** and **List User ID Options**. The `searchTerm` is matched case-insensitively against note content after the notes are fetched, so combine it with a record ID or `maxResults` to keep the request small. To add a note use **Add Note** instead. Returns an array of note objects with `id`, `content`, `add_time` and the IDs of the records they are attached to. Example: dealId=`318`, searchTerm=`contract` → the notes on deal 318 that mention \"contract\". [See the documentation](https://developers.pipedrive.com/docs/api/v1/Notes#getNotes)",
   version: "0.0.14",
   annotations: {
     destructiveHint: false,
@@ -11,12 +11,13 @@ export default {
     readOnlyHint: true,
   },
   type: "action",
+  ai: "optimized",
   props: {
     pipedriveApp,
     searchTerm: {
       type: "string",
       label: "Search Term",
-      description: "The term to search for in the note content",
+      description: "Only return notes whose content contains this text, ignoring case, e.g. `contract`.",
       optional: true,
     },
     leadId: {
@@ -24,42 +25,42 @@ export default {
         pipedriveApp,
         "leadId",
       ],
-      description: "The ID of the lead that the note is attached to",
+      description: "Only return notes attached to this lead (UUID). Use **Get All Leads** or **Search Leads** to get it, e.g. `adf21080-0e10-11eb-879b-05d71fb426ec`.",
     },
     dealId: {
       propDefinition: [
         pipedriveApp,
         "dealId",
       ],
-      description: "The ID of the deal that the note is attached to",
+      description: "Only return notes attached to this deal. Use **List Deals** to get it, e.g. `318`.",
     },
     personId: {
       propDefinition: [
         pipedriveApp,
         "personId",
       ],
-      description: "The ID of the person that the note is attached to",
+      description: "Only return notes attached to this person. Use **Search Persons** or **List Persons** to get it, e.g. `1042`.",
     },
     organizationId: {
       propDefinition: [
         pipedriveApp,
         "organizationId",
       ],
-      description: "The ID of the organization that the note is attached to",
+      description: "Only return notes attached to this organization. Use **List Organizations** to get it, e.g. `77`.",
     },
     userId: {
       propDefinition: [
         pipedriveApp,
         "userId",
       ],
-      description: "The ID of the user that the note is attached to",
+      description: "Only return notes created by this user. Use **List User ID Options** to get it, e.g. `12345678`.",
     },
     projectId: {
       propDefinition: [
         pipedriveApp,
         "projectId",
       ],
-      description: "The ID of the project that the note is attached to",
+      description: "Only return notes attached to this project. Use **List Projects** to get it, e.g. `5`.",
     },
     sortField: {
       type: "string",
@@ -91,13 +92,13 @@ export default {
     startDate: {
       type: "string",
       label: "Start Date",
-      description: "The date in format of YYYY-MM-DD from which notes to fetch",
+      description: "Only return notes added on or after this date, as `YYYY-MM-DD`, e.g. `2026-01-01`.",
       optional: true,
     },
     endDate: {
       type: "string",
       label: "End Date",
-      description: "The date in format of YYYY-MM-DD until which notes to fetch to",
+      description: "Only return notes added on or before this date, as `YYYY-MM-DD`, e.g. `2026-03-31`.",
       optional: true,
     },
     pinnedToLeadFlag: {
@@ -133,7 +134,7 @@ export default {
     maxResults: {
       type: "integer",
       label: "Max Results",
-      description: "The maximum number of results to return",
+      description: "The maximum number of notes to fetch, e.g. `50`. Omit to fetch every matching note. The `searchTerm` filter is applied after this limit.",
       optional: true,
     },
   },

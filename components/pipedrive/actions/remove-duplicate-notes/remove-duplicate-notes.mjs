@@ -1,3 +1,4 @@
+import { axios } from "@pipedream/platform";
 import { decode } from "html-entities";
 import pipedriveApp from "../../pipedrive.app.mjs";
 
@@ -59,6 +60,22 @@ export default {
     },
   },
   methods: {
+    // Pipedrive answers a successful note delete with HTTP 410 and `{success: true}`
+    // on some hosts, which the SDK's deleteNote reports as an error, so this calls
+    // the endpoint directly and accepts 410 as success.
+    removeNote({
+      $, noteId,
+    }) {
+      const { $auth } = this.pipedriveApp;
+      return axios($, {
+        method: "DELETE",
+        url: `${$auth.api_domain}/api/v1/notes/${encodeURIComponent(noteId)}`,
+        headers: {
+          Authorization: `Bearer ${$auth.oauth_access_token}`,
+        },
+        validateStatus: (status) => (status >= 200 && status < 300) || status === 410,
+      });
+    },
     getDuplicateNotes(notes) {
       const seenContent = new Map();
       const uniqueNotes = [];
@@ -130,7 +147,7 @@ export default {
     } = this.getDuplicateNotes(notes);
 
     for (const note of duplicates) {
-      await this.pipedriveApp.removeNote({
+      await this.removeNote({
         $,
         noteId: note.duplicate.id,
       });

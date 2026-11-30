@@ -1,16 +1,18 @@
+import { ConfigurationError } from "@pipedream/platform";
 import pipedriveApp from "../../pipedrive.app.mjs";
 
 export default {
   key: "pipedrive-merge-persons",
   name: "Merge Persons",
-  description: "Merge two persons in Pipedrive. [See the documentation](https://developers.pipedrive.com/docs/api/v1/Persons#mergePersons)",
+  description: "Merges one person (contact) into another in Pipedrive: the person `personId` is merged into `targetPersonId`, which is kept, and for single-value fields the target's value wins. Use it to clean up duplicate contacts. Get both IDs with **Search Persons** or **List Persons**, and compare them first with **Get Person Details**, because a merge cannot be undone. To merge deals use **Merge Deals** instead. Returns the resulting person. Example: personId=`1043`, targetPersonId=`1042` → person 1043 is merged into person 1042, and person 1042 is returned. [See the documentation](https://developers.pipedrive.com/docs/api/v1/Persons#mergePersons)",
   version: "0.0.11",
   annotations: {
-    destructiveHint: false,
+    destructiveHint: true,
     openWorldHint: true,
     readOnlyHint: false,
   },
   type: "action",
+  ai: "optimized",
   props: {
     pipedriveApp,
     personId: {
@@ -18,7 +20,7 @@ export default {
         pipedriveApp,
         "personId",
       ],
-      description: "The ID of the person to merge",
+      description: "The ID of the duplicate person to merge into the target; this person is removed. Use **Search Persons** or **List Persons** to get it, e.g. `1043`.",
       optional: false,
     },
     targetPersonId: {
@@ -27,7 +29,7 @@ export default {
         "personId",
       ],
       label: "Target Person ID",
-      description: "The ID of the person that will not be overwritten. This person's data will be prioritized in case of conflict with the other person.",
+      description: "The ID of the person to keep. For single-value fields, this person's value wins over the merged person's. Use **Search Persons** or **List Persons** to get it, e.g. `1042`. Must be different from `personId`.",
       optional: false,
     },
   },
@@ -43,6 +45,9 @@ export default {
     },
   },
   async run({ $ }) {
+    if (String(this.personId) === String(this.targetPersonId)) {
+      throw new ConfigurationError("`personId` and `targetPersonId` must be different persons.");
+    }
     const { data } = await this.mergePersons({
       id: this.personId,
       merge_with_id: this.targetPersonId,
