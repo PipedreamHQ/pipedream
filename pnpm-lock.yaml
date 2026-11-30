@@ -1097,7 +1097,7 @@ importers:
   components/apify_oauth:
     dependencies:
       '@pipedream/apify':
-        specifier: ^2.0.0
+        specifier: ^2.0.1
         version: 2.0.1
       apify-client:
         specifier: ^2.17.0
