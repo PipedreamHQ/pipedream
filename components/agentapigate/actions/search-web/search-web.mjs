@@ -6,6 +6,7 @@ export default {
   description: "Search real-time Google Web SERP results with LLM-ready output compression. [See the documentation](https://agentapigate.ai/docs)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -23,6 +24,8 @@ export default {
         agentapigate,
         "limit",
       ],
+      max: 30,
+      description: "Maximum number of search results to return from 1 to 30 (e.g. `10`).",
     },
     gl: {
       type: "string",
