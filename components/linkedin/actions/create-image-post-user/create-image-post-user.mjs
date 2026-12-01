@@ -6,7 +6,7 @@ import utils from "../../common/utils.mjs";
 export default {
   key: "linkedin-create-image-post-user",
   name: "Create Image Post (User)",
-  description: "Create an image post on LinkedIn. [See the documentation](https://learn.microsoft.com/en-us/linkedin/marketing/integrations/community-management/shares/images-api?view=li-lms-2023-09&tabs=http#uploading-an-image)",
+  description: "Create an image post on LinkedIn. [See the documentation](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/images-api?view=li-lms-2026-10#initialize-image-upload)",
   version: "1.1.2",
   annotations: {
     destructiveHint: false,
