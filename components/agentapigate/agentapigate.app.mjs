@@ -8,7 +8,7 @@ export default {
     format: {
       type: "string",
       label: "Response Format",
-      description: "Token-optimized output format (`compact` saves ~75% tokens, `md` saves ~85% tokens).",
+      description: "Token-optimized output format (e.g. `compact` saves ~75% tokens, `md` saves ~85% tokens).",
       options: [
         {
           label: "Compact JSON (-75% tokens)",
@@ -29,7 +29,7 @@ export default {
     limit: {
       type: "integer",
       label: "Limit",
-      description: "Maximum number of items to return (1-50).",
+      description: "Maximum number of items to return from 1 to 50 (e.g. `10`).",
       optional: true,
       default: 10,
       min: 1,
