@@ -80,15 +80,17 @@ export default {
       });
       return;
     }
-    this.http.respond({
-      status: 200,
-      body: "ok",
-    });
     const body = event.body && typeof event.body === "object"
       ? event.body
       : JSON.parse(raw);
     // Every endpoint also receives `test.ping`; emit only the subscribed event.
-    if (body.type !== this.getEvent()) return;
-    this.$emit(body, this.generateMeta(body));
+    if (body.type === this.getEvent()) {
+      this.$emit(body, this.generateMeta(body));
+    }
+    // Acknowledge only after the event is emitted: Crossly treats any 2xx as delivered.
+    this.http.respond({
+      status: 200,
+      body: "ok",
+    });
   },
 };

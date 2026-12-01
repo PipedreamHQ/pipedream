@@ -61,12 +61,14 @@ export default {
     },
   },
   async run({ $ }) {
-    const changes = compact({
-      price: toNumber(this.price, "Price"),
-      title: this.title,
-      description: this.description,
+    const changes = {
+      ...compact({
+        price: toNumber(this.price, "Price"),
+        title: this.title,
+        description: this.description,
+      }),
       ...parseObject(this.additionalChanges),
-    });
+    };
     if (!Object.keys(changes).length) throw new ConfigurationError("Provide at least one field to change.");
     const res = await this.crossly.updateListing({
       $,

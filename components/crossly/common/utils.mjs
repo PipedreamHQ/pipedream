@@ -19,7 +19,11 @@ export function compact(obj) {
 }
 
 export function toNumber(value, label) {
-  if (value === undefined || value === null || value === "") return undefined;
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === "string") {
+    value = value.trim();
+    if (value === "") return undefined;
+  }
   const n = Number(value);
   if (!Number.isFinite(n)) throw new ConfigurationError(`${label} must be a number, got "${value}"`);
   return n;
@@ -69,7 +73,10 @@ export function verifySignature(rawBody, header, secret, nowSeconds = Math.floor
 }
 
 export function inventoryBody(self) {
-  return compact({
+  // `additionalFields` is merged after compacting so explicit clears such as
+  // `{"supplier": null}` reach the API.
+  return {
+    ...compact({
     defaultTitle: self.defaultTitle,
     originalPrice: toNumber(self.originalPrice, "Original Price"),
     brand: self.brand,
@@ -80,6 +87,7 @@ export function inventoryBody(self) {
     images: self.images,
     tags: self.tags,
     notes: self.notes,
+    }),
     ...parseObject(self.additionalFields),
-  });
+  };
 }

@@ -83,13 +83,15 @@ export default {
   },
   async run({ $ }) {
     if (!this.platforms?.length) throw new ConfigurationError("Choose at least one platform.");
-    const data = compact({
-      title: this.title,
-      description: this.description,
-      price: toNumber(this.price, "Price"),
-      images: this.images,
+    const data = {
+      ...compact({
+        title: this.title,
+        description: this.description,
+        price: toNumber(this.price, "Price"),
+        images: this.images,
+      }),
       ...parseObject(this.additionalData),
-    });
+    };
     const res = await this.crossly.createListing({
       $,
       data: compact({
@@ -100,6 +102,10 @@ export default {
         clientReferenceId: this.clientReferenceId,
       }),
     });
+    if (res.existing) {
+      $.export("$summary", `Reused existing listing ${res.listing?.id} for client reference ${res.clientReferenceId ?? this.clientReferenceId} (no new listing created)`);
+      return res;
+    }
     $.export("$summary", `Created listing ${res.listing?.id} with ${res.jobs?.length ?? 0} crosspost job(s)${res.skipped?.length
       ? `, ${res.skipped.length} skipped`
       : ""}`);

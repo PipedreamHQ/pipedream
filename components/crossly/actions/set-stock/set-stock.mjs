@@ -48,6 +48,7 @@ export default {
       label: "Sync Marketplaces",
       description: "Push the new stock to live listings, e.g. `true`. Defaults to `true`.",
       optional: true,
+      default: true,
     },
   },
   async run({ $ }) {
@@ -57,7 +58,7 @@ export default {
         ids: this.inventoryItemIds,
         mode: this.mode,
         value: this.value,
-        syncMarketplaces: this.syncMarketplaces,
+        syncMarketplaces: this.syncMarketplaces ?? true,
       },
     });
     $.export("$summary", `Stock ${this.mode} ${this.value}: ${res.affected} affected, ${res.skipped} skipped`);

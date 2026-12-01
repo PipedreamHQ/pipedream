@@ -1,6 +1,6 @@
 import { axios } from "@pipedream/platform";
 import {
-  API_BASE_URL, CONDITIONS, MAX_429_RETRIES, MAX_LIMIT, PLATFORMS,
+  API_BASE_URL, CONDITIONS, MAX_429_RETRIES, MAX_LIMIT, MAX_RETRY_AFTER_SECONDS, PLATFORMS,
 } from "./common/constants.mjs";
 import { sleep } from "./common/utils.mjs";
 
@@ -215,7 +215,9 @@ export default {
           const status = err?.response?.status;
           if (status === 429 && attempt < MAX_429_RETRIES) {
             const retryAfter = Number(err.response.headers?.["retry-after"]) || 5;
-            await sleep(Math.min(retryAfter, 30) * 1000);
+            // Wait the full Retry-After; if that is longer than a step should block, surface the 429.
+            if (retryAfter > MAX_RETRY_AFTER_SECONDS) throw err;
+            await sleep(retryAfter * 1000);
             continue;
           }
           throw err;

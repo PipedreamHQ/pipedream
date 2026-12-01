@@ -3,6 +3,8 @@ export const API_BASE_URL = "https://crossly.net/api";
 export const MAX_LIMIT = 100;
 
 export const MAX_429_RETRIES = 3;
+// Crossly quotas use 60-second windows, so Retry-After never needs more than this.
+export const MAX_RETRY_AFTER_SECONDS = 60;
 
 export const WEBHOOK_TOLERANCE_SECONDS = 300;
 
