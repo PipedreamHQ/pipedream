@@ -6,6 +6,7 @@ export default {
   description: "Enrich a company venture profile or website contacts & tech stack by domain. [See the documentation](https://agentapigate.ai/docs)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -21,7 +22,7 @@ export default {
     enrichmentSource: {
       type: "string",
       label: "Enrichment Source",
-      description: "Choose Crunchbase venture profile or website contacts & tech stack.",
+      description: "Choose Crunchbase venture profile or website contacts & tech stack (e.g. `contactsAndTech` for website contacts and technology data).",
       options: [
         {
           label: "Crunchbase Venture Profile by Domain",
