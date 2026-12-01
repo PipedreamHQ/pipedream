@@ -1,7 +1,6 @@
 import { DEFAULT_POLLING_SOURCE_TIMER_INTERVAL } from "@pipedream/platform";
-import {
-  hashId, toLegacyProductId,
-} from "../../common/utils.mjs";
+import { MAX_PAGE_SIZE } from "../../common/constants.mjs";
+import { hashId } from "../../common/utils.mjs";
 import googleMerchantCenter from "../../google_merchant_center.app.mjs";
 
 export default {
@@ -30,7 +29,13 @@ export default {
     },
     async getResources() {
       const products = [];
-      for await (const product of this.googleMerchantCenter.paginateProducts()) {
+      for await (const product of this.googleMerchantCenter.paginate({
+        fn: this.googleMerchantCenter.listProducts,
+        resourceKey: "products",
+        params: {
+          pageSize: MAX_PAGE_SIZE,
+        },
+      })) {
         products.push(product);
       }
       return products;
@@ -45,14 +50,6 @@ export default {
   async run() {
     const products = await this.getResources();
     const savedIds = new Set(this._getSavedIds());
-
-    // Migrate IDs saved by the Content API version of this source
-    products
-      .filter((product) => savedIds.has(toLegacyProductId(product)))
-      .forEach((product) => {
-        savedIds.delete(toLegacyProductId(product));
-        savedIds.add(product.name);
-      });
 
     products
       .filter(({ name }) => !savedIds.has(name))

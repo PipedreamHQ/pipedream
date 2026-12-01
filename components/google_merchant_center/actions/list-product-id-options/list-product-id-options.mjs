@@ -1,3 +1,4 @@
+import { MAX_PAGE_SIZE } from "../../common/constants.mjs";
 import { toProductOption } from "../../common/utils.mjs";
 import google_merchant_center from "../../google_merchant_center.app.mjs";
 
@@ -18,8 +19,13 @@ export default {
   },
   async run({ $ }) {
     const options = [];
-    for await (const product of this.google_merchant_center.paginateProducts({
+    for await (const product of this.google_merchant_center.paginate({
       $,
+      fn: this.google_merchant_center.listProducts,
+      resourceKey: "products",
+      params: {
+        pageSize: MAX_PAGE_SIZE,
+      },
     })) {
       options.push(toProductOption(product));
     }

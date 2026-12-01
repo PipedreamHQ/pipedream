@@ -736,7 +736,6 @@ export const LANGUAGE_OPTIONS = [
 export const BASE_URL = "https://merchantapi.googleapis.com";
 export const PRODUCTS_API_VERSION = "products/v1";
 export const DATASOURCES_API_VERSION = "datasources/v1";
-export const DEFAULT_PAGE_SIZE = 250;
 export const MAX_PAGE_SIZE = 1000;
 export const API_DATA_SOURCE_INPUT = "API";
 export const PRODUCT_ATTRIBUTES_KEY = "productAttributes";

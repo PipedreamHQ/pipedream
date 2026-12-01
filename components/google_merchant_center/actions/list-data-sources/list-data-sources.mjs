@@ -16,9 +16,14 @@ export default {
     googleMerchant,
   },
   async run({ $ }) {
-    const dataSources = await this.googleMerchant.listAllDataSources({
+    const dataSources = [];
+    for await (const dataSource of this.googleMerchant.paginate({
       $,
-    });
+      fn: this.googleMerchant.listDataSources,
+      resourceKey: "dataSources",
+    })) {
+      dataSources.push(dataSource);
+    }
     $.export("$summary", `Successfully retrieved ${dataSources.length} data source${dataSources.length === 1
       ? ""
       : "s"}`);

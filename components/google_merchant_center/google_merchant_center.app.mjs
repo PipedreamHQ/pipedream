@@ -3,12 +3,10 @@ import {
   API_DATA_SOURCE_INPUT,
   BASE_URL,
   DATASOURCES_API_VERSION,
-  DEFAULT_PAGE_SIZE,
-  MAX_PAGE_SIZE,
   PRODUCTS_API_VERSION,
 } from "./common/constants.mjs";
 import {
-  encodeProductId, toDataSourceName, toProductOption,
+  encodeProductId, toDataSourceName,
 } from "./common/utils.mjs";
 
 export default {
@@ -19,25 +17,6 @@ export default {
       type: "string",
       label: "Product ID",
       description: "The product identifier in the format `contentLanguage~feedLabel~offerId`, e.g. `en~US~sku123`. Use **List Product ID Options** to find valid values.",
-      async options({ prevContext }) {
-        if (prevContext?.pageToken === null) {
-          return [];
-        }
-        const {
-          products = [], nextPageToken,
-        } = await this.listProducts({
-          params: {
-            pageSize: DEFAULT_PAGE_SIZE,
-            pageToken: prevContext?.pageToken,
-          },
-        });
-        return {
-          options: products.map(toProductOption),
-          context: {
-            pageToken: nextPageToken ?? null,
-          },
-        };
-      },
     },
     dataSourceId: {
       type: "string",
@@ -76,25 +55,6 @@ export default {
         ...opts,
       });
     },
-    async *paginateProducts(opts = {}) {
-      let pageToken;
-      do {
-        const {
-          products = [], nextPageToken,
-        } = await this.listProducts({
-          ...opts,
-          params: {
-            ...opts.params,
-            pageSize: MAX_PAGE_SIZE,
-            pageToken,
-          },
-        });
-        for (const product of products) {
-          yield product;
-        }
-        pageToken = nextPageToken;
-      } while (pageToken);
-    },
     getProduct({
       productId, ...opts
     }) {
@@ -109,26 +69,35 @@ export default {
         ...opts,
       });
     },
-    async listAllDataSources(opts = {}) {
-      const dataSources = [];
+    async *paginate({
+      fn, resourceKey, params, ...opts
+    }) {
       let pageToken;
       do {
         const {
-          dataSources: page = [], nextPageToken,
-        } = await this.listDataSources({
+          [resourceKey]: items = [], nextPageToken,
+        } = await fn.call(this, {
           ...opts,
           params: {
-            ...opts.params,
+            ...params,
             pageToken,
           },
         });
-        dataSources.push(...page);
+        for (const item of items) {
+          yield item;
+        }
         pageToken = nextPageToken;
       } while (pageToken);
-      return dataSources;
     },
     async listApiPrimaryDataSources(opts = {}) {
-      const dataSources = await this.listAllDataSources(opts);
+      const dataSources = [];
+      for await (const dataSource of this.paginate({
+        fn: this.listDataSources,
+        resourceKey: "dataSources",
+        ...opts,
+      })) {
+        dataSources.push(dataSource);
+      }
       return dataSources.filter(({
         input, primaryProductDataSource,
       }) => input === API_DATA_SOURCE_INPUT && primaryProductDataSource);
