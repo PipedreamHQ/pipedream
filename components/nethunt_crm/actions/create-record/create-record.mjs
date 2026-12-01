@@ -42,6 +42,7 @@ export default {
       : this.fields;
 
     const response = await this.nethuntCrm.createRecord({
+      $,
       folderId: this.folderId,
       data: {
         timeZone: this.timeZone,

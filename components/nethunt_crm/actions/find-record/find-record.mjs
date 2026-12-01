@@ -34,6 +34,7 @@ export default {
   },
   async run({ $ }) {
     const response = await this.nethuntCrm.findRecords({
+      $,
       folderId: this.folderId,
       query: this.query,
       limit: this.limit,

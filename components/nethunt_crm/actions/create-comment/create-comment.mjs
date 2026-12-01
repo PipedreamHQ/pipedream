@@ -36,6 +36,7 @@ export default {
   },
   async run({ $ }) {
     const response = await this.nethuntCrm.createComment({
+      $,
       folderId: this.folderId,
       recordId: this.recordId,
       data: {

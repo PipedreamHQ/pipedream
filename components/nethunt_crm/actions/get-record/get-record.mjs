@@ -31,6 +31,7 @@ export default {
   },
   async run({ $ }) {
     const response = await this.nethuntCrm.findRecordById({
+      $,
       folderId: this.folderId,
       recordId: this.recordId,
     });

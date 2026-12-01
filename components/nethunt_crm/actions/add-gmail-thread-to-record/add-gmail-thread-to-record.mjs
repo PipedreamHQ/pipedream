@@ -36,6 +36,7 @@ export default {
   },
   async run({ $ }) {
     const response = await this.nethuntCrm.linkGmailThread({
+      $,
       recordId: this.recordId,
       data: {
         gmailThreadId: this.gmailThreadId,

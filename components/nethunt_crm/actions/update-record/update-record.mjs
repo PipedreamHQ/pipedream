@@ -64,6 +64,7 @@ export default {
       : this.fields;
 
     const response = await this.nethuntCrm.updateRecord({
+      $,
       folderId: this.folderId,
       recordId: this.recordId,
       overwrite: this.overwrite,
