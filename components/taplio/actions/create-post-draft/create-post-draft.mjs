@@ -45,14 +45,22 @@ export default {
       $.export("$summary", `Successfully created post draft with ID ${draft.id}`);
       return draft;
     }
-    const { data: withMedia } = await this.taplio.attachMediaFromUrl({
-      $,
-      draftId: draft.id,
-      data: utils.cleanObject({
-        url: this.mediaUrl,
-        document_title: this.documentTitle,
-      }),
-    });
+    let withMedia;
+    try {
+      ({ data: withMedia } = await this.taplio.attachMediaFromUrl({
+        $,
+        draftId: draft.id,
+        data: utils.cleanObject({
+          url: this.mediaUrl,
+          document_title: this.documentTitle,
+        }),
+      }));
+    } catch (error) {
+      // Keep the original error, and point to the draft that was created so the
+      // media can be attached with Attach Media to Post Draft instead of rerunning.
+      error.message = `Post draft ${draft.id} was created, but the media could not be attached. Use **Attach Media to Post Draft** with this draft ID to retry. ${error.message}`;
+      throw error;
+    }
     $.export("$summary", `Successfully created post draft with ID ${draft.id} and attached the media`);
     return withMedia;
   },

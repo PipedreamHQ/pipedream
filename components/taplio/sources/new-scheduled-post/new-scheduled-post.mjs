@@ -13,6 +13,11 @@ export default {
     getResourceFn() {
       return this.taplio.listPosts;
     },
+    // A draft created long ago and scheduled now can sit below seen items,
+    // so the whole queue is read on each poll.
+    stopAtSeenItem() {
+      return false;
+    },
     getParams() {
       return {
         status: "scheduled",

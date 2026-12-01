@@ -32,6 +32,10 @@ export default {
     _setSeenIds(ids) {
       this.db.set("seenIds", ids.slice(0, MAX_SEEN_IDS));
     },
+    // Lists ordered newest first by creation can stop at the first seen item.
+    stopAtSeenItem() {
+      return true;
+    },
     getResourceFn() {
       throw new ConfigurationError("getResourceFn is not implemented");
     },
@@ -54,8 +58,10 @@ export default {
     async processEvents({ maxEmits } = {}) {
       const seenIds = this._getSeenIds();
       const seen = new Set(seenIds);
+      const isFirstRun = !!maxEmits;
       const items = [];
-      // The API lists items newest first
+      // The API lists items newest first. The first run reads one page; later
+      // runs read every page until a seen item (or the end of the listing).
       for await (const item of this.taplio.paginate({
         fn: this.getResourceFn(),
         args: {
@@ -64,9 +70,17 @@ export default {
             limit: constants.MAX_POLLING_RESULTS,
           },
         },
-        max: constants.MAX_POLLING_RESULTS,
+        max: isFirstRun
+          ? constants.MAX_POLLING_RESULTS
+          : MAX_SEEN_IDS,
       })) {
-        if (!item?.id || seen.has(item.id)) {
+        if (!item?.id) {
+          continue;
+        }
+        if (seen.has(item.id)) {
+          if (this.stopAtSeenItem()) {
+            break;
+          }
           continue;
         }
         items.push(item);

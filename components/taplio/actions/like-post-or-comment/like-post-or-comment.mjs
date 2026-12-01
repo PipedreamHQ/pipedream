@@ -19,7 +19,7 @@ export default {
         "postUrn",
       ],
       label: "Post URL or URN",
-      description: "The post URL (`linkedin.com` or `lnkd.in`) or its URN, such as `urn:li:activity:7361375991576829952`",
+      description: "The post URL (`linkedin.com` or `lnkd.in`) or its URN, such as `urn:li:activity:7361375991576829952`. Use the `post_urn` returned by **Find Posts to Comment On**, or the `comment_urn` returned by **Find Comments to Reply To** to like a comment.",
     },
   },
   async run({ $ }) {

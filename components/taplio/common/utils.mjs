@@ -106,8 +106,28 @@ function toUsername(value) {
     : raw.replace(/\/+$/, ""));
 }
 
+/**
+ * Shortens a text for dropdown labels.
+ */
+function truncate(text = "", length = 60) {
+  const str = String(text ?? "").replace(/\s+/g, " ")
+    .trim();
+  return str.length > length
+    ? `${str.slice(0, length - 3)}...`
+    : str;
+}
+
+/**
+ * Encodes an identifier for use in a URL path.
+ */
+function encode(value) {
+  return encodeURIComponent(String(value).trim());
+}
+
 export default {
   isEmpty,
+  truncate,
+  encode,
   buildSearchParams,
   cleanObject,
   parseList,

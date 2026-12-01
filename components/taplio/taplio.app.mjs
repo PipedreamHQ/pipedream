@@ -2,14 +2,6 @@ import { axios } from "@pipedream/platform";
 import constants from "./common/constants.mjs";
 import utils from "./common/utils.mjs";
 
-const truncate = (text = "", length = 60) => {
-  const str = String(text ?? "").replace(/\s+/g, " ")
-    .trim();
-  return str.length > length
-    ? `${str.slice(0, length - 3)}...`
-    : str;
-};
-
 export default {
   type: "app",
   app: "taplio",
@@ -17,7 +9,7 @@ export default {
     draftId: {
       type: "string",
       label: "Draft ID",
-      description: "The ID of a Taplio post draft",
+      description: "The ID of a Taplio post draft, such as `01a2132c-276e-726e-96f8-7a908c5cd513`. Use the `id` returned by **Create Post Draft** or emitted by **New Post Draft**.",
       async options({ prevContext }) {
         return this.getOptionsPage({
           prevContext,
@@ -25,7 +17,7 @@ export default {
           mapper: ({
             id, content,
           }) => ({
-            label: truncate(content) || id,
+            label: utils.truncate(content) || id,
             value: id,
           }),
         });
@@ -34,7 +26,7 @@ export default {
     scheduledPostId: {
       type: "string",
       label: "Scheduled Post ID",
-      description: "The ID of a post in the Taplio queue",
+      description: "The ID of a post in the Taplio queue, such as `01a2132c-276e-726e-96f8-7a908c5cd513`. Use the `id` returned by **Schedule Post** or emitted by **New Scheduled Post**.",
       async options({ prevContext }) {
         return this.getOptionsPage({
           prevContext,
@@ -47,7 +39,7 @@ export default {
           }) => ({
             label: `${scheduledFor
               ? `${scheduledFor.slice(0, 16).replace("T", " ")} UTC: `
-              : ""}${truncate(content)}`,
+              : ""}${utils.truncate(content)}`,
             value: id,
           }),
         });
@@ -56,7 +48,7 @@ export default {
     commentDraftId: {
       type: "string",
       label: "Comment Draft ID",
-      description: "The ID of a Taplio comment draft",
+      description: "The ID of a Taplio comment draft, such as `01a22dcc-55da-70e5-9eed-e660a09fa747`. Use the `id` returned by **Create Comment**.",
       async options({ prevContext }) {
         return this.getOptionsPage({
           prevContext,
@@ -64,7 +56,7 @@ export default {
           mapper: ({
             id, content, status,
           }) => ({
-            label: `[${status}] ${truncate(content)}`,
+            label: `[${status}] ${utils.truncate(content)}`,
             value: id,
           }),
         });
@@ -89,17 +81,17 @@ export default {
     postUrn: {
       type: "string",
       label: "Post URN",
-      description: "The LinkedIn post URN, such as `urn:li:activity:7361375991576829952`",
+      description: "The LinkedIn post URN, such as `urn:li:activity:7361375991576829952`. Use the `post_urn` returned by **Find Posts to Comment On**, or the `id` emitted by **New Published Post** for the user's own posts.",
     },
     username: {
       type: "string",
       label: "LinkedIn Profile",
-      description: "The profile URL (`linkedin.com/in/...`) or the username at the end of it, such as `jane-doe`",
+      description: "The profile URL (`linkedin.com/in/...`) or the username at the end of it, such as `jane-doe`. Use the `username` returned by **Find Leads**.",
     },
     feed: {
       type: "string",
       label: "Curated Feed",
-      description: "The curated influencer feed to read. Only used when **Source** is a curated feed. Defaults to `LinkedIn Growth`.",
+      description: "The curated influencer feed to read, such as `Agency Owners`. Use the `id` returned by **List Curated Feeds**. Only used when **Source** is a curated feed. Defaults to `LinkedIn Growth`.",
       optional: true,
       async options() {
         const { data = [] } = await this.listCuratedFeeds();
@@ -132,9 +124,6 @@ export default {
         "Accept": "application/json",
         ...headers,
       };
-    },
-    _encode(value) {
-      return encodeURIComponent(String(value).trim());
     },
     _makeRequest({
       $ = this, path, params, headers, ...opts
@@ -213,7 +202,7 @@ export default {
       draftId, ...opts
     }) {
       return this._makeRequest({
-        path: `/posts/drafts/${this._encode(draftId)}`,
+        path: `/posts/drafts/${utils.encode(draftId)}`,
         ...opts,
       });
     },
@@ -229,7 +218,7 @@ export default {
     }) {
       return this._makeRequest({
         method: "PATCH",
-        path: `/posts/drafts/${this._encode(draftId)}`,
+        path: `/posts/drafts/${utils.encode(draftId)}`,
         ...opts,
       });
     },
@@ -238,7 +227,7 @@ export default {
     }) {
       return this._makeRequest({
         method: "DELETE",
-        path: `/posts/drafts/${this._encode(draftId)}`,
+        path: `/posts/drafts/${utils.encode(draftId)}`,
         ...opts,
       });
     },
@@ -247,7 +236,7 @@ export default {
     }) {
       return this._makeRequest({
         method: "POST",
-        path: `/posts/drafts/${this._encode(draftId)}/upload-url`,
+        path: `/posts/drafts/${utils.encode(draftId)}/upload-url`,
         ...opts,
       });
     },
@@ -256,7 +245,7 @@ export default {
     }) {
       return this._makeRequest({
         method: "POST",
-        path: `/posts/drafts/${this._encode(draftId)}/schedule`,
+        path: `/posts/drafts/${utils.encode(draftId)}/schedule`,
         ...opts,
       });
     },
@@ -265,7 +254,7 @@ export default {
     }) {
       return this._makeRequest({
         method: "POST",
-        path: `/posts/drafts/${this._encode(draftId)}/commit`,
+        path: `/posts/drafts/${utils.encode(draftId)}/commit`,
         ...opts,
       });
     },
@@ -274,7 +263,7 @@ export default {
     }) {
       return this._makeRequest({
         method: "POST",
-        path: `/posts/drafts/${this._encode(draftId)}/unschedule`,
+        path: `/posts/drafts/${utils.encode(draftId)}/unschedule`,
         ...opts,
       });
     },
@@ -288,7 +277,7 @@ export default {
       postId, ...opts
     }) {
       return this._makeRequest({
-        path: `/posts/${this._encode(postId)}`,
+        path: `/posts/${utils.encode(postId)}`,
         ...opts,
       });
     },
@@ -302,7 +291,7 @@ export default {
       commentDraftId, ...opts
     }) {
       return this._makeRequest({
-        path: `/comments/drafts/${this._encode(commentDraftId)}`,
+        path: `/comments/drafts/${utils.encode(commentDraftId)}`,
         ...opts,
       });
     },
@@ -318,7 +307,7 @@ export default {
     }) {
       return this._makeRequest({
         method: "POST",
-        path: `/comments/drafts/${this._encode(commentDraftId)}/commit`,
+        path: `/comments/drafts/${utils.encode(commentDraftId)}/commit`,
         ...opts,
       });
     },
@@ -327,7 +316,7 @@ export default {
     }) {
       return this._makeRequest({
         method: "POST",
-        path: `/comments/drafts/${this._encode(commentDraftId)}/cancel`,
+        path: `/comments/drafts/${utils.encode(commentDraftId)}/cancel`,
         ...opts,
       });
     },
@@ -342,7 +331,7 @@ export default {
       postUrn, ...opts
     }) {
       return this._makeRequest({
-        path: `/likes/${this._encode(postUrn)}`,
+        path: `/likes/${utils.encode(postUrn)}`,
         ...opts,
       });
     },
@@ -351,7 +340,7 @@ export default {
     }) {
       return this._makeRequest({
         method: "POST",
-        path: `/likes/${this._encode(postUrn)}/cancel`,
+        path: `/likes/${utils.encode(postUrn)}/cancel`,
         ...opts,
       });
     },
@@ -366,7 +355,7 @@ export default {
       username, ...opts
     }) {
       return this._makeRequest({
-        path: `/connections/${this._encode(username)}`,
+        path: `/connections/${utils.encode(username)}`,
         ...opts,
       });
     },
@@ -375,7 +364,7 @@ export default {
     }) {
       return this._makeRequest({
         method: "POST",
-        path: `/connections/${this._encode(username)}/cancel`,
+        path: `/connections/${utils.encode(username)}/cancel`,
         ...opts,
       });
     },

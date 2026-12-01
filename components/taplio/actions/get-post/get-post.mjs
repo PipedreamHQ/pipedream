@@ -16,7 +16,7 @@ export default {
     postId: {
       type: "string",
       label: "Post ID",
-      description: "The ID of a scheduled post, or the URN of a published post, such as `urn:li:activity:7361375991576829952`",
+      description: "The ID of a scheduled post, such as `01a2132c-276e-726e-96f8-7a908c5cd513` (the `id` returned by **Schedule Post** or emitted by **New Scheduled Post**), or the URN of a published post, such as `urn:li:activity:7361375991576829952` (the `id` emitted by **New Published Post**)",
     },
   },
   async run({ $ }) {
