@@ -6,6 +6,7 @@ export default {
   description: "Convert any public URL or PDF document into clean LLM-ready Markdown. [See the documentation](https://agentapigate.ai/docs)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -16,12 +17,12 @@ export default {
     url: {
       type: "string",
       label: "URL",
-      description: "Public webpage (`https://...`) or PDF URL to extract into Markdown.",
+      description: "Public webpage or PDF URL to extract into Markdown (e.g. `https://example.com/pricing`).",
     },
     includeLinks: {
       type: "boolean",
       label: "Include Outbound Links",
-      description: "Whether to include extracted outbound hyperlinks in the response.",
+      description: "Whether to include extracted outbound hyperlinks in the response (e.g. `false` to omit outbound links).",
       optional: true,
       default: true,
     },
