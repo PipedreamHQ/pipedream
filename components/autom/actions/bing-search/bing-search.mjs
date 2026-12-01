@@ -3,7 +3,7 @@ import app from "../../autom.app.mjs";
 export default {
   key: "autom-bing-search",
   name: "Bing Search",
-  description: "Search Bing and return organic results with their position, title, link and snippet. [See the documentation](https://docs.autom.dev/api-reference/bing/search)",
+  description: "Search Bing and return the first page of organic results with their position, title, link and snippet. [See the documentation](https://docs.autom.dev/api-reference/bing/search)",
   version: "0.0.3",
   annotations: {
     destructiveHint: false,
@@ -20,21 +20,21 @@ export default {
         "query",
       ],
     },
-    page: {
-      type: "integer",
-      label: "Page Number",
-      description: "Page of results to return, e.g. `2`. Leave it empty for the first page.",
-      min: 1,
-      optional: true,
+    country: {
+      propDefinition: [
+        app,
+        "country",
+      ],
     },
   },
   async run({ $ }) {
+    // Bing returns the first page of results: Autom answers 500 when it gets `page`, and `mkt` alone,
+    // so the country goes as `cc`.
     const params = {
       query: this.query,
     };
-    // Bing gets `page` only when a page is asked for: the first page is the default.
-    if (this.page) {
-      params.page = this.page;
+    if (this.country) {
+      params.cc = this.country;
     }
     const response = await this.app.searchBing({
       $,
