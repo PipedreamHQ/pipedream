@@ -7,51 +7,12 @@ export default {
     projectId: {
       type: "string",
       label: "Project ID",
-      description: "Identifier of a project",
-      async options({ prevContext }) {
-        const params = prevContext.nextPageToken
-          ? {
-            pageToken: prevContext.nextPageToken,
-          }
-          : {};
-        const {
-          projects, nextPageToken,
-        } = await this.listProjects({
-          params,
-        });
-        const options = projects?.map(({
-          projectId: value, name: label,
-        }) => ({
-          value,
-          label,
-        })) || [];
-        return {
-          options,
-          context: {
-            nextPageToken,
-          },
-        };
-      },
+      description: "The ID of the Google Cloud project that has Vertex AI enabled, e.g. `my-project-123`. Use **List Projects** to find valid project IDs.",
     },
     model: {
       type: "string",
       label: "Model",
-      description: "The model to use for video generation",
-      options: [
-        {
-          label: "Veo 2.0 Generate 001 (Stable)",
-          value: "veo-2.0-generate-001",
-        },
-        {
-          label: "Veo 3.0 Generate Preview (Preview)",
-          value: "veo-3.0-generate-preview",
-        },
-        {
-          label: "Veo 3.0 Fast Generate Preview (Preview)",
-          value: "veo-3.0-fast-generate-preview",
-        },
-      ],
-      default: "veo-3.0-generate-preview",
+      description: "The ID of the Veo model to use for video generation, e.g. `veo-3.0-generate-001`. Model IDs change as Google releases and retires models; use **List Models** (filter by `veo`) to find the current ones.",
     },
   },
   methods: {
@@ -70,6 +31,12 @@ export default {
           "Authorization": `Bearer ${this.$auth.oauth_access_token}`,
         },
         ...otherOpts,
+      });
+    },
+    listPublisherModels(opts = {}) {
+      return this._makeRequest({
+        url: "https://us-central1-aiplatform.googleapis.com/v1beta1/publishers/google/models",
+        ...opts,
       });
     },
     listProjects(opts = {}) {
