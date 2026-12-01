@@ -6,6 +6,7 @@ export default {
   description: "Search global Reddit discussions and threads by keyword. [See the documentation](https://agentapigate.ai/docs)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -16,12 +17,12 @@ export default {
     query: {
       type: "string",
       label: "Query",
-      description: "Keyword query to search across Reddit posts.",
+      description: "Keyword query to search across Reddit posts (e.g. `mcp server`).",
     },
     sort: {
       type: "string",
       label: "Sort",
-      description: "Sort order for Reddit search results.",
+      description: "Sort order for Reddit search results (e.g. `new`).",
       options: [
         "relevance",
         "new",
