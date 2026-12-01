@@ -72,8 +72,8 @@ test("every user insight metric is compatible with at least one period", () => {
 });
 
 test("user insight periods only reference known metrics", () => {
-  for (const [period, metrics] of Object.entries(constants.USER_INSIGHT_PERIODS)) {
-    for (const metric of metrics) {
+  for (const period of Object.keys(constants.USER_INSIGHT_PERIODS)) {
+    for (const metric of constants.USER_INSIGHT_PERIODS[period]) {
       assert.equal(
         constants.USER_INSIGHT_METRICS.includes(metric),
         true,
@@ -84,10 +84,10 @@ test("user insight periods only reference known metrics", () => {
 });
 
 test("media insight metrics only contain metrics supported by the current Graph API", () => {
-  for (const [mediaType, metrics] of Object.entries(constants.MEDIA_INSIGHT_METRICS)) {
+  for (const mediaType of Object.keys(constants.MEDIA_INSIGHT_METRICS)) {
     for (const metric of REMOVED_MEDIA_METRICS) {
       assert.equal(
-        metrics.includes(metric),
+        constants.MEDIA_INSIGHT_METRICS[mediaType].includes(metric),
         false,
         `${mediaType} insight metric "${metric}" was removed by Meta and must not be offered`,
       );
@@ -112,8 +112,8 @@ test("media insight metrics match what Meta supports per media product type", ()
     "REELS",
   ]) {
     assert.deepEqual(
-      [...constants.MEDIA_INSIGHT_METRICS[mediaType]].sort(),
-      [...feedMetrics].sort(),
+      constants.MEDIA_INSIGHT_METRICS[mediaType].slice().sort(),
+      feedMetrics.slice().sort(),
       `${mediaType} insights should offer the feed/reels metric set`,
     );
   }
