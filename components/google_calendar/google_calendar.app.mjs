@@ -260,15 +260,33 @@ export default {
     repeatUntil: {
       type: "string",
       label: "Repeat Until",
-      description: "The event will repeat only until this date, if set. Only one of `Repeat Until` or Repeat `How Many Times` may be entered.",
+      description: "The event will repeat only until this date, if set, e.g. `2026-12-31`. Only one of `Repeat Until` or Repeat `How Many Times` may be entered.",
       optional: true,
     },
     repeatTimes: {
       type: "integer",
       label: "Repeat How Many Times?",
-      description: "Limit the number of times this event will occur. Only one of `Repeat Until` or Repeat `How Many Times` may be entered.",
+      description: "Limit the number of times this event will occur, e.g. `5`. Only one of `Repeat Until` or Repeat `How Many Times` may be entered.",
       optional: true,
       min: 1,
+    },
+    conferenceUrl: {
+      label: "Conference URL",
+      type: "string",
+      description: "Join URL of a Zoom, Microsoft Teams, Webex or other video meeting to attach as the event's conference (max 1300 chars), shown in Google Calendar as a join button, e.g. `https://zoom.us/j/1234567890`. Google Calendar can't create Zoom meetings: create one first with **Zoom > Create Meeting** and pass its `join_url`.",
+      optional: true,
+    },
+    conferenceName: {
+      label: "Conference Name",
+      type: "string",
+      description: "Name shown for the conference, e.g. `Zoom Meeting`. Defaults to the provider name for Zoom, Microsoft Teams and Webex links, otherwise `Video Meeting`. Only used with `Conference URL`.",
+      optional: true,
+    },
+    removeConference: {
+      label: "Remove Conference",
+      type: "boolean",
+      description: "Set to `true` to remove the event's video conference, such as a Google Meet or Zoom link. Not used with `Conference URL`.",
+      optional: true,
     },
     transparency: {
       label: "Show As",
