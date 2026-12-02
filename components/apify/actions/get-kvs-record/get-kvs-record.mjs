@@ -40,14 +40,21 @@ export default {
 
     // HEAD request to get size and content-type
     const recordUrl = `https://api.apify.com/v2/key-value-stores/${this.keyValueStoreId}/records/${encodeURIComponent(this.key)}`;
-    const headResp = await axios({
-      url: recordUrl,
-      method: "HEAD",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      validateStatus: () => true,
-    });
+    let headResp;
+    try {
+      headResp = await axios({
+        url: recordUrl,
+        method: "HEAD",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        validateStatus: () => true,
+      });
+    } catch (err) {
+      // Only network errors (timeout, DNS, connection) get here. Never rethrow the raw
+      // axios error: it holds the request config, including the Authorization header.
+      throw new Error(`Error retrieving record: ${err.code ?? err.message}`);
+    }
 
     if (headResp.status === 404) {
       $.export("$summary", "Record not found");
