@@ -3,7 +3,7 @@ import {
   WEB_FETCH_FORMATS, WEB_FETCH_TRUNCATABLE_FORMATS,
 } from "../../common/constants.mjs";
 import {
-  MAX_OUTPUT_BYTES, outputByteSize, truncateToBytes,
+  capFormats, MAX_OUTPUT_BYTES,
 } from "../../common/output.mjs";
 import {
   parseObject, validateUrl,
@@ -44,81 +44,6 @@ export default {
       optional: true,
     },
   },
-  methods: {
-    // Fits the returned formats into MAX_OUTPUT_BYTES. Formats smaller than their fair share
-    // are returned whole and their unused budget goes to the larger ones. Text formats over
-    // their share are truncated; links and raw (possibly base64) are dropped, as a partial
-    // value is unusable, and their budget is then shared among the formats that are kept.
-    capOutput(response) {
-      const sizes = Object.fromEntries(WEB_FETCH_FORMATS
-        .map(({ value }) => value)
-        .filter((format) => response[format] != null)
-        .map((format) => [
-          format,
-          outputByteSize(response[format]),
-        ]));
-      const truncatable = (format) => WEB_FETCH_TRUNCATABLE_FORMATS.includes(format)
-        && typeof response[format] === "string";
-
-      // Max-min fair split, smallest format first; repeat without the dropped formats.
-      let kept = Object.keys(sizes);
-      let caps = {};
-      const droppedCaps = {};
-      for (;;) {
-        caps = {};
-        let remaining = MAX_OUTPUT_BYTES;
-        const bySize = [
-          ...kept,
-        ].sort((a, b) => sizes[a] - sizes[b]);
-        bySize.forEach((format, i) => {
-          caps[format] = Math.min(sizes[format], Math.floor(remaining / (bySize.length - i)));
-          remaining -= caps[format];
-        });
-        const dropped = kept
-          .filter((format) => sizes[format] > caps[format] && !truncatable(format));
-        if (!dropped.length) {
-          break;
-        }
-        dropped.forEach((format) => {
-          droppedCaps[format] = caps[format];
-        });
-        kept = kept.filter((format) => !dropped.includes(format));
-      }
-
-      const output = {
-        ...response,
-      };
-      const truncatedFormats = [];
-      for (const format of Object.keys(sizes)) {
-        const originalBytes = sizes[format];
-        const isDropped = format in droppedCaps;
-        if (!isDropped && originalBytes <= caps[format]) {
-          continue;
-        }
-        if (isDropped) {
-          delete output[format];
-        } else {
-          output[format] = truncateToBytes(response[format], caps[format]);
-        }
-        truncatedFormats.push({
-          format,
-          action: isDropped
-            ? "omitted"
-            : "truncated",
-          originalBytes,
-          maxBytes: isDropped
-            ? droppedCaps[format]
-            : caps[format],
-        });
-      }
-
-      if (truncatedFormats.length) {
-        output.truncated = true;
-        output.truncatedFormats = truncatedFormats;
-      }
-      return output;
-    },
-  },
   async run({ $ }) {
     const url = this.url?.trim();
     validateUrl(url);
@@ -133,7 +58,11 @@ export default {
         ],
       headers: parseObject(this.headers, "Headers"),
     });
-    const output = this.capOutput(response);
+    const output = capFormats(
+      response,
+      WEB_FETCH_FORMATS.map(({ value }) => value),
+      WEB_FETCH_TRUNCATABLE_FORMATS,
+    );
 
     const status = output.fetch?.httpStatusCode;
     let summary = status
