@@ -1,12 +1,9 @@
 import apify from "../../apify.app.mjs";
 import {
-  WEB_FETCH_FORMATS, WEB_FETCH_TRUNCATABLE_FORMATS,
+  MAX_OUTPUT_BYTES, WEB_FETCH_FORMATS, WEB_FETCH_TRUNCATABLE_FORMATS,
 } from "../../common/constants.mjs";
 import {
-  capFormats, MAX_OUTPUT_BYTES,
-} from "../../common/output.mjs";
-import {
-  parseObject, validateUrl,
+  capFormats, parseObject, validateUrl,
 } from "../../common/utils.mjs";
 
 export default {

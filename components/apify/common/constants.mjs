@@ -1,6 +1,10 @@
 export const WCC_ACTOR_ID = "aYG0l9s7dbB7j3gbS";
 export const LIMIT = 100;
 
+// Max size (bytes) of a step's returned output. Larger content is truncated or left out
+// (Web Fetch) to stay within Pipedream's limits.
+export const MAX_OUTPUT_BYTES = 256 * 1024;
+
 // Web Fetch (https://apify.com/apify/web-fetch) runs in Standby mode: one POST to its own
 // host returns the page content, so there is no run to wait for and no dataset to read.
 export const WEB_FETCH_STANDBY_URL = "https://web-fetch.apify.actor/";
