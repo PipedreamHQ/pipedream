@@ -31,7 +31,7 @@ export default {
     formats: {
       type: "string[]",
       label: "Formats",
-      description: `Which formats to return. Markdown is recommended for AI agents and LLMs. A format that does not apply to the fetched content is returned empty, for example **Links** for an image. **Raw** works for any content type and is base64-encoded for binary content. To fit the step output limit, the returned content is capped at ${MAX_OUTPUT_BYTES / 1024} KB in total, split evenly between the selected formats: longer **Markdown**, **HTML** and **Plain text** are truncated, and larger **Links** and **Raw** are left out.`,
+      description: `Which formats to return. Markdown is recommended for AI agents and LLMs. A format that does not apply to the fetched content is returned empty, for example **Links** for an image. **Raw** works for any content type and is base64-encoded for binary content. To fit the step output limit, the returned content is capped at ${MAX_OUTPUT_BYTES / 1024} KB in total, shared between the selected formats: formats that fit are returned whole, longer **Markdown**, **HTML** and **Plain text** are truncated, and larger **Links** and **Raw** are left out.`,
       options: WEB_FETCH_FORMATS,
       default: [
         "markdown",
@@ -45,37 +45,70 @@ export default {
     },
   },
   methods: {
-    // Caps each returned format to an equal share of MAX_OUTPUT_BYTES. Text formats
-    // are truncated; links and raw (possibly base64) are dropped, as a partial value is unusable.
+    // Fits the returned formats into MAX_OUTPUT_BYTES. Formats smaller than their fair share
+    // are returned whole and their unused budget goes to the larger ones. Text formats over
+    // their share are truncated; links and raw (possibly base64) are dropped, as a partial
+    // value is unusable, and their budget is then shared among the formats that are kept.
     capOutput(response) {
-      const present = WEB_FETCH_FORMATS
+      const sizes = Object.fromEntries(WEB_FETCH_FORMATS
         .map(({ value }) => value)
-        .filter((format) => response[format] != null);
-      const maxBytes = Math.floor(MAX_OUTPUT_BYTES / (present.length || 1));
+        .filter((format) => response[format] != null)
+        .map((format) => [
+          format,
+          outputByteSize(response[format]),
+        ]));
+      const truncatable = (format) => WEB_FETCH_TRUNCATABLE_FORMATS.includes(format)
+        && typeof response[format] === "string";
+
+      // Max-min fair split, smallest format first; repeat without the dropped formats.
+      let kept = Object.keys(sizes);
+      let caps = {};
+      const droppedCaps = {};
+      for (;;) {
+        caps = {};
+        let remaining = MAX_OUTPUT_BYTES;
+        const bySize = [
+          ...kept,
+        ].sort((a, b) => sizes[a] - sizes[b]);
+        bySize.forEach((format, i) => {
+          caps[format] = Math.min(sizes[format], Math.floor(remaining / (bySize.length - i)));
+          remaining -= caps[format];
+        });
+        const dropped = kept
+          .filter((format) => sizes[format] > caps[format] && !truncatable(format));
+        if (!dropped.length) {
+          break;
+        }
+        dropped.forEach((format) => {
+          droppedCaps[format] = caps[format];
+        });
+        kept = kept.filter((format) => !dropped.includes(format));
+      }
 
       const output = {
         ...response,
       };
       const truncatedFormats = [];
-      for (const format of present) {
-        const originalBytes = outputByteSize(response[format]);
-        if (originalBytes <= maxBytes) {
+      for (const format of Object.keys(sizes)) {
+        const originalBytes = sizes[format];
+        const isDropped = format in droppedCaps;
+        if (!isDropped && originalBytes <= caps[format]) {
           continue;
         }
-        const truncatable = WEB_FETCH_TRUNCATABLE_FORMATS.includes(format)
-          && typeof response[format] === "string";
-        if (truncatable) {
-          output[format] = truncateToBytes(response[format], maxBytes);
-        } else {
+        if (isDropped) {
           delete output[format];
+        } else {
+          output[format] = truncateToBytes(response[format], caps[format]);
         }
         truncatedFormats.push({
           format,
-          action: truncatable
-            ? "truncated"
-            : "omitted",
+          action: isDropped
+            ? "omitted"
+            : "truncated",
           originalBytes,
-          maxBytes,
+          maxBytes: isDropped
+            ? droppedCaps[format]
+            : caps[format],
         });
       }
 
