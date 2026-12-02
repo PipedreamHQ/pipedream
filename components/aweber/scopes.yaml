@@ -1,0 +1,240 @@
+schema: 1
+app: aweber
+mapped_at: eb96fb538eadecc5e467716bc97b52988c601952
+auth_type: oauth
+# Source: Retrieve App API (client.apps.retrieve("aweber"), 2026-12-02).
+scopes:
+  - account.read
+  - email.read
+  - email.write
+  - list.read
+  - list.write
+  - subscriber.read
+  - subscriber.read-extended
+  - subscriber.write
+additional_scopes: null
+# From the Retrieve App API. The read_only profile has no account.read. Connect's test request needs account.read (per the docs;
+# not tested without it), so connecting with that profile would probably fail, and the Account ID dropdown (used by every
+# other tool) would not work.
+scope_profiles:
+  - name: read_only
+    scopes: [email.read, list.read, subscriber.read, subscriber.read-extended]
+  - name: read_write
+    scopes: [email.read, email.write, list.read, list.write, subscriber.read, subscriber.read-extended, subscriber.write]
+connect:
+  allowed_domains:
+    - api.aweber.com
+test_request:
+  method: GET
+  url: https://api.aweber.com/1.0/accounts
+  headers:
+    Authorization: "Bearer {{oauth.access_token}}"
+minimum_connect:
+  - account.read
+# account.read alone connects and passes the test request (GET /accounts returned 200 on a connection granted only
+# account.read). That account.read is NEEDED rests on the AWeber docs, which list GET /accounts under it: every connection
+# tested had account.read, so a connection without it was not tried. This should become oauth_functional_scopes (R2).
+minimum_connect_confirmed: true
+normalization:
+  case: preserve
+  separator: " "   # AWeber's OAuth docs: "a list of space separated permissions". Connect returns authorizedScopes as a list
+  strip_prefixes: []
+  implicit_scopes: []
+  added_by_provider: []
+  granted_may_exceed_configured: false   # five connections checked (one on the Pipedream client with all eight scopes, four on custom clients): authorizedScopes was exactly the scopes configured each time
+scope_rules:
+  # The docs do not say that any scope includes another, and no scope here was seen to grant another's calls EXCEPT that
+  # subscriber.read-extended is accepted on the subscriber read calls (see the requires groups below). That is an
+  # alternative for those calls, not a general implication, so it is expressed in the groups and not here.
+  implies: {}
+
+# admin_consent: always | depends_on_tenant | never | undocumented. Source: AWeber API reference, Authentication section
+# (fetched 2026-12-02). The docs describe no admin or account-owner restriction on any scope, and they do not say there is none.
+scope_details:
+  account.read:
+    description: Access account information and associated integrations.
+    admin_consent: undocumented
+  email.read:
+    description: Retrieve email activity related to broadcasts and follow-ups.
+    admin_consent: undocumented
+  email.write:
+    description: Create and send email broadcasts.
+    admin_consent: undocumented
+  list.read:
+    description: Retrieve lists, custom fields, tags, and sign up forms.
+    admin_consent: undocumented
+  list.write:
+    description: Create, edit, and delete custom fields.
+    admin_consent: undocumented
+  subscriber.read:
+    description: Retrieve subscribers and their activity.
+    admin_consent: undocumented
+  subscriber.read-extended:
+    description: Previously required to retrieve subscriber PII such as name, email and IP address. The docs say this functionality was moved to subscriber.read. It is still accepted by the subscriber read calls (see the tools).
+    admin_consent: undocumented
+  subscriber.write:
+    description: Create, edit, delete, retrieve, search for, and move subscribers.
+    admin_consent: undocumented
+docs: https://api.aweber.com/#section/Authentication
+
+# Derived from the tools section below.
+unused_configured_scopes:
+  - list.write                  # only creates, edits and deletes custom fields; no tool does that
+  - subscriber.read-extended    # redundant: accepted wherever subscriber.read is, but never required (subscriber.read alone works for every read)
+uncovered_required_scopes: []
+
+# Confidence: verified = the call succeeded on a connection with the mapped scope (plus account.read, which Connect needs for its
+# test request) and was refused, with an error naming the scope, on connections without it; documented = listed on an AWeber docs
+# page only; inferred = from related behavior; undocumented = no docs page.
+# How it was checked: four custom OAuth clients, each connection's authorizedScopes confirmed exactly equal to what was asked
+# (account.read; +subscriber.write; +list.read +subscriber.read +email.read; +email.write +list.write +subscriber.read-extended).
+# AWeber's 401/403 body reads "Missing required scopes: <scope>", which names the scope. Rounds 3 and 4 granted several scopes
+# at once, so those results rest on the named-scope errors from the earlier rounds (account.read only: list.read, subscriber.read,
+# email.read, subscriber.write, email.write were each named missing).
+#
+# requires: a list of groups. Every group must be met; any one scope in a group works.
+# conditions: scopes needed only for some inputs, as a list of {when, requires, covered_by_configured, confidence, notes}.
+#   [] = reviewed; no input changes the scopes.
+# option_props: props whose dropdown calls the API. Add the matching entry from `options` to the tool's requires.
+
+options:
+  accountId:
+    call: GET /1.0/accounts
+    requires: [["account.read"]]
+    confidence: verified
+    notes: 200 with only account.read.
+  listId:
+    call: GET /1.0/accounts/{accountId}/lists
+    requires: [["list.read"]]
+    confidence: verified
+    notes: 401 "Missing required scopes - list.read" with only account.read, only account.read + subscriber.write, and with email.write + list.write + subscriber.read-extended; 200 with list.read.
+  listSelfLink:
+    call: GET /1.0/accounts/{accountId}/lists
+    requires: [["list.read"]]
+    confidence: verified
+    notes: Same call as listId; used for the include and exclude lists of a broadcast.
+  integrations:
+    call: GET /1.0/accounts/{accountId}/integrations
+    requires: [["account.read"]]
+    confidence: verified
+    notes: 200 with only account.read (the test account has no integrations, so the list was empty and no integration fields were read).
+  segmentSelfLink:
+    call: GET /1.0/accounts/{accountId}/lists/{listId}/segments
+    requires: [["list.read"]]
+    confidence: verified
+    notes: The AWeber docs list this endpoint under no scope. It returned 401 "Missing required scopes - list.read" without list.read, and 200 with it.
+  email:
+    call: GET /1.0/accounts/{accountId}/lists/{listId}/subscribers
+    requires: [["subscriber.read", "subscriber.read-extended"]]
+    confidence: verified
+    notes: See aweber-get-subscribers.
+
+tools:
+  # ---- Actions ----
+  aweber-get-accounts:
+    type: action
+    call: GET /1.0/accounts
+    requires: [["account.read"]]
+    conditions: []
+    covered_by_configured: true
+    confidence: verified
+    notes: 200 with only account.read. This is also the test request.
+    docs:
+      - https://api.aweber.com/#tag/Accounts
+
+  aweber-get-lists:
+    type: action
+    call: GET /1.0/accounts/{accountId}/lists
+    option_props: [accountId]
+    requires: [["list.read"]]
+    conditions: []
+    covered_by_configured: true
+    confidence: verified
+    notes: 401 "Missing required scopes - list.read" on three connections that lacked it; 200 with it. The Account ID dropdown adds account.read (see options).
+    docs:
+      - https://api.aweber.com/#tag/Lists
+
+  aweber-get-subscribers:
+    type: action
+    call: GET /1.0/accounts/{accountId}/lists/{listId}/subscribers
+    option_props: [accountId, listId]
+    requires: [["subscriber.read", "subscriber.read-extended"]]
+    conditions: []
+    covered_by_configured: true
+    confidence: verified
+    notes: 200 with subscriber.read (plus list.read and email.read), and 200 on a connection with subscriber.read-extended (plus email.write and list.write) but not subscriber.read. Refused, naming subscriber.read, with only account.read and with account.read + subscriber.write. The subscriber.read-extended result came from a bundled connection (email.write and list.write were also granted), but neither covers any other call that was tried. name, email, tags and misc_notes came back on subscriber.read alone; ip_address was present but null for the subscribers tested, so whether it needs the extended scope is not known. The dropdowns add account.read and list.read (see options).
+    docs:
+      - https://api.aweber.com/#tag/Subscribers
+
+  aweber-add-subscriber:
+    type: action
+    call: POST /1.0/accounts/{accountId}/lists/{listId}/subscribers
+    option_props: [accountId, listId]
+    requires: [["subscriber.write"]]
+    conditions: []
+    covered_by_configured: true
+    confidence: verified
+    notes: 200 with account.read + subscriber.write (a subscriber with status "unconfirmed" was created); 401 "Missing required scopes - subscriber.write" with only account.read. AWeber blocks example.com addresses (400). AWeber will not delete an unconfirmed subscriber through the API (405), so test records stay until removed in the AWeber UI. The dropdowns add account.read and list.read.
+    docs:
+      - https://api.aweber.com/#tag/Subscribers
+
+  aweber-update-subscriber:
+    type: action
+    call: PATCH /1.0/accounts/{accountId}/lists/{listId}/subscribers?subscriber_email={email}
+    option_props: [accountId, listId, email]
+    requires: [["subscriber.write"]]
+    conditions: []
+    covered_by_configured: true
+    confidence: verified
+    notes: 200 with account.read + subscriber.write (name and tags changed); 401 "Missing required scopes - subscriber.write" with only account.read. The dropdowns add account.read, list.read and the subscriber read scope (the Email dropdown lists the list's subscribers).
+    docs:
+      - https://api.aweber.com/#tag/Subscribers
+
+  aweber-create-or-update-subscriber:
+    type: action
+    call: GET /1.0/accounts/{accountId}?ws.op=findSubscribers&email={email}, then POST or PATCH on the list's subscribers
+    option_props: [accountId, listId, email]
+    requires: [["subscriber.read", "subscriber.read-extended"], ["subscriber.write"]]
+    conditions: []
+    covered_by_configured: true
+    confidence: verified
+    notes: findSubscribers returned 403 "Missing required scopes - subscriber.read" with account.read + subscriber.write, so subscriber.write does not cover the lookup (the docs' "search for" wording does not hold). It returned 200 with subscriber.read and with subscriber.read-extended. The create and update calls need subscriber.write (see add-subscriber and update-subscriber). The dropdowns add account.read and list.read.
+    docs:
+      - https://api.aweber.com/#tag/Subscribers
+
+  aweber-create-broadcast:
+    type: action
+    call: POST /1.0/accounts/{accountId}/lists/{listId}/broadcasts (application/x-www-form-urlencoded)
+    option_props: [accountId, listId, listSelfLink, segmentSelfLink, integrations]
+    requires: [["email.write"]]
+    conditions: []
+    covered_by_configured: true
+    confidence: verified
+    notes: The scope check was verified; the full call was not. 403 "Missing required scopes - email.write" with only account.read, with +subscriber.write and with +list.read +subscriber.read +email.read; with email.write it passed the scope check and failed with 415 "Content Type must be application/x-www-form-urlencoded", because the Connect proxy only sends JSON. So no broadcast was created, and whether email.write alone is enough for a complete call (other scopes for the optional segment or integration inputs) is not known. The dropdowns add account.read and list.read (include and exclude lists, segment) and account.read (integrations).
+    docs:
+      - https://api.aweber.com/#tag/Broadcasts
+
+  # ---- Triggers (polling) ----
+  aweber-subscriber-added:
+    type: trigger
+    call: GET /1.0/accounts/{accountId}?ws.op=findSubscribers
+    option_props: [accountId]
+    requires: [["subscriber.read", "subscriber.read-extended"]]
+    conditions: []
+    covered_by_configured: true
+    confidence: verified
+    notes: Polls; no webhook. 200 with subscriber.read and with subscriber.read-extended; 403 "Missing required scopes - subscriber.read" with only account.read and with account.read + subscriber.write. The Account ID dropdown adds account.read.
+    docs:
+      - https://api.aweber.com/#tag/Subscribers
+
+  aweber-new-broadcast-event:
+    type: trigger
+    call: GET /1.0/accounts/{accountId}/lists/{listId}/broadcasts?status={status}
+    option_props: [accountId, listId]
+    requires: [["email.read"]]
+    conditions: []
+    covered_by_configured: true
+    confidence: verified
+    notes: Polls; no webhook. 200 for draft and sent (the scheduled status was run only on the full-scope connection) with email.read; 401 "Missing required scopes - email.read" on three connections that lacked it. The test account has no broadcasts, so no broadcast fields were read. The dropdowns add account.read and list.read.
+    docs:
+      - https://api.aweber.com/#tag/Broadcasts
