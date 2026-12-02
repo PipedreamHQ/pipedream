@@ -374,12 +374,12 @@ export default {
         const message = this.formatWebFetchError(err);
         // 4xx errors, e.g. an invalid token or input, can be fixed by the user.
         // Timeouts and rate limits are transient, so they stay retryable errors.
+        // Never attach the raw axios error: on timeouts and network errors it still holds
+        // the request config, including the Authorization header with the API token.
         const status = err.response?.status;
         throw status >= 400 && status < 500 && !WEB_FETCH_TRANSIENT_STATUSES.includes(status)
           ? new ConfigurationError(message)
-          : new Error(message, {
-            cause: err,
-          });
+          : new Error(message);
       }
     },
     formatWebFetchError(err) {
