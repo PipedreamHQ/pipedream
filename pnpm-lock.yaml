@@ -6672,8 +6672,7 @@ importers:
         specifier: ^3.1.1
         version: 3.1.1
 
-  components/google_bigquery_oauth:
-    specifiers: {}
+  components/google_bigquery_oauth: {}
 
   components/google_books: {}
 
@@ -13056,8 +13055,8 @@ importers:
   components/quickbooks_sandbox:
     dependencies:
       '@pipedream/quickbooks':
-        specifier: workspace:^
-        version: link:../quickbooks
+        specifier: ^0.10.2
+        version: 0.10.2
 
   components/quickchart: {}
 
@@ -22494,6 +22493,9 @@ packages:
 
   '@pipedream/procore@0.1.0':
     resolution: {integrity: sha512-9AD+MfV/PrgvZN5BJkTiDXZh8ymcjBLd1coTIVFOAfRFvU8Iz1dHfIn40OpgdylEo8bsqJLJHN0V8d4pAk1Byg==}
+
+  '@pipedream/quickbooks@0.10.2':
+    resolution: {integrity: sha512-mlGa01NrqMOf5LUWr4TDB6BrY82dZmxC+CzlH4DKnAE0CRumakTLAcvLyQ/AN1sEGQO5d4R209adQnkJ8GgY4g==}
 
   '@pipedream/ramp@0.4.0':
     resolution: {integrity: sha512-kKoU8JKrEs8MXWMpFxSZkXJcuaCOgslJ8icSzEGCN0NV+jWKEnqPMk1uYstLLAL9Ef6x+hr5PQAOsKUmXSiBIg==}
@@ -41929,6 +41931,13 @@ snapshots:
     dependencies:
       '@pipedream/platform': 3.4.0
       uuid: 11.1.0
+    transitivePeerDependencies:
+      - debug
+      - supports-color
+
+  '@pipedream/quickbooks@0.10.2':
+    dependencies:
+      '@pipedream/platform': 3.4.0
     transitivePeerDependencies:
       - debug
       - supports-color
