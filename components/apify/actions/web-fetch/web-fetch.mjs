@@ -20,12 +20,13 @@ export default {
     readOnlyHint: true,
   },
   type: "action",
+  ai: "optimized",
   props: {
     apify,
     url: {
       type: "string",
       label: "URL",
-      description: "The URL of a web page, PDF, image or other file to fetch. Only `http://` and `https://` URLs are supported.",
+      description: "The URL of a web page, PDF, image or other file to fetch, e.g. `https://example.com/page`. Only `http://` and `https://` URLs are supported.",
     },
     formats: {
       type: "string[]",
@@ -39,7 +40,7 @@ export default {
     headers: {
       type: "object",
       label: "Headers",
-      description: "Additional HTTP headers to send to the target URL, for example `Accept-Language` for localized content or a session cookie the website expects.",
+      description: "Additional HTTP headers to send to the target URL, e.g. `{\"Accept-Language\": \"fr-FR\"}` for localized content, or a session cookie the website expects.",
       optional: true,
     },
   },
