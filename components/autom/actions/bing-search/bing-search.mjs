@@ -27,10 +27,11 @@ export default {
       ],
     },
     page: {
-      type: "integer",
-      label: "Page Number",
-      description: "Page of results to return, e.g. `2`. Leave it empty for the first page. Pages after the first are not limited to the country.",
-      min: 1,
+      propDefinition: [
+        app,
+        "page",
+      ],
+      description: "Page of results to return, starting at 1, e.g. `2`. Defaults to `1`. Pages after the first are not limited to the country.",
       optional: true,
     },
   },
@@ -42,7 +43,8 @@ export default {
     if (this.country) {
       params.cc = this.country;
     }
-    if (this.page) {
+    // The first page is Bing's default, so `page` is only sent for later pages.
+    if (this.page > 1) {
       params.page = this.page;
     }
     const response = await this.app.searchBing({
