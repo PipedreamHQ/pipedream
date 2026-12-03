@@ -6,6 +6,7 @@ export default {
   description: "List emails in a folder of a Zoho Mail account. [See the documentation](https://www.zoho.com/mail/help/api/get-emails-list.html)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -27,13 +28,13 @@ export default {
           accountId: c.account,
         }),
       ],
-      description: "The folder to list emails from. If not specified, emails from all folders are listed.",
+      description: "The folder to list emails from, e.g. `9000000000001`. Use the `folderId` field returned by **List Folders** for the selected account. If not specified, emails from all folders are listed, except sent and archived emails.",
       optional: true,
     },
     status: {
       type: "string",
       label: "Status",
-      description: "Filter emails by their read status. Defaults to `all`.",
+      description: "Filter emails by their read status, e.g. `unread` to return only unread emails. Defaults to `all`.",
       options: [
         "read",
         "unread",
@@ -42,11 +43,10 @@ export default {
       optional: true,
     },
     start: {
-      type: "integer",
-      label: "Start",
-      description: "The index (starting from 1) of the first email to return. Used for pagination. Defaults to `1`.",
-      min: 1,
-      optional: true,
+      propDefinition: [
+        zohoMail,
+        "start",
+      ],
     },
     max: {
       propDefinition: [
@@ -57,7 +57,7 @@ export default {
     sortOrder: {
       type: "string",
       label: "Sort Order",
-      description: "Sort emails by date in ascending or descending order. Defaults to descending.",
+      description: "Sort emails by date in ascending (`true`) or descending (`false`) order, e.g. `false` to return the newest emails first. Defaults to descending.",
       options: [
         {
           label: "Ascending",
@@ -71,10 +71,10 @@ export default {
       optional: true,
     },
     includeTo: {
-      type: "boolean",
-      label: "Include To",
-      description: "Whether to include the recipient (To) details in the response",
-      optional: true,
+      propDefinition: [
+        zohoMail,
+        "includeTo",
+      ],
     },
   },
   async run({ $ }) {

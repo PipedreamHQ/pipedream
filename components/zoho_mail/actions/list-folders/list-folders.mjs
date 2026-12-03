@@ -6,6 +6,7 @@ export default {
   description: "Retrieve all folders of a Zoho Mail account. [See the documentation](https://www.zoho.com/mail/help/api/get-all-folder-details.html)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
