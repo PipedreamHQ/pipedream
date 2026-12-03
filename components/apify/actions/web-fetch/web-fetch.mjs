@@ -28,7 +28,7 @@ export default {
     formats: {
       type: "string[]",
       label: "Formats",
-      description: `Which formats to return. Markdown is recommended for AI agents and LLMs. A format that does not apply to the fetched content is returned empty, for example **Links** for an image. **Raw** works for any content type and is base64-encoded for binary content. To fit the step output limit, the returned content is capped at ${MAX_OUTPUT_BYTES / 1024} KB in total, shared between the selected formats: formats that fit are returned whole, longer **Markdown**, **HTML** and **Plain text** are truncated, and larger **Links**, **Raw** and page metadata are left out.`,
+      description: `Which formats to return, any of \`markdown\`, \`html\`, \`text\`, \`links\` and \`raw\`, e.g. \`["markdown", "links"]\`. Markdown is recommended for AI agents and LLMs. A format that does not apply to the fetched content is returned empty, for example **Links** for an image. **Raw** works for any content type and is base64-encoded for binary content. To fit the step output limit, the returned content is capped at ${MAX_OUTPUT_BYTES / 1024} KB in total, shared between the selected formats: formats that fit are returned whole, longer **Markdown**, **HTML** and **Plain text** are truncated, and larger **Links**, **Raw** and page metadata are left out.`,
       options: WEB_FETCH_FORMATS,
       default: [
         "markdown",
