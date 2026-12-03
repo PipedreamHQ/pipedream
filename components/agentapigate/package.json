@@ -1,0 +1,9 @@
+{
+  "name": "@pipedream/agentapigate",
+  "version": "0.0.1",
+  "main": "agentapigate.app.mjs",
+  "type": "module",
+  "dependencies": {
+    "@pipedream/platform": "^2.0.0"
+  }
+}
