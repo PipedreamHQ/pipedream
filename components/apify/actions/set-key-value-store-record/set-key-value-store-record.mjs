@@ -5,7 +5,7 @@ export default {
   name: "Set Key-Value Store Record",
   description:
         "Create or update a record in a key-value store. Supports strings, numbers, booleans, null, arrays, and objects. Automatically infers content type (JSON vs. plain text). [See the documentation](https://docs.apify.com/api/v2/key-value-store-record-put)",
-  version: "1.0.1",
+  version: "1.0.2",
   annotations: {
     destructiveHint: true,
     openWorldHint: true,
