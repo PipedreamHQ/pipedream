@@ -26,6 +26,23 @@ export default {
         return account[0].sendMailDetails.map((details) => details.fromAddress);
       },
     },
+    folderId: {
+      type: "string",
+      label: "Folder ID",
+      description: "The unique identifier of the folder",
+      async options({ accountId }) {
+        if (!accountId) {
+          return [];
+        }
+        const folders = await this.listFolders({
+          accountId,
+        });
+        return folders.map((folder) => ({
+          label: folder.path ?? folder.folderName ?? folder.folderId,
+          value: folder.folderId,
+        }));
+      },
+    },
     max: {
       type: "integer",
       label: "Max",
@@ -141,6 +158,23 @@ export default {
       return (await this.makeRequest({
         path: `accounts/${accountId}/messages/view`,
         params,
+        $,
+      })).data;
+    },
+    async searchEmails({
+      $, accountId, params,
+    } = {}) {
+      return (await this.makeRequest({
+        path: `accounts/${accountId}/messages/search`,
+        params,
+        $,
+      })).data;
+    },
+    async listFolders({
+      $, accountId,
+    } = {}) {
+      return (await this.makeRequest({
+        path: `accounts/${accountId}/folders`,
         $,
       })).data;
     },
