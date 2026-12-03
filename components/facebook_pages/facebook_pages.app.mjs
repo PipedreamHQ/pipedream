@@ -1,4 +1,6 @@
-import { axios } from "@pipedream/platform";
+import {
+  axios, ConfigurationError,
+} from "@pipedream/platform";
 
 export default {
   type: "app",
@@ -134,10 +136,17 @@ export default {
         ...args,
       });
     },
+    async findPage(pageId, args = {}) {
+      const pages = await this.listAllPages(args);
+      const page = pages.find(({ id }) => id === String(pageId));
+      if (!page) {
+        throw new ConfigurationError(`Page \`${pageId}\` was not found among the Pages the connected user manages. Run the **List Pages** action to find a valid Page ID.`);
+      }
+      return page;
+    },
     async getAccessToken(pageId) {
-      const pages = await this.listAllPages();
-      const page = pages.find(({ id }) => id == pageId);
-      return page?.access_token;
+      const page = await this.findPage(pageId);
+      return page.access_token;
     },
     async listAllPages(args = {}) {
       const results = this.paginate({

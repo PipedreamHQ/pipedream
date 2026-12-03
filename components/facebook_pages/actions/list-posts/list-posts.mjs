@@ -5,7 +5,7 @@ export default {
   key: "facebook_pages-list-posts",
   name: "List Posts",
   description: "Retrieves a list of posts on a Facebook Page. [See the documentation](https://developers.facebook.com/docs/graph-api/reference/v25.0/page/feed)",
-  version: "0.0.4",
+  version: "0.0.5",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
