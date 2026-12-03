@@ -39,6 +39,12 @@ const FILES_READ_BOT_FALLBACK_ERRORS = [
 const MAX_DOWNLOAD_SIZE_BYTES = 2 * 1024 * 1024 * 1024;
 const STREAM_RESPONSE_TYPE = "stream";
 const CANVAS_FILETYPE = "quip";
+// Only Slack's own domains may receive the Slack token on a file download
+// (slack.com and subdomains such as files.slack.com, plus slack-gov.com for GovSlack).
+const SLACK_FILE_HOST_DOMAINS = [
+  "slack.com",
+  "slack-gov.com",
+];
 
 const CHANNEL_TYPE = {
   PUBLIC: "public_channel",
@@ -92,6 +98,7 @@ export default {
   MAX_DOWNLOAD_SIZE_BYTES,
   STREAM_RESPONSE_TYPE,
   CANVAS_FILETYPE,
+  SLACK_FILE_HOST_DOMAINS,
   CHANNEL_TYPE,
   CHANNEL_TYPE_OPTIONS,
   BLOCK_TYPES,
