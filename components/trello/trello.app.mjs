@@ -1,6 +1,7 @@
 import { axios } from "@pipedream/platform";
 import fields from "./common/fields.mjs";
 import constants from "./common/constants.mjs";
+import { resolveTrelloResourceId } from "./common/utils.mjs";
 import mime from "mime/types/standard.js";
 import actions from "./sources/common/actions.mjs";
 
@@ -401,6 +402,9 @@ export default {
     },
   },
   methods: {
+    _trelloId(id) {
+      return resolveTrelloResourceId(id);
+    },
     getSignerUri() {
       return this.$auth.oauth_signer_uri;
     },
@@ -460,7 +464,7 @@ export default {
       boardId, ...args
     } = {}) {
       return this.put({
-        path: `/boards/${boardId}`,
+        path: `/boards/${this._trelloId(boardId)}`,
         ...args,
       });
     },
@@ -474,7 +478,7 @@ export default {
       cardId, ...args
     } = {}) {
       return this.put({
-        path: `/cards/${cardId}`,
+        path: `/cards/${this._trelloId(cardId)}`,
         ...args,
       });
     },
@@ -482,7 +486,7 @@ export default {
       boardId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/boards/${boardId}/labels`,
+        path: `/boards/${this._trelloId(boardId)}/labels`,
         ...args,
       });
     },
@@ -490,7 +494,7 @@ export default {
       cardId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/cards/${cardId}/actions`,
+        path: `/cards/${this._trelloId(cardId)}/actions`,
         ...args,
       });
     },
@@ -498,7 +502,7 @@ export default {
       boardId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/boards/${boardId}/actions`,
+        path: `/boards/${this._trelloId(boardId)}/actions`,
         ...args,
       });
     },
@@ -506,7 +510,7 @@ export default {
       boardId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/boards/${boardId}`,
+        path: `/boards/${this._trelloId(boardId)}`,
         ...args,
       });
     },
@@ -514,7 +518,7 @@ export default {
       boardId = this.$auth.oauth_uid, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/members/${boardId}/boards`,
+        path: `/members/${this._trelloId(boardId)}/boards`,
         ...args,
       });
     },
@@ -522,7 +526,7 @@ export default {
       cardId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/cards/${cardId}`,
+        path: `/cards/${this._trelloId(cardId)}`,
         ...args,
       });
     },
@@ -530,7 +534,7 @@ export default {
       boardId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/boards/${boardId}/cards`,
+        path: `/boards/${this._trelloId(boardId)}/cards`,
         ...args,
       });
     },
@@ -538,7 +542,7 @@ export default {
       checklistId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/checklists/${checklistId}`,
+        path: `/checklists/${this._trelloId(checklistId)}`,
         ...args,
       });
     },
@@ -546,7 +550,7 @@ export default {
       boardId, filter, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/boards/${boardId}/cards/${filter}`,
+        path: `/boards/${this._trelloId(boardId)}/cards/${filter}`,
         ...args,
       });
     },
@@ -554,7 +558,7 @@ export default {
       cardId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/cards/${cardId}/list`,
+        path: `/cards/${this._trelloId(cardId)}/list`,
         ...args,
       });
     },
@@ -562,7 +566,7 @@ export default {
       listId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/lists/${listId}/cards`,
+        path: `/lists/${this._trelloId(listId)}/cards`,
         ...args,
       });
     },
@@ -578,7 +582,7 @@ export default {
       boardId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/boards/${boardId}/lists`,
+        path: `/boards/${this._trelloId(boardId)}/lists`,
         ...args,
       });
     },
@@ -586,7 +590,7 @@ export default {
       listId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/lists/${listId}`,
+        path: `/lists/${this._trelloId(listId)}`,
         ...args,
       });
     },
@@ -610,7 +614,7 @@ export default {
       cardId, attachmentId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/cards/${cardId}/attachments/${attachmentId}`,
+        path: `/cards/${this._trelloId(cardId)}/attachments/${attachmentId}`,
         ...args,
       });
     },
@@ -641,7 +645,7 @@ export default {
       boardId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/boards/${boardId}/members`,
+        path: `/boards/${this._trelloId(boardId)}/members`,
         ...args,
       });
     },
@@ -649,7 +653,7 @@ export default {
       boardId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/boards/${boardId}/checklists`,
+        path: `/boards/${this._trelloId(boardId)}/checklists`,
         ...args,
       });
     },
@@ -657,7 +661,7 @@ export default {
       cardId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/cards/${cardId}/checklists`,
+        path: `/cards/${this._trelloId(cardId)}/checklists`,
         ...args,
       });
     },
@@ -681,7 +685,7 @@ export default {
       boardId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/boards/${boardId}/customFields`,
+        path: `/boards/${this._trelloId(boardId)}/customFields`,
         ...args,
       });
     },
@@ -689,7 +693,7 @@ export default {
       cardId, ...args
     } = {}) {
       return this.put({
-        path: `/cards/${cardId}/customFields`,
+        path: `/cards/${this._trelloId(cardId)}/customFields`,
         ...args,
       });
     },
@@ -697,7 +701,7 @@ export default {
       checklistId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/checklists/${checklistId}/checkItems`,
+        path: `/checklists/${this._trelloId(checklistId)}/checkItems`,
         ...args,
       });
     },
@@ -705,7 +709,7 @@ export default {
       cardId, ...args
     } = {}) {
       return this._makeRequest({
-        path: `/cards/${cardId}/attachments`,
+        path: `/cards/${this._trelloId(cardId)}/attachments`,
         ...args,
       });
     },
@@ -713,7 +717,7 @@ export default {
       cardId, ...args
     } = {}) {
       return this.post({
-        path: `/cards/${cardId}/attachments`,
+        path: `/cards/${this._trelloId(cardId)}/attachments`,
         ...args,
       });
     },
@@ -721,7 +725,7 @@ export default {
       cardId, ...args
     } = {}) {
       return this.post({
-        path: `/cards/${cardId}/checklists`,
+        path: `/cards/${this._trelloId(cardId)}/checklists`,
         ...args,
       });
     },
@@ -729,7 +733,7 @@ export default {
       cardId, ...args
     } = {}) {
       return this.post({
-        path: `/cards/${cardId}/actions/comments`,
+        path: `/cards/${this._trelloId(cardId)}/actions/comments`,
         ...args,
       });
     },
@@ -737,7 +741,7 @@ export default {
       cardId, ...args
     } = {}) {
       return this.post({
-        path: `/cards/${cardId}/idLabels`,
+        path: `/cards/${this._trelloId(cardId)}/idLabels`,
         ...args,
       });
     },
@@ -745,7 +749,7 @@ export default {
       cardId, labelId, ...args
     } = {}) {
       return this.delete({
-        path: `/cards/${cardId}/idLabels/${labelId}`,
+        path: `/cards/${this._trelloId(cardId)}/idLabels/${labelId}`,
         ...args,
       });
     },
@@ -753,7 +757,7 @@ export default {
       cardId, ...args
     } = {}) {
       return this.post({
-        path: `/cards/${cardId}/idMembers`,
+        path: `/cards/${this._trelloId(cardId)}/idMembers`,
         ...args,
       });
     },
@@ -770,7 +774,7 @@ export default {
       cardId, checklistItemId, ...args
     } = {}) {
       return this.put({
-        path: `/cards/${cardId}/checkItem/${checklistItemId}`,
+        path: `/cards/${this._trelloId(cardId)}/checkItem/${checklistItemId}`,
         ...args,
       });
     },
@@ -778,7 +782,7 @@ export default {
       cardId, checklistItemId, ...args
     } = {}) {
       return this.delete({
-        path: `/cards/${cardId}/checkItem/${checklistItemId}`,
+        path: `/cards/${this._trelloId(cardId)}/checkItem/${checklistItemId}`,
         ...args,
       });
     },
@@ -786,7 +790,7 @@ export default {
       checklistId, ...args
     } = {}) {
       return this.post({
-        path: `/checklists/${checklistId}/checkItems`,
+        path: `/checklists/${this._trelloId(checklistId)}/checkItems`,
         ...args,
       });
     },
@@ -806,7 +810,7 @@ export default {
       checklistId, ...args
     } = {}) {
       return this.delete({
-        path: `/checklists/${checklistId}`,
+        path: `/checklists/${this._trelloId(checklistId)}`,
         ...args,
       });
     },
