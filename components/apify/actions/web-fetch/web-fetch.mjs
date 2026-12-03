@@ -55,13 +55,15 @@ export default {
         ],
       headers: parseObject(this.headers, "Headers"),
     });
-    // Page metadata (headers, Open Graph, JSON-LD) is capped like a format, so an unusually
-    // large one is left out instead of pushing the whole output over the limit.
+    // Every top-level field shares the output budget, so the whole output always fits.
+    // Small fields (url, fetch, normal metadata) are kept whole; only the content formats
+    // are truncated, and any other field that would not fit (e.g. huge metadata) is left out.
+    const formats = WEB_FETCH_FORMATS.map(({ value }) => value);
     const output = capFormats(
       response,
       [
-        ...WEB_FETCH_FORMATS.map(({ value }) => value),
-        "metadata",
+        ...formats,
+        ...Object.keys(response).filter((key) => !formats.includes(key)),
       ],
       WEB_FETCH_TRUNCATABLE_FORMATS,
     );

@@ -4,6 +4,8 @@ export const LIMIT = 100;
 // Max size (bytes) of a step's returned output. Larger content is truncated or left out
 // (Web Fetch) to stay within Pipedream's limits.
 export const MAX_OUTPUT_BYTES = 256 * 1024;
+// Longest URL accepted for fetching or scraping; a common web server limit.
+export const MAX_URL_LENGTH = 8192;
 
 // Web Fetch (https://apify.com/apify/web-fetch) runs in Standby mode: one POST to its own
 // host returns the page content, so there is no run to wait for and no dataset to read.

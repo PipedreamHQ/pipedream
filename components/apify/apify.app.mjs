@@ -371,7 +371,7 @@ export default {
           timeout: WEB_FETCH_TIMEOUT_MS,
         });
       } catch (err) {
-        const message = this.formatWebFetchError(err);
+        const message = this.formatWebFetchError(err, url);
         // 4xx errors, e.g. an invalid token or input, can be fixed by the user.
         // Timeouts and rate limits are transient, so they stay retryable errors.
         // Never attach the raw axios error: on timeouts and network errors it still holds
@@ -382,7 +382,15 @@ export default {
           : new Error(message);
       }
     },
-    formatWebFetchError(err) {
+    // Web Fetch's own messages quote the requested URL; replace it, as it can carry tokens
+    // in its query string.
+    formatWebFetchError(err, url) {
+      const message = this.describeWebFetchError(err);
+      return url
+        ? message.split(url).join("the URL")
+        : message;
+    },
+    describeWebFetchError(err) {
       if ([
         "ECONNABORTED",
         "ETIMEDOUT",

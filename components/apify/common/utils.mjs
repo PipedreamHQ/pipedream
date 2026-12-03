@@ -1,9 +1,15 @@
 import { ConfigurationError } from "@pipedream/platform";
-import { MAX_OUTPUT_BYTES } from "./constants.mjs";
+import {
+  MAX_OUTPUT_BYTES, MAX_URL_LENGTH,
+} from "./constants.mjs";
 
 // Errors name the field, not the value: a URL can carry tokens in its query string.
 // new URL() accepts hosts with empty labels (e.g. "google..com"), so check explicitly.
 export function validateUrl(url) {
+  // Web servers commonly reject longer URLs (HTTP 414), and Web Fetch fails on them.
+  if (url?.length > MAX_URL_LENGTH) {
+    throw new ConfigurationError(`Invalid URL: longer than ${MAX_URL_LENGTH} characters. Use a shorter URL.`);
+  }
   let parsedUrl;
   try {
     parsedUrl = new URL(url);
