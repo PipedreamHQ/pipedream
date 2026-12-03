@@ -4,13 +4,14 @@ export default {
   key: "zoho_mail-create-task",
   name: "Create Task",
   description: "Creates a new task. [See the docs here](https://www.zoho.com/mail/help/api/post-add-new-task.html)",
-  version: "0.0.3",
+  version: "0.0.4",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: false,
   },
   type: "action",
+  ai: "optimized",
   props: {
     zohoMail,
     title: {

@@ -26,12 +26,42 @@ export default {
         return account[0].sendMailDetails.map((details) => details.fromAddress);
       },
     },
+    folderId: {
+      type: "string",
+      label: "Folder ID",
+      description: "The unique identifier of a folder in the selected account, e.g. `9000000000001`. Use the `folderId` field returned by **List Folders** for the same account.",
+      async options({ accountId }) {
+        if (!accountId) {
+          return [];
+        }
+        const folders = await this.listFolders({
+          accountId,
+        });
+        return folders.map((folder) => ({
+          label: folder.path ?? folder.folderName ?? folder.folderId,
+          value: folder.folderId,
+        }));
+      },
+    },
     max: {
       type: "integer",
       label: "Max",
       description: "Maximum number of emails to return at one time. Defaults to 10 if left blank.",
       min: 1,
       max: 200,
+      optional: true,
+    },
+    start: {
+      type: "integer",
+      label: "Start",
+      description: "The index (starting from 1) of the first email to return, used for pagination. For example, `11` with **Max** set to `10` returns the second page. Defaults to `1`.",
+      min: 1,
+      optional: true,
+    },
+    includeTo: {
+      type: "boolean",
+      label: "Include To",
+      description: "Set to `true` to include the recipient (To) details of each email in the response",
       optional: true,
     },
     toAddress: {
@@ -141,6 +171,23 @@ export default {
       return (await this.makeRequest({
         path: `accounts/${accountId}/messages/view`,
         params,
+        $,
+      })).data;
+    },
+    async searchEmails({
+      $, accountId, params,
+    } = {}) {
+      return (await this.makeRequest({
+        path: `accounts/${accountId}/messages/search`,
+        params,
+        $,
+      })).data;
+    },
+    async listFolders({
+      $, accountId,
+    } = {}) {
+      return (await this.makeRequest({
+        path: `accounts/${accountId}/folders`,
         $,
       })).data;
     },
