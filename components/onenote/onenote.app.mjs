@@ -152,18 +152,22 @@ export default {
     async _sleep(ms) {
       return new Promise((resolve) => setTimeout(resolve, ms));
     },
-    // OneNote allows about 120 requests/min and 400/hour per user and, on 429, sends
-    // no Retry-After header, so back off on a fixed schedule. If the budget is still
-    // exhausted, fail with a message that points the caller at `sectionId` rather than
-    // silently returning a partial scan.
     _scanBudgetError(sectionCount) {
       const count = sectionCount
         ? ` The account has ${sectionCount} sections.`
         : "";
       return new Error(`Scanning every section for pages took too long and was stopped.${count} Use **Search Sections** to find the section, then call **Search Pages** again with \`sectionId\` set.`);
     },
+    // OneNote allows about 120 requests/min and 400/hour per user and, on 429, sends
+    // no Retry-After header, so back off on a fixed schedule. If the budget is still
+    // exhausted, fail with a message that points the caller at `sectionId` rather than
+    // silently returning a partial scan.
+    // The deadline is checked before every attempt (first requests, continuations and
+    // retries), so a scan can't start new work after the budget is spent. It can't
+    // interrupt a request already in flight.
     async _scanRequest(request, deadline) {
       for (let attempt = 0; ; attempt++) {
+        if (deadline && Date.now() > deadline) throw this._scanBudgetError();
         try {
           return await request();
         } catch (err) {
