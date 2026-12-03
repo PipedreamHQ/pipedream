@@ -7,7 +7,7 @@ export default {
   key: "supabird-new-draft",
   name: "New Draft",
   description: "Emit new event when a draft is added to the SupaBird library. Unscheduling a post also moves it to Drafts. [See the documentation](https://api.supabird.io/v1/docs)",
-  version: "0.0.1",
+  version: "0.0.2",
   type: "source",
   dedupe: "unique",
   methods: {

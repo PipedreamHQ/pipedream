@@ -6,7 +6,7 @@ export default {
   key: "supabird-create-post",
   name: "Create Post",
   description: "Schedule a post (or a thread) to X, LinkedIn, Threads, Bluesky, Instagram or TikTok. Choose when it goes out with **When**: the next free posting slot, a specific time, or now. Instagram and TikTok posts need media. Use **List Social Sets** to find a social set ID, and **Unschedule Post** to cancel a scheduled post. [See the documentation](https://api.supabird.io/v1/docs)",
-  version: "0.0.1",
+  version: "0.0.2",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -31,7 +31,7 @@ export default {
     when: {
       type: "string",
       label: "When",
-      description: "When to publish. `Next free slot` uses your next free posting slot in the next 8 days. `At a specific time` needs **Scheduled At**. `Now` publishes within about a minute.",
+      description: "When to publish, e.g. `next_slot`, `scheduled_at` or `now`. `Next free slot` uses your next free posting slot in the next 8 days. `At a specific time` needs **Scheduled At**. `Now` publishes within about a minute.",
       options: constants.WHEN_OPTIONS,
       default: constants.WHEN.NEXT_SLOT,
     },
@@ -88,7 +88,33 @@ export default {
     tiktokText: {
       type: "string",
       label: "TikTok Text",
-      description: "Caption to use on TikTok instead of **Text**, up to 2200 characters, e.g. `A caption for TikTok`. TikTok also needs media and privacy settings that this action does not send yet, so TikTok posts may be rejected.",
+      description: "Caption to use on TikTok instead of **Text**, up to 2200 characters, e.g. `A caption for TikTok`. TikTok posts also need media, **TikTok Privacy** and **TikTok Music Consent**.",
+      optional: true,
+    },
+    tiktokPrivacy: {
+      type: "string",
+      label: "TikTok Privacy",
+      description: "Who can see the TikTok video, e.g. `SELF_ONLY`. Required when **Networks** includes `tiktok`. SupaBird never picks this for you.",
+      options: constants.TIKTOK_PRIVACY_OPTIONS,
+      optional: true,
+    },
+    tiktokMusicConsent: {
+      type: "boolean",
+      label: "TikTok Music Consent",
+      description: "Set to `true` to confirm that you agree to TikTok's Music Usage Confirmation. Required when **Networks** includes `tiktok`.",
+      optional: true,
+    },
+    tiktokCommercial: {
+      type: "string",
+      label: "TikTok Commercial Content",
+      description: "Whether the TikTok video promotes something, e.g. `none`.",
+      options: constants.TIKTOK_COMMERCIAL_OPTIONS,
+      optional: true,
+    },
+    tiktokAiGenerated: {
+      type: "boolean",
+      label: "TikTok AI-Generated",
+      description: "Mark the TikTok video as AI-generated.",
       optional: true,
     },
   },
@@ -96,6 +122,7 @@ export default {
     const {
       app, text, thread, when, scheduledAt, networks, socialSet, mediaUrls,
       linkedinText, threadsText, blueskyText, instagramText, tiktokText,
+      tiktokPrivacy, tiktokMusicConsent, tiktokCommercial, tiktokAiGenerated,
     } = this;
 
     const hasThread = Array.isArray(thread) && thread.length > 0;
@@ -110,6 +137,9 @@ export default {
     }
     if (when === constants.WHEN.SCHEDULED_AT && !scheduledAt) {
       throw new ConfigurationError("**Scheduled At** is required when **When** is `At a specific time`.");
+    }
+    if (networks?.includes("tiktok") && (!tiktokPrivacy || tiktokMusicConsent !== true)) {
+      throw new ConfigurationError("**TikTok Privacy** and **TikTok Music Consent** (`true`) are required when **Networks** includes `tiktok`.");
     }
 
     const platformTexts = {
@@ -149,6 +179,14 @@ export default {
           : undefined,
         platform_texts: hasPlatformTexts
           ? platformTexts
+          : undefined,
+        tiktok: tiktokPrivacy
+          ? {
+            privacy: tiktokPrivacy,
+            music_consent: tiktokMusicConsent,
+            commercial: tiktokCommercial,
+            ai_generated: tiktokAiGenerated,
+          }
           : undefined,
       },
     });

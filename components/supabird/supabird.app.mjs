@@ -87,7 +87,11 @@ export default {
         const status = err.response?.status;
         if (status === 429 && !retried) {
           const retryAfter = Number(err.response?.headers?.["retry-after"]) || 5;
-          await utils.sleep(Math.min(retryAfter, constants.MAX_RETRY_AFTER_SECONDS) * 1000);
+          if (retryAfter > constants.MAX_RETRY_AFTER_SECONDS) {
+            // Retrying earlier would just hit the limit again, so fail with the rate-limit error.
+            throw err;
+          }
+          await utils.sleep(retryAfter * 1000);
           return this._makeRequest({
             $,
             path,
@@ -210,6 +214,13 @@ export default {
           jobId,
         });
         if (job.status === "completed") {
+          // Long calls (e.g. creating a post) report the HTTP status the call
+          // would have returned; a completed job can still hold an error.
+          if (job.http_status && (job.http_status < 200 || job.http_status >= 300)) {
+            throw new Error(
+              `SupaBird job ${jobId} finished with HTTP ${job.http_status}: ${job.result?.message ?? job.result?.error ?? job.error ?? "unknown error"}`,
+            );
+          }
           return job;
         }
         if (job.status === "failed") {

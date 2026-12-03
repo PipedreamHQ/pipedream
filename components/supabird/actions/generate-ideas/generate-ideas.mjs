@@ -6,7 +6,7 @@ export default {
   key: "supabird-generate-ideas",
   name: "Generate Post Ideas",
   description: "Generate post ideas in your own writing style or in the style of chosen X creators. This runs as a background job that usually takes under a minute; the action waits up to 2 minutes, so set the workflow timeout to at least 150 seconds. Generated ideas are saved in SupaBird and appear in the **New Saved Idea** source. This spends SupaBird credits. [See the documentation](https://api.supabird.io/v1/docs)",
-  version: "0.0.1",
+  version: "0.0.2",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -19,7 +19,7 @@ export default {
     writingStyle: {
       type: "string",
       label: "Writing Style",
-      description: "Whose voice the ideas are written in. `My style` uses your own voice; `Style of chosen creators` needs **Creators**.",
+      description: "Whose voice the ideas are written in, e.g. `myStyle` or `creators`. `My style` uses your own voice; `Style of chosen creators` needs **Creators**.",
       options: constants.WRITING_STYLES,
     },
     ideaSource: {

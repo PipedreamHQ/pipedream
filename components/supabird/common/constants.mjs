@@ -64,6 +64,40 @@ const WHEN_OPTIONS = [
   },
 ];
 
+const TIKTOK_PRIVACY_OPTIONS = [
+  {
+    label: "Public (everyone)",
+    value: "PUBLIC_TO_EVERYONE",
+  },
+  {
+    label: "Friends (mutual follows)",
+    value: "MUTUAL_FOLLOW_FRIENDS",
+  },
+  {
+    label: "Followers of the creator",
+    value: "FOLLOWER_OF_CREATOR",
+  },
+  {
+    label: "Only me",
+    value: "SELF_ONLY",
+  },
+];
+
+const TIKTOK_COMMERCIAL_OPTIONS = [
+  {
+    label: "Not promoting anything",
+    value: "none",
+  },
+  {
+    label: "Your own brand",
+    value: "your_brand",
+  },
+  {
+    label: "Branded content",
+    value: "branded_content",
+  },
+];
+
 const WRITING_STYLES = [
   {
     label: "My style",
@@ -88,7 +122,6 @@ const IDEA_SOURCES = [
 
 const PAGE_LIMIT = 25;
 const OPTIONS_PAGE_LIMIT = 25;
-const MAX_PAGES_PER_POLL = 5;
 const STOP_AFTER_SEEN = 10;
 const MAX_SEEN_IDS = 500;
 const MAX_EMIT_ON_FIRST_RUN = 25;
@@ -104,11 +137,12 @@ export default {
   WEEKDAYS,
   WHEN,
   WHEN_OPTIONS,
+  TIKTOK_PRIVACY_OPTIONS,
+  TIKTOK_COMMERCIAL_OPTIONS,
   WRITING_STYLES,
   IDEA_SOURCES,
   PAGE_LIMIT,
   OPTIONS_PAGE_LIMIT,
-  MAX_PAGES_PER_POLL,
   STOP_AFTER_SEEN,
   MAX_SEEN_IDS,
   MAX_EMIT_ON_FIRST_RUN,

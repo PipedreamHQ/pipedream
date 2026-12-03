@@ -69,9 +69,10 @@ export default {
     },
     /**
      * Lists are newest first and have no "since" filter, so this scans from the
-     * top, remembers the IDs it has seen, and stops after a run of already-seen
-     * items. On the first run it only looks at the first page and emits at most
-     * the 25 most recent items.
+     * top, remembers the IDs it has seen, and keeps paging until it reaches a
+     * run of already-seen items (or the end of the list), so a burst of new
+     * items is never cut short. On the first run it only looks at the first
+     * page and emits at most the 25 most recent items.
      */
     async processEvents({ isDeploy = false } = {}) {
       const seenIds = this._getSeenIds();
@@ -79,7 +80,7 @@ export default {
       const seen = new Set(seenIds ?? []);
       const maxItems = isFirstRun
         ? constants.PAGE_LIMIT
-        : constants.PAGE_LIMIT * constants.MAX_PAGES_PER_POLL;
+        : undefined;
 
       const scanned = [];
       const fresh = [];
