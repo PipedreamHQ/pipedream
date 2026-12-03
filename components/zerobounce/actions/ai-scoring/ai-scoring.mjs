@@ -3,20 +3,22 @@ import zerobounce from "../../zerobounce.app.mjs";
 export default {
   key: "zerobounce-ai-scoring",
   name: "AI Scoring",
-  description: "Estimates a reliability score based on ZeroBounce's AI for the provided email. [See the documentation](https://www.zerobounce.net/docs/ai-scoring-api/#single_email_scoring)",
-  version: "0.0.2",
+  description: "Returns ZeroBounce's AI quality score for an email address: how likely it is to be valid and engaged. [See the documentation](https://www.zerobounce.net/docs/ai-scoring-api/single-email-scoring)",
+  version: "0.0.3",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
-    readOnlyHint: false,
+    readOnlyHint: true,
   },
   type: "action",
   props: {
     zerobounce,
     email: {
-      type: "string",
-      label: "Email",
-      description: "The email address that you want to retrieve Scoring data for",
+      propDefinition: [
+        zerobounce,
+        "email",
+      ],
+      description: "The email address to score",
     },
   },
   async run({ $ }) {
@@ -26,7 +28,7 @@ export default {
         email: this.email,
       },
     });
-    $.export("$summary", `Successfully estimated reliability score for email: ${this.email}`);
+    $.export("$summary", `AI score for ${this.email}: ${response.score}`);
     return response;
   },
 };

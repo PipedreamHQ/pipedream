@@ -5,8 +5,8 @@ import { ConfigurationError } from "@pipedream/platform";
 export default {
   key: "zerobounce-get-validation-results-file",
   name: "Get Validation Results File",
-  description: "Downloads the validation results for a file submitted using sendfile API. [See the documentation](https://www.zerobounce.net/docs/email-validation-api-quickstart/#get_file__v2__)",
-  version: "0.0.4",
+  description: "Downloads the results of a bulk validation file to the `/tmp` directory. The file must have finished processing; use **Get File Status** to check. [See the documentation](https://www.zerobounce.net/docs/email-validation-api-quickstart/v2-get-file)",
+  version: "0.0.5",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -17,9 +17,10 @@ export default {
   props: {
     zerobounce,
     fileId: {
-      type: "string",
-      label: "File ID",
-      description: "The file_id returned when sending the file for validation. Can be found on your Zerobounce \"Validate\" tab under Results next to each filename. Click on the ID circle.",
+      propDefinition: [
+        zerobounce,
+        "fileId",
+      ],
     },
     fileName: {
       type: "string",
@@ -33,40 +34,38 @@ export default {
     },
   },
   methods: {
-    getResultsFile({
-      $, ...opts
-    }) {
-      return this.zerobounce.getResultsFile({
-        $,
-        params: {
-          file_id: this.fileId,
-        },
-        ...opts,
-      });
-    },
-    async validateFileId({ $ }) {
+    // An unknown or unfinished file is answered with a JSON error body, often with HTTP 200.
+    errorFromBody(response) {
+      const contentType = String(response.headers?.["content-type"] || "");
+      const body = Buffer.from(response.data);
+      if (!contentType.includes("json") && body.subarray(0, 1).toString() !== "{") {
+        return null;
+      }
       try {
-        return await this.getResultsFile({
-          $,
-        });
+        const data = JSON.parse(body.toString("utf8"));
+        return this.zerobounce._errorMessage(data) || "The response was not a results file";
       } catch {
-        throw new ConfigurationError("File not found. Make sure the File ID is correct");
+        return null;
       }
     },
   },
   async run({ $ }) {
-    if (!(await this.validateFileId({
+    const response = await this.zerobounce.getResultsFile({
       $,
-    }))) {
-      return;
-    }
-    const response = await this.getResultsFile({
-      $,
+      params: {
+        file_id: this.fileId,
+      },
       responseType: "arraybuffer",
+      returnFullResponse: true,
     });
 
+    const error = this.errorFromBody(response);
+    if (error) {
+      throw new ConfigurationError(`Could not download file ${this.fileId}: ${error}`);
+    }
+
     const filePath = `/tmp/${this.fileName}`;
-    fs.writeFileSync(filePath, response);
+    fs.writeFileSync(filePath, Buffer.from(response.data));
 
     $.export("$summary", `File saved to ${filePath}`);
 
