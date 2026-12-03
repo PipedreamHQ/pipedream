@@ -5,8 +5,14 @@ export default {
   ...common,
   key: "google_vertex_ai-generate-video-from-image",
   name: "Generate Video from Image",
-  description: "Generate a video from an image with optional text prompt using Google Vertex AI Veo models. [See the documentation](https://cloud.google.com/vertex-ai/generative-ai/docs/model-reference/veo-video-generation)",
-  version: "0.0.2",
+  description: "Generate a video from a starting image and an optional text prompt using Google Vertex AI Veo 3.1 models."
+    + " Use this to animate a given image (a URL or a file in `/tmp`);"
+    + " to generate from a text prompt alone use **Generate Video from Text** instead."
+    + " Polls the long-running operation for up to about 4.5 minutes and fails if it has not finished."
+    + " Returns the completed operation; `response.videos` holds the generated videos (a Cloud Storage URI if Storage URI is set, otherwise base64 bytes)."
+    + " Example: prompt=\"A paper boat drifting down a rainy street\", durationSeconds=6, aspectRatio=\"9:16\" → operation result with one video."
+    + " [See the documentation](https://cloud.google.com/vertex-ai/generative-ai/docs/model-reference/veo-video-generation)",
+  version: "1.0.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
