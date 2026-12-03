@@ -114,7 +114,7 @@ export default {
   },
   methods: {
     _baseUrl() {
-      return "https://graph.facebook.com/v17.0";
+      return "https://graph.facebook.com/v25.0";
     },
     _headers() {
       return {
