@@ -1097,8 +1097,8 @@ importers:
   components/apify_oauth:
     dependencies:
       '@pipedream/apify':
-        specifier: ^0.4.0
-        version: 0.4.0
+        specifier: ^2.0.1
+        version: 2.0.1
       apify-client:
         specifier: ^2.17.0
         version: 2.19.0
@@ -1448,7 +1448,7 @@ importers:
         specifier: ^3.840.0
         version: 3.931.0(aws-crt@1.27.5)
       '@aws-sdk/client-s3':
-        specifier: ^3.66.0
+        specifier: ^3.931.0
         version: 3.931.0(aws-crt@1.27.5)
       '@aws-sdk/client-ses':
         specifier: ^3.58.0
@@ -6672,8 +6672,7 @@ importers:
         specifier: ^3.1.1
         version: 3.1.1
 
-  components/google_bigquery_oauth:
-    specifiers: {}
+  components/google_bigquery_oauth: {}
 
   components/google_books: {}
 
@@ -13056,8 +13055,8 @@ importers:
   components/quickbooks_sandbox:
     dependencies:
       '@pipedream/quickbooks':
-        specifier: workspace:^
-        version: link:../quickbooks
+        specifier: ^0.10.2
+        version: 0.10.2
 
   components/quickchart: {}
 
@@ -22390,8 +22389,8 @@ packages:
   '@pinojs/redact@0.4.0':
     resolution: {integrity: sha512-k2ENnmBugE/rzQfEcdWHcCY+/FM3VLzH9cYEsbdsoqrvzAKRhUZeRNhAZvB8OitQJ1TBed3yqWtdjzS6wJKBwg==}
 
-  '@pipedream/apify@0.4.0':
-    resolution: {integrity: sha512-eImB63aWX9D9OJ07yRwHlErmWR7a64+c5xq2JFdYTUCA3t8mIpoK3Nb9jCesI9TtHCJB6r+HRrmeHDGqO/pkbQ==}
+  '@pipedream/apify@2.0.1':
+    resolution: {integrity: sha512-HFv6dvEHtZjOuZks4C9FIlRUNIn1aaH6Wg4wItc13YV0FVNC3IFu6BSfrVt37IGh0WR30DNlaOr1PJnwhpr/ew==}
 
   '@pipedream/aws@1.1.1':
     resolution: {integrity: sha512-BsvH3csJmS6Kd18frdlu435yy7C/wF2CIE3JKc5ysenE2zKbMFrbzGwyKjbcHJJUHLIyduvNdtvSVqOSraMecA==}
@@ -22494,6 +22493,9 @@ packages:
 
   '@pipedream/procore@0.1.0':
     resolution: {integrity: sha512-9AD+MfV/PrgvZN5BJkTiDXZh8ymcjBLd1coTIVFOAfRFvU8Iz1dHfIn40OpgdylEo8bsqJLJHN0V8d4pAk1Byg==}
+
+  '@pipedream/quickbooks@0.10.2':
+    resolution: {integrity: sha512-mlGa01NrqMOf5LUWr4TDB6BrY82dZmxC+CzlH4DKnAE0CRumakTLAcvLyQ/AN1sEGQO5d4R209adQnkJ8GgY4g==}
 
   '@pipedream/ramp@0.4.0':
     resolution: {integrity: sha512-kKoU8JKrEs8MXWMpFxSZkXJcuaCOgslJ8icSzEGCN0NV+jWKEnqPMk1uYstLLAL9Ef6x+hr5PQAOsKUmXSiBIg==}
@@ -41573,7 +41575,7 @@ snapshots:
 
   '@pinojs/redact@0.4.0': {}
 
-  '@pipedream/apify@0.4.0':
+  '@pipedream/apify@2.0.1':
     dependencies:
       '@apify/consts': 2.47.0
       '@pipedream/platform': 3.4.0
@@ -41929,6 +41931,13 @@ snapshots:
     dependencies:
       '@pipedream/platform': 3.4.0
       uuid: 11.1.0
+    transitivePeerDependencies:
+      - debug
+      - supports-color
+
+  '@pipedream/quickbooks@0.10.2':
+    dependencies:
+      '@pipedream/platform': 3.4.0
     transitivePeerDependencies:
       - debug
       - supports-color
