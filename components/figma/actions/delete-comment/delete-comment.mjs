@@ -1,5 +1,6 @@
-// # Scopes (INTC-482). App-level scope data is in components/figma/scopes.yaml, including the `options`
-// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/figma/scopes.yaml.
 // scopes:
 //   calls:
 //     - call: DELETE /v1/files/{fileId}/comments/{commentId}
@@ -7,8 +8,6 @@
 //   option_props: [commentId]
 //   requires: [["file_comments:write"]]
 //   confidence: verified
-//   notes: Succeeded with only file_comments:write; 403 with only file_comments:read. Figma allows only the author to delete a comment; both deletes here were of the same user's own comments. The commentId dropdown adds file_comments:read (see options).
-//   docs: ["https://developers.figma.com/docs/rest-api/comments-endpoints/"]
 
 import figmaApp from "../../figma.app.mjs";
 

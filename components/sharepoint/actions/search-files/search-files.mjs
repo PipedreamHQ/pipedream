@@ -1,15 +1,12 @@
-// # Scopes (INTC-482). App-level scope data is in components/sharepoint/scopes.yaml, including the `options`
-// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/sharepoint/scopes.yaml.
 // scopes:
 //   calls:
 //     - call: POST /search/query (entityTypes driveItem)
 //       requires: [[Files.Read.All, Sites.Read.All]]
 //   requires: [[Files.Read.All, Sites.Read.All]]
 //   confidence: verified
-//   notes: The Search API overview lists Files.Read.All, Files.ReadWrite.All, Sites.Read.All and Sites.ReadWrite.All for entityType driveItem. Any one is listed as sufficient. The search-query reference page has no per-entity breakdown.
-//   docs:
-//     - https://learn.microsoft.com/en-us/graph/api/resources/search-api-overview
-//     - https://learn.microsoft.com/en-us/graph/api/search-query
 
 import sharepoint from "../../sharepoint.app.mjs";
 

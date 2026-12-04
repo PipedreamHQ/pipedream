@@ -1,19 +1,19 @@
-// # Scopes (INTC-482). App-level scope data is in components/microsoft_onedrive/scopes.yaml, including the `options`
-// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/microsoft_onedrive/scopes.yaml.
 // scopes:
 //   calls:
-//     - call: POST /me/drive/root/children or /me/drive/items/{parentFolderId}/children, or POST {sharedFolderReference}
+//     - call: POST /me/drive/root/children or /me/drive/items/{parentFolderId}/children, or POST
+//         {sharedFolderReference}
 //       requires: [[Files.ReadWrite]]
 //   option_props: [folder, sharedFolderReference]
 //   requires: [[Files.ReadWrite]]
 //   conditions:
-//     - when: sharedFolderReference is set (writes into a folder in another drive, /drives/{driveId}/items/{id}/children)
+//     - when: sharedFolderReference is set (writes into a folder in another drive,
+//         /drives/{driveId}/items/{id}/children)
 //       requires: [[Files.ReadWrite.All]]
 //       confidence: inferred
-//       notes: The create-folder docs list only Files.ReadWrite. Reading another user's drive returned 403 with Files.ReadWrite and worked only with Files.Read.All (finding 2), so writing very likely needs Files.ReadWrite.All, which is not configured. The write itself was not tested (the only shared item in the test tenant is a file, not a folder).
 //   confidence: verified
-//   notes: Returned 403 with only Files.Read, so Files.ReadWrite is the minimum.
-//   docs: ["https://learn.microsoft.com/en-us/graph/api/driveitem-post-children"]
 
 import onedrive from "../../microsoft_onedrive.app.mjs";
 import { ConfigurationError } from "@pipedream/platform";

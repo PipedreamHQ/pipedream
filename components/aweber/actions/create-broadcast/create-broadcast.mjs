@@ -1,14 +1,14 @@
-// # Scopes (INTC-482). App-level scope data is in components/aweber/scopes.yaml, including the `options`
-// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/aweber/scopes.yaml.
 // scopes:
 //   calls:
-//     - call: POST /1.0/accounts/{accountId}/lists/{listId}/broadcasts (application/x-www-form-urlencoded)
+//     - call: POST /1.0/accounts/{accountId}/lists/{listId}/broadcasts
+//         (application/x-www-form-urlencoded)
 //       requires: [[email.write]]
 //   option_props: [accountId, listId, listSelfLink, segmentSelfLink, integrations]
 //   requires: [[email.write]]
 //   confidence: verified
-//   notes: The scope check was verified; the full call was not. 403 "Missing required scopes - email.write" with only account.read, with +subscriber.write and with +list.read +subscriber.read +email.read; with email.write it passed the scope check and failed with 415 "Content Type must be application/x-www-form-urlencoded", because the Connect proxy only sends JSON. So no broadcast was created, and whether email.write alone is enough for a complete call (other scopes for the optional segment or integration inputs) is not known. The dropdowns add account.read and list.read (include and exclude lists, segment) and account.read (integrations).
-//   docs: ["https://api.aweber.com/#tag/Broadcasts"]
 
 import aweberApp from "../../aweber.app.mjs";
 

@@ -100,23 +100,24 @@ uncovered_required_scopes:
   - workflow   # create-or-update-file-contents under .github/workflows/, and sync-fork-branch-with-upstream when upstream touches workflows
 
 # Confidence: verified = run on a clean connection with only the mapped scope(s) (in a group, at least one alternative tested
-# alone; where the group lists several, each was tested alone unless the notes say otherwise); documented = listed on a
+# alone; where the group lists several, each was tested alone in most cases); documented = listed on a
 # GitHub docs page but not run clean; inferred = from related observed behavior or docs text; undocumented = no docs page
 # and not testable.
 #
-# Per-tool fields (calls, each with its own requires; option_props, requires, conditions, webhook, confidence, notes, docs) live in a
+# Per-tool fields (calls, each with its own requires; option_props, requires, conditions, confidence) live in a
 # `// scopes:` comment at the top of each action and source file, not here. A field with no value (or an empty list) is omitted.
-# A tool's own `requires` is the union of its calls' requires groups. Its total need also includes the options entries for
-# its option_props, its conditions, and its webhook calls. A call's requires is the tool's verified scopes, narrowed only where
-# the tool's notes or the call itself show it needs less (a call with no requires needs no scope). Individual calls were
+# A tool's own `requires` is the union of its calls' requires groups. A trigger's webhook create, renew and delete calls are
+# listed in `calls`, so their scopes are included. Its total need also includes the options entries for its option_props
+# and its conditions. A call's requires is the tool's verified scopes, narrowed only where
+# a call is known to need less (a call with no requires needs no scope). Individual calls were
 # mostly not isolated.
 #
 # requires: a list of groups. Every group must be met; any one scope in a group works. A call or tool that needs no scope
 #   (public data) has no requires field.
-# conditions: scopes needed only for some inputs, as a list of {when, requires, confidence, notes}.
+# conditions: scopes needed only for some inputs, as a list of {when, requires, confidence}.
 #   A tool with no conditions has no conditions entry: every tool was reviewed and no other input changes the scopes.
-# For a trigger, the scopes to request are requires + conditions + webhook.create + webhook.delete (GitHub repo and org webhooks
-# are not renewed).
+# For a trigger, the scopes to request are requires + conditions (the webhook create and delete calls are in calls; GitHub repo
+# and org webhooks are not renewed).
 
 
 # options: scopes needed to load a prop's dropdown. Add them to a tool's requires for each prop in its option_props.

@@ -1,13 +1,12 @@
-// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
-// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/github/scopes.yaml.
 // scopes:
 //   calls:
 //     - call: GET /notifications (timer)
 //       requires: [[notifications, repo]]
 //   requires: [[notifications, repo]]
 //   confidence: verified
-//   notes: /notifications returned 200 with only notifications and with only repo, and 403 "Missing the 'notifications' scope" with the others. The notifications docs say classic personal access tokens only; it worked for OAuth tokens.
-//   docs: ["https://docs.github.com/en/rest/activity/notifications"]
 
 import common from "../common/common-polling.mjs";
 

@@ -1,12 +1,11 @@
-// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
-// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/github/scopes.yaml.
 // scopes:
 //   calls:
 //     - call: GET /user (when no user is set) (timer)
 //     - call: GET /users/{user}/starred (timer)
 //   confidence: verified
-//   notes: "Returned 200 with no scope: starred repos are public data. Private stars would need repo (not tested)."
-//   docs: ["https://docs.github.com/en/rest/activity/starring"]
 
 import common from "../common/common-polling.mjs";
 

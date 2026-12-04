@@ -1,5 +1,6 @@
-// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
-// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/github/scopes.yaml.
 // scopes:
 //   calls:
 //     - call: GET /repos/{r}/contents/{path}
@@ -11,10 +12,7 @@
 //     - when: path is under .github/workflows/
 //       requires: [[workflow]]
 //       confidence: verified
-//       notes: PUT .github/workflows/*.yml returned 404 with only repo. The contents docs say the workflow scope is also required there. workflow is not configured.
 //   confidence: verified
-//   notes: "Needs repo: 404 with every other configured scope. Create and update (with sha) both worked on a branch."
-//   docs: ["https://docs.github.com/en/rest/repos/contents"]
 
 import github from "../../github.app.mjs";
 

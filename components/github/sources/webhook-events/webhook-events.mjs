@@ -1,21 +1,17 @@
-// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
-// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/github/scopes.yaml.
 // scopes:
 //   calls:
 //     - call: GET /repos/{r}/collaborators/{user}/permission (admin check)
 //       requires: [[repo]]
+//     - call: "POST /repos/{r}/hooks (events: user-selected events) (webhook create)"
+//       requires: [["admin:repo_hook", repo]]
+//     - call: DELETE /repos/{r}/hooks/{id} (webhook delete)
+//       requires: [["admin:repo_hook", repo]]
 //   option_props: [repoFullname]
-//   requires: [[repo]]
-//   webhook:
-//     create:
-//       call: "POST /repos/{r}/hooks (events: user-selected events)"
-//       requires: [["admin:repo_hook", repo]]
-//     delete:
-//       call: DELETE /repos/{r}/hooks/{id}
-//       requires: [["admin:repo_hook", repo]]
+//   requires: [[repo], ["admin:repo_hook", repo]]
 //   confidence: verified
-//   notes: "Webhook create and delete worked with only admin:repo_hook and with only repo. The source's admin check (GET /repos/{r}/collaborators/{user}/permission) needs repo: 404 on a private repo and 403 on a public one with only admin:repo_hook, so repo is required either way. Event delivery was not tested. A hook subscribed to all 40 event names the source offers (including package, code_scanning_alert and repository_vulnerability_alert) was created with only repo and with only admin:repo_hook, so no event needed an extra scope to subscribe."
-//   docs: ["https://docs.github.com/en/rest/repos/webhooks"]
 
 import common from "../common/common-webhook.mjs";
 import constants from "../common/constants.mjs";

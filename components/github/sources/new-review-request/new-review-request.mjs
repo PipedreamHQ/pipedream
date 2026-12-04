@@ -1,5 +1,6 @@
-// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
-// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/github/scopes.yaml.
 // scopes:
 //   calls:
 //     - call: GET /user (timer)
@@ -9,10 +10,6 @@
 //       requires: [[repo]]
 //   requires: [[repo]]
 //   confidence: verified
-//   notes: Search on a private repo needs repo (422 or empty with none). Public repos work with no scope.
-//   docs:
-//     - https://docs.github.com/en/rest/search/search
-//     - https://docs.github.com/en/rest/pulls/pulls
 
 import common from "../common/common-polling.mjs";
 

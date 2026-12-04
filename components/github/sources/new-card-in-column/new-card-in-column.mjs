@@ -1,21 +1,18 @@
-// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
-// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/github/scopes.yaml.
 // scopes:
 //   calls:
-//     - call: Projects (classic) REST API calls for the dropdowns and history (API sunset 2025-04-01, not tested)
+//     - call: Projects (classic) REST API calls for the dropdowns and history (API sunset
+//         2025-04-01, not tested)
 //       requires: [[repo]]
+//     - call: "POST /repos/{r}/hooks (events: project_card) (webhook create)"
+//       requires: [["admin:repo_hook", repo]]
+//     - call: DELETE /repos/{r}/hooks/{id} (webhook delete)
+//       requires: [["admin:repo_hook", repo]]
 //   option_props: [repoFullname, project, column]
-//   requires: [[repo]]
-//   webhook:
-//     create:
-//       call: "POST /repos/{r}/hooks (events: project_card)"
-//       requires: [["admin:repo_hook", repo]]
-//     delete:
-//       call: DELETE /repos/{r}/hooks/{id}
-//       requires: [["admin:repo_hook", repo]]
+//   requires: [[repo], ["admin:repo_hook", repo]]
 //   confidence: undocumented
-//   notes: GitHub sunset the Projects (classic) REST API on 2025-04-01 and removed its docs, so the scopes cannot be confirmed and the calls were not tested (no classic project could be created). repo is the scope the old docs used; treat as unverified.
-//   docs: ["https://docs.github.com/en/rest/repos/webhooks"]
 
 import common from "../common/common-webhook.mjs";
 import constants from "../common/constants.mjs";

@@ -1,5 +1,6 @@
-// # Scopes (INTC-482). App-level scope data is in components/microsoft_onedrive/scopes.yaml, including the `options`
-// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/microsoft_onedrive/scopes.yaml.
 // scopes:
 //   calls:
 //     - call: GET /me/drive/sharedWithMe
@@ -7,8 +8,6 @@
 //   option_props: [sharedFolderReference]
 //   requires: [[Files.Read]]
 //   confidence: verified
-//   notes: Deprecated endpoint. The docs say it stops returning data after November 2026; it still returned data on 2026-12-01, so expect this action to go empty or fail. The docs list Files.Read.All as least privileged, but the call succeeded with only Files.Read (the docs add that some properties may be missing). The references it returns cannot be used without a *.All scope.
-//   docs: ["https://learn.microsoft.com/en-us/graph/api/drive-sharedwithme"]
 
 import microsoft_onedrive from "../../microsoft_onedrive.app.mjs";
 

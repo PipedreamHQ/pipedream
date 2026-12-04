@@ -1,5 +1,6 @@
-// # Scopes (INTC-482). App-level scope data is in components/aweber/scopes.yaml, including the `options`
-// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/aweber/scopes.yaml.
 // scopes:
 //   calls:
 //     - call: GET /1.0/accounts/{accountId}?ws.op=findSubscribers&email={email}
@@ -11,8 +12,6 @@
 //   option_props: [accountId, listId, email]
 //   requires: [[subscriber.read, subscriber.read-extended], [subscriber.write]]
 //   confidence: verified
-//   notes: findSubscribers returned 403 "Missing required scopes - subscriber.read" with account.read + subscriber.write, so subscriber.write does not cover the lookup (the docs' "search for" wording does not hold). It returned 200 with subscriber.read and with subscriber.read-extended. The create and update calls need subscriber.write (see add-subscriber and update-subscriber). The dropdowns add account.read and list.read.
-//   docs: ["https://api.aweber.com/#tag/Subscribers"]
 
 import aweberApp from "../../aweber.app.mjs";
 

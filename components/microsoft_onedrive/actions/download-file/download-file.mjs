@@ -1,5 +1,6 @@
-// # Scopes (INTC-482). App-level scope data is in components/microsoft_onedrive/scopes.yaml, including the `options`
-// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/microsoft_onedrive/scopes.yaml.
 // scopes:
 //   calls:
 //     - call: GET /me/drive/items/{fileId}
@@ -11,10 +12,6 @@
 //   option_props: [fileId]
 //   requires: [[Files.Read]]
 //   confidence: verified
-//   notes: Both the file ID and the file path forms were tested. The ?format= conversion was not.
-//   docs:
-//     - https://learn.microsoft.com/en-us/graph/api/driveitem-get-content
-//     - https://learn.microsoft.com/en-us/graph/api/driveitem-get-content-format
 
 import fs from "fs";
 import stream from "stream";

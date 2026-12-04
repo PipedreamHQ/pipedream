@@ -1,5 +1,6 @@
-// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
-// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/github/scopes.yaml.
 // scopes:
 //   calls:
 //     - call: GET /orgs/{org}/repos
@@ -7,8 +8,6 @@
 //   option_props: [orgName]
 //   requires: [[repo]]
 //   confidence: verified
-//   notes: With only read:org (or none) the call returns 200 but only public repos (0 in the test org, whose only repo is private); repo returned the private one. The org dropdown needs read:org or repo.
-//   docs: ["https://docs.github.com/en/rest/repos/repos"]
 
 import github from "../../github.app.mjs";
 

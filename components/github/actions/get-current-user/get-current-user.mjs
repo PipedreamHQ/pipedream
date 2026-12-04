@@ -1,5 +1,6 @@
-// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
-// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/github/scopes.yaml.
 // scopes:
 //   calls:
 //     - call: GET /user
@@ -9,11 +10,6 @@
 //       requires: [["read:org", repo]]
 //   requires: [["read:org", repo]]
 //   confidence: verified
-//   notes: GET /user needs no scope. /user/orgs and /user/teams returned 403 and 404 with none or read:user, and 200 with only read:org and with only repo (the docs list read:org or user). Private profile fields (plan, private repo counts) need read:user, which only adds fields.
-//   docs:
-//     - https://docs.github.com/en/rest/users/users
-//     - https://docs.github.com/en/rest/orgs/orgs
-//     - https://docs.github.com/en/rest/teams/teams
 
 import github from "../../github.app.mjs";
 

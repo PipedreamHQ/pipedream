@@ -93,10 +93,11 @@ docs: https://learn.microsoft.com/en-us/graph/permissions-reference
 unused_configured_scopes: []          # Sites.Manage.All is kept by sharepoint-create-list
 uncovered_required_scopes: []
 
-# Per-tool fields (calls, each with its own requires; option_props, requires, conditions, webhook, confidence, notes, docs) live in a
+# Per-tool fields (calls, each with its own requires; option_props, requires, conditions, confidence) live in a
 # `// scopes:` comment at the top of each component file, not here. Their meaning:
-# A tool's own `requires` is the union of its calls' requires groups. Its total need also includes the options entries for
-# its option_props, its conditions, and its webhook calls. For a tool with several calls, each call's requires was copied from
+# A tool's own `requires` is the union of its calls' requires groups. A trigger's webhook create, renew and delete calls are
+# listed in `calls`, so their scopes are included. Its total need also includes the options entries for its option_props
+# and its conditions. For a tool with several calls, each call's requires was copied from
 # the scopes verified for the whole tool (the tool ran end to end); individual calls were not isolated.
 # requires: a list of groups. Every group must be met; any one scope in a group works (scope_rules.implies applies).
 # confidence: verified = run on a clean connection with only the mapped scope plus identity scopes;
