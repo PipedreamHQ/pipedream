@@ -11,7 +11,7 @@ const props = adjustPropDefinitions(others.props, app);
 export default {
   ...others,
   key: "quickbooks_sandbox-create-purchase",
-  version: "0.1.5",
+  version: "0.1.6",
   name,
   description,
   type,
