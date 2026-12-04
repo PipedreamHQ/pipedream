@@ -13,7 +13,7 @@ import screvi from "../../screvi.app.mjs";
  * most, and `dedupe: "unique"` drops the ones already emitted.
  *
  * Emitting is deferred to the end so events arrive oldest first, the order a
- * workflow expects.
+ * workflow expects, and the cursor only moves once they are all out.
  */
 export default {
   props: {
@@ -65,11 +65,19 @@ export default {
         items.push(item);
       }
 
-      if (items.length) {
-        this._setLastTs(this.getTs(items[0]));
-      }
+      // Read the newest timestamp before reverse() reorders the array, and
+      // store it only once every event has been emitted. If an emit throws,
+      // the cursor stays put and the next poll retries the whole window;
+      // `dedupe: "unique"` drops the events that did get out.
+      const newestTs = items.length
+        ? this.getTs(items[0])
+        : null;
 
       items.reverse().forEach((item) => this.$emit(item, this.generateMeta(item)));
+
+      if (newestTs) {
+        this._setLastTs(newestTs);
+      }
     },
   },
   hooks: {

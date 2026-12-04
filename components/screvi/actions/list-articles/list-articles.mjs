@@ -3,7 +3,7 @@ import screvi from "../../screvi.app.mjs";
 export default {
   key: "screvi-list-articles",
   name: "List Articles",
-  description: "List your saved articles, optionally filtered to the inbox, Later or the archive. [See the documentation](https://screvi.com/docs/api/public-api)",
+  description: "List your saved articles, newest first, optionally filtered by status, text or tag. Use it to find an article's `id` for **Update Article**. [See the documentation](https://screvi.com/docs/api/public-api)",
   version: "0.0.1",
   annotations: {
     destructiveHint: false,
@@ -11,6 +11,7 @@ export default {
     readOnlyHint: true,
   },
   type: "action",
+  ai: "optimized",
   props: {
     screvi,
     homeStatus: {
@@ -23,7 +24,7 @@ export default {
     query: {
       type: "string",
       label: "Query",
-      description: "Match the title, author or domain",
+      description: "Match against the title, author or domain. Example: `paulgraham.com`",
       optional: true,
     },
     tag: {

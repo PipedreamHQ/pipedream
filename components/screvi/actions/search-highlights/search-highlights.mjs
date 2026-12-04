@@ -11,17 +11,18 @@ export default {
     readOnlyHint: true,
   },
   type: "action",
+  ai: "optimized",
   props: {
     screvi,
     query: {
       type: "string",
       label: "Query",
-      description: "What to look for, as words or as a description of the idea",
+      description: "What to look for, as keywords or as a description of the idea. Example: `how habits form through small repeated actions`",
     },
     source: {
       type: "string",
       label: "Source",
-      description: "Only highlights whose source name or author matches this",
+      description: "Only highlights whose book, article or author name matches this. Example: `Atomic Habits`",
       optional: true,
     },
     tag: {
@@ -34,7 +35,7 @@ export default {
     favorite: {
       type: "boolean",
       label: "Favorites Only",
-      description: "Only highlights you have favorited",
+      description: "Set to `true` to return only favorited highlights. `false` or leaving it unset returns all highlights. Example: `true`",
       optional: true,
     },
     maxResults: {

@@ -3,7 +3,7 @@ import screvi from "../../screvi.app.mjs";
 export default {
   key: "screvi-update-article",
   name: "Update Article",
-  description: "Move an article between the inbox, Later and the archive, favorite it, or replace its tags. [See the documentation](https://screvi.com/docs/api/public-api)",
+  description: "Move an article between the inbox, Later and the archive, favorite it, or replace its tags. Use **List Articles** to find the article. Only the fields you set are changed. [See the documentation](https://screvi.com/docs/api/public-api)",
   version: "0.0.1",
   annotations: {
     destructiveHint: false,
@@ -11,6 +11,7 @@ export default {
     readOnlyHint: false,
   },
   type: "action",
+  ai: "optimized",
   props: {
     screvi,
     articleId: {
@@ -29,7 +30,7 @@ export default {
     favorite: {
       type: "boolean",
       label: "Favorite",
-      description: "Whether the article is favorited",
+      description: "Set to `true` to favorite the article or `false` to remove it from favorites. Leave unset to keep it as it is. Example: `true`",
       optional: true,
     },
     tags: {
@@ -37,7 +38,7 @@ export default {
         screvi,
         "tags",
       ],
-      description: "Replaces the article's tags. They must already exist in your Screvi account",
+      description: "Replaces the article's tags with this list. Names that don't exist yet are created. An empty list `[]` removes every tag; leaving it unset keeps the current tags. Use **List Tags** to see the ones you have. Example: `[\"philosophy\", \"to-reread\"]`",
     },
   },
   async run({ $ }) {

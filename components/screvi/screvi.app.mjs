@@ -7,7 +7,7 @@ export default {
     tag: {
       type: "string",
       label: "Tag",
-      description: "Only include items carrying this tag",
+      description: "Only include items carrying this tag. Use **List Tags** to see your tag names (the `name` field). Example: `philosophy`",
       async options() {
         const { data } = await this.listTags({});
         return data.map(({ name }) => name);
@@ -16,7 +16,7 @@ export default {
     tags: {
       type: "string[]",
       label: "Tags",
-      description: "Tag names to apply. They must already exist in your Screvi account",
+      description: "Tag names to apply. Names that don't exist yet are created. Use **List Tags** to see the ones you have. Example: `[\"philosophy\", \"to-reread\"]`",
       optional: true,
       async options() {
         const { data } = await this.listTags({});
@@ -26,7 +26,7 @@ export default {
     articleId: {
       type: "string",
       label: "Article ID",
-      description: "The article to act on",
+      description: "The article to act on. Use **List Articles** to find it (the `id` field). Example: `3f2b8c1e-5d4a-4b7e-9c2f-1a2b3c4d5e6f`",
       async options({ page }) {
         const { data } = await this.listArticles({
           params: {
@@ -45,7 +45,7 @@ export default {
     homeStatus: {
       type: "string",
       label: "Status",
-      description: "Where the article sits: the inbox, Later, or the archive",
+      description: "Where the article sits: `inbox`, `later` or `archive`. Example: `archive`",
       options: [
         "inbox",
         "later",
@@ -55,7 +55,7 @@ export default {
     maxResults: {
       type: "integer",
       label: "Max Results",
-      description: "Stop after this many items",
+      description: "Stop after this many items. Example: `50`",
       optional: true,
       default: 100,
       min: 1,
