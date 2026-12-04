@@ -1,3 +1,16 @@
+// # Scopes (INTC-482). App-level scope data is in components/sharepoint/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: POST /sites/{siteId}/drives/{driveId}/root/children
+//       requires: [[Files.ReadWrite.All, Sites.ReadWrite.All]]
+//     - call: POST /sites/{siteId}/drive/items/{folderId}/children
+//       requires: [[Files.ReadWrite.All, Sites.ReadWrite.All]]
+//   option_props: [siteId, driveId, folderId]
+//   requires: [[Files.ReadWrite.All, Sites.ReadWrite.All]]
+//   confidence: verified
+//   docs: ["https://learn.microsoft.com/en-us/graph/api/driveitem-post-children"]
+
 import sharepoint from "../../sharepoint.app.mjs";
 
 export default {

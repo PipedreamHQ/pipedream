@@ -1,3 +1,15 @@
+// # Scopes (INTC-482). App-level scope data is in components/aweber/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET /1.0/accounts/{accountId}/lists/{listId}/subscribers
+//       requires: [[subscriber.read, subscriber.read-extended]]
+//   option_props: [accountId, listId]
+//   requires: [[subscriber.read, subscriber.read-extended]]
+//   confidence: verified
+//   notes: 200 with subscriber.read (plus list.read and email.read), and 200 on a connection with subscriber.read-extended (plus email.write and list.write) but not subscriber.read. Refused, naming subscriber.read, with only account.read and with account.read + subscriber.write. The subscriber.read-extended result came from a bundled connection (email.write and list.write were also granted), but neither covers any other call that was tried. name, email, tags and misc_notes came back on subscriber.read alone; ip_address was present but null for the subscribers tested, so whether it needs the extended scope is not known. The dropdowns add account.read and list.read (see options).
+//   docs: ["https://api.aweber.com/#tag/Subscribers"]
+
 import aweberApp from "../../aweber.app.mjs";
 import constants from "../../common/constants.mjs";
 import utils from "../../common/utils.mjs";

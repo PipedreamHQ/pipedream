@@ -1,3 +1,20 @@
+// # Scopes (INTC-482). App-level scope data is in components/microsoft_onedrive/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET {/me/drive | /drives/{drive}}/search(q='{name}')
+//       requires: [[Files.Read]]
+//   option_props: [drive]
+//   requires: [[Files.Read]]
+//   conditions:
+//     - when: drive is a drive the user does not own (for example one from sharedWithMe; /drives/{drive}/search)
+//       requires: [[Files.Read.All]]
+//       confidence: verified
+//       notes: The search docs list Files.Read for every drive, but a search on a shared drive returned 403 with only Files.Read or only Files.ReadWrite, and succeeded with only Files.Read.All (finding 2). The user's own drive by ID works without it.
+//   confidence: verified
+//   notes: The drive-level search(q=) form is not what the docs page lists (/root/search); it worked.
+//   docs: ["https://learn.microsoft.com/en-us/graph/api/driveitem-search"]
+
 import onedrive from "../../microsoft_onedrive.app.mjs";
 import httpRequest from "../../common/httpRequest.mjs";
 

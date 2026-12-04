@@ -88,7 +88,7 @@ scope_details:
     admin_consent: never
 docs: https://learn.microsoft.com/en-us/graph/permissions-reference
 
-# Derived from the tools section below.
+# Derived from the per-tool scope comments (the `// scopes:` block at the top of each action and source file).
 unused_configured_scopes: []   # Files.Read.All is kept by the other-drive conditions; Files.ReadWrite by the write tools; Files.Read by the reads
 uncovered_required_scopes:
   - Files.ReadWrite.All   # only the shared-folder write condition on create-folder (inferred, untested)
@@ -99,16 +99,23 @@ uncovered_required_scopes:
 # inferred = from related docs text or observed behavior, not a page that lists the scope for this exact call;
 # undocumented = no docs page.
 #
+# Per-tool fields (calls, each with its own requires; option_props, requires, conditions, webhook, confidence, notes, docs) live in a
+# `// scopes:` comment at the top of each action and source file, not here. A field with no value (or an empty list) is omitted.
+# A tool's own `requires` is the union of its calls' requires groups. Its total need also includes the options entries for
+# its option_props, its conditions, and its webhook calls. A call's requires is the tool's verified scopes, narrowed only where
+# the tool's notes or the call itself show it needs less (a call with no requires needs no scope). Individual calls were
+# mostly not isolated.
+#
 # requires: a list of groups. Every group must be met; any one scope in a group works (scope_rules.implies applies).
 # Groups name the least-privileged Files.* scope the docs list; higher Files.* scopes are covered by implies.
 # Alternatives the docs also list (Sites.Read.All, Sites.ReadWrite.All, Group.Read.All, Group.ReadWrite.All) are omitted:
 # they are not configured here and are not what OneDrive requests. Personal and work or school accounts differ in the
 # docs for webhooks only, and the clean test followed the more demanding work or school rows.
 #
-# conditions: scopes needed only for some inputs, as a list of {when, requires, covered_by_configured, confidence, notes}.
-#   [] = reviewed; no input changes the scopes (excludeFolders, convertToFormat, removeHeaders, numberOfRows, fileTypes,
-#   includeLink and the link type/scope only change filtering, shape or the response). The tool-level covered_by_configured
-#   describes `requires` (and webhook); each condition states its own.
+# conditions: scopes needed only for some inputs, as a list of {when, requires, confidence, notes}.
+#   A tool with no conditions has no conditions entry: every tool was reviewed and no other input changes the scopes
+#   (excludeFolders, convertToFormat, removeHeaders, numberOfRows, fileTypes, includeLink and the link type/scope only
+#   change filtering, shape or the response).
 
 # options: scopes needed to load a prop's dropdown. Add them to a tool's requires for each prop in its option_props.
 # Keys are the app's propDefinition names (the tools alias some, e.g. driveItemId and uploadFolderId).
@@ -143,211 +150,3 @@ options:
     requires: [[Files.Read]]
     confidence: verified
     notes: Deprecated; stops returning data after November 2026 (still returned data on 2026-12-01). The list works with only Files.Read (and with only Files.ReadWrite) and returned remoteItem.parentReference.driveId, but the docs say some properties may be missing, and the listed items cannot be opened without a *.All scope.
-
-tools:
-  # ---- Actions ----
-  microsoft_onedrive-create-folder:
-    type: action
-    call: POST /me/drive/root/children or /me/drive/items/{parentFolderId}/children, or POST {sharedFolderReference}
-    option_props: [folder, sharedFolderReference]
-    requires: [[Files.ReadWrite]]
-    conditions:
-      - when: sharedFolderReference is set (writes into a folder in another drive, /drives/{driveId}/items/{id}/children)
-        requires: [[Files.ReadWrite.All]]
-        covered_by_configured: false
-        confidence: inferred
-        notes: The create-folder docs list only Files.ReadWrite. Reading another user's drive returned 403 with Files.ReadWrite and worked only with Files.Read.All (finding 2), so writing very likely needs Files.ReadWrite.All, which is not configured. The write itself was not tested (the only shared item in the test tenant is a file, not a folder).
-    covered_by_configured: true
-    confidence: verified
-    notes: Returned 403 with only Files.Read, so Files.ReadWrite is the minimum.
-    docs: [https://learn.microsoft.com/en-us/graph/api/driveitem-post-children]
-
-  microsoft_onedrive-create-link:
-    type: action
-    call: POST /me/drive/items/{driveItemId}/createLink
-    option_props: [fileId]
-    requires: [[Files.ReadWrite]]
-    conditions: []
-    covered_by_configured: true
-    confidence: verified
-    notes: Returned 403 with only Files.Read, so Files.ReadWrite is the minimum. Always /me/drive, so only the user's own files. The embed type is personal OneDrive only (affects results, not scopes). Tested with view and the organization scope (anonymous on the personal account).
-    docs: [https://learn.microsoft.com/en-us/graph/api/driveitem-createlink]
-
-  microsoft_onedrive-download-file:
-    type: action
-    call: GET /me/drive/items/{fileId} (or /me/drive/root:/{path}) then GET .../content (with ?format= to convert)
-    option_props: [fileId]
-    requires: [[Files.Read]]
-    conditions: []
-    covered_by_configured: true
-    confidence: verified
-    notes: Both the file ID and the file path forms were tested. The ?format= conversion was not.
-    docs:
-      - https://learn.microsoft.com/en-us/graph/api/driveitem-get-content
-      - https://learn.microsoft.com/en-us/graph/api/driveitem-get-content-format
-
-  microsoft_onedrive-find-file-by-name:
-    type: action
-    call: GET {/me/drive | /drives/{drive}}/search(q='{name}')
-    option_props: [drive]
-    requires: [[Files.Read]]
-    conditions:
-      - when: drive is a drive the user does not own (for example one from sharedWithMe; /drives/{drive}/search)
-        requires: [[Files.Read.All]]
-        covered_by_configured: true
-        confidence: verified
-        notes: The search docs list Files.Read for every drive, but a search on a shared drive returned 403 with only Files.Read or only Files.ReadWrite, and succeeded with only Files.Read.All (finding 2). The user's own drive by ID works without it.
-    covered_by_configured: true
-    confidence: verified
-    notes: The drive-level search(q=) form is not what the docs page lists (/root/search); it worked.
-    docs: [https://learn.microsoft.com/en-us/graph/api/driveitem-search]
-
-  microsoft_onedrive-get-excel-table:
-    type: action
-    call: GET /me/drive/items/{itemId}/workbook/tables/{tableName}/range
-    option_props: [excelFileId, tableName]
-    requires: [[Files.Read]]
-    conditions: []
-    covered_by_configured: true
-    confidence: verified
-    notes: The table-range docs list Files.ReadWrite as least privileged with "Not available" for higher, but the call (a read) succeeded on a clean business connection holding only Files.Read, and on one holding only Files.ReadWrite. Tested on a header-only table added with workbook/tables/add to a copy of one of the account's workbooks; the copies were deleted afterwards. The sharepoint mapping found Sites.Read.All enough for the same call.
-    docs:
-      - https://learn.microsoft.com/en-us/graph/api/table-range
-      - https://learn.microsoft.com/en-us/graph/api/workbook-list-tables
-
-  microsoft_onedrive-get-file-by-id:
-    type: action
-    call: GET {/me/drive | /drives/{drive}}/items/{fileId}
-    option_props: [drive, fileId]
-    requires: [[Files.Read]]
-    conditions:
-      - when: drive is a drive the user does not own (for example one from sharedWithMe; /drives/{drive}/items/{fileId})
-        requires: [[Files.Read.All]]
-        covered_by_configured: true
-        confidence: verified
-        notes: The driveitem-get docs list Files.Read for every drive, but GET on an item in a shared drive returned 403 with only Files.Read or only Files.ReadWrite, and succeeded with only Files.Read.All (finding 2).
-    covered_by_configured: true
-    confidence: verified
-    docs: [https://learn.microsoft.com/en-us/graph/api/driveitem-get]
-
-  microsoft_onedrive-list-files-in-folder:
-    type: action
-    call: GET /me/drive/items/{folderId}/children
-    option_props: [folder]
-    requires: [[Files.Read]]
-    conditions: []
-    covered_by_configured: true
-    confidence: verified
-    docs: [https://learn.microsoft.com/en-us/graph/api/driveitem-list-children]
-
-  microsoft_onedrive-list-my-drives:
-    type: action
-    call: GET /me/drive (404 tolerated), then GET /me/drives (paged)
-    requires: [[Files.Read]]
-    conditions: []
-    covered_by_configured: true
-    confidence: verified
-    notes: On configured scopes this lists only the user's own OneDrive (1 drive on the clean connection; 2 on an account holding Group and Sites scopes).
-    docs:
-      - https://learn.microsoft.com/en-us/graph/api/drive-list
-      - https://learn.microsoft.com/en-us/graph/api/drive-get
-
-  microsoft_onedrive-list-shared-folder-reference-options:
-    type: action
-    call: GET /me/drive/sharedWithMe
-    option_props: [sharedFolderReference]
-    requires: [[Files.Read]]
-    conditions: []
-    covered_by_configured: true
-    confidence: verified
-    notes: Deprecated endpoint. The docs say it stops returning data after November 2026; it still returned data on 2026-12-01, so expect this action to go empty or fail. The docs list Files.Read.All as least privileged, but the call succeeded with only Files.Read (the docs add that some properties may be missing). The references it returns cannot be used without a *.All scope.
-    docs: [https://learn.microsoft.com/en-us/graph/api/drive-sharedwithme]
-
-  microsoft_onedrive-search-files:
-    type: action
-    call: GET {/me/drive | /drives/{drive}}/root/search(q='{q}')
-    option_props: [drive]
-    requires: [[Files.Read]]
-    conditions:
-      - when: drive is a drive the user does not own (for example one from sharedWithMe; /drives/{drive}/root/search)
-        requires: [[Files.Read.All]]
-        covered_by_configured: true
-        confidence: verified
-        notes: The search docs list Files.Read for every drive, but a search on a shared drive returned 403 with only Files.Read or only Files.ReadWrite, and succeeded with only Files.Read.All (finding 2).
-    covered_by_configured: true
-    confidence: verified
-    notes: Search can return items shared with the user (they carry a remoteItem facet).
-    docs: [https://learn.microsoft.com/en-us/graph/api/driveitem-search]
-
-  microsoft_onedrive-upload-file:
-    type: action
-    call: PUT /me/drive/items/{uploadFolderId}:/{name}:/content
-    option_props: [folder]
-    requires: [[Files.ReadWrite]]
-    conditions: []
-    covered_by_configured: true
-    confidence: verified
-    notes: Returned 403 with only Files.Read, so Files.ReadWrite is the minimum. Simple upload (docs limit 250 MB). No upload session is used.
-    docs: [https://learn.microsoft.com/en-us/graph/api/driveitem-put-content]
-
-  # ---- Triggers ----
-  # For a trigger, the scopes to request are requires + conditions + webhook.create + webhook.renew + webhook.delete.
-  microsoft_onedrive-new-file-created:
-    type: trigger
-    call: GET {/me/drive | /drives/{drive}}/root|items/{folder}/delta (deploy, activate, and each webhook hit)
-    option_props: [drive, folder]
-    requires: [[Files.Read]]
-    conditions:
-      - when: drive is a drive the user does not own (delta on /drives/{drive}/..., and a subscription on /drives/{drive}/root)
-        requires: [[Files.Read.All]]
-        covered_by_configured: true
-        confidence: verified
-        notes: The driveitem-delta docs list Files.Read for every drive, but delta on a shared drive returned 403 with only Files.Read or only Files.ReadWrite, and delta plus a subscription on the shared drive's root succeeded with only Files.Read.All (finding 2). Renew and delete on that shared-drive subscription were not run separately (the subscription was deleted straight after creating it).
-    webhook:
-      create:
-        call: POST /subscriptions (resource {/me/drive | /drives/{drive}}/root)
-        requires: [[Files.Read]]   # docs: Files.Read.All (OneDrive for Business), Files.Read (personal). Succeeded with Files.Read alone on business.
-      renew:
-        call: PATCH /subscriptions/{id}   # also run by the timer every 15 days
-        requires: [[Files.Read]]   # docs: Files.ReadWrite.All (OneDrive for Business), Files.ReadWrite (personal). Succeeded with Files.Read alone on business.
-      delete:
-        call: DELETE /subscriptions/{id}
-        requires: [[Files.Read]]   # same as renew
-    covered_by_configured: true
-    confidence: verified
-    notes: On a clean business connection holding only Files.Read, create, renew and delete all succeeded (as they did with only Files.ReadWrite), although the docs list Files.Read.All and Files.ReadWrite.All for work or school accounts (finding 1). includeLink adds GET .../items/{id}/content, which Files.Read already covers. The code subscribes to the drive root only, which is all OneDrive for Business allows.
-    docs:
-      - https://learn.microsoft.com/en-us/graph/api/subscription-post-subscriptions
-      - https://learn.microsoft.com/en-us/graph/api/subscription-update
-      - https://learn.microsoft.com/en-us/graph/api/subscription-delete
-      - https://learn.microsoft.com/en-us/graph/api/driveitem-delta
-
-  microsoft_onedrive-new-folder-created:
-    type: trigger
-    call: GET {/me/drive | /drives/{drive}}/root|items/{folder}/delta (deploy, activate, and each webhook hit)
-    option_props: [drive, folder]
-    requires: [[Files.Read]]
-    conditions:
-      - when: drive is a drive the user does not own (delta on /drives/{drive}/..., and a subscription on /drives/{drive}/root)
-        requires: [[Files.Read.All]]
-        covered_by_configured: true
-        confidence: verified
-        notes: The driveitem-delta docs list Files.Read for every drive, but delta on a shared drive returned 403 with only Files.Read or only Files.ReadWrite, and delta plus a subscription on the shared drive's root succeeded with only Files.Read.All (finding 2). Renew and delete on that shared-drive subscription were not run separately (the subscription was deleted straight after creating it).
-    webhook:
-      create:
-        call: POST /subscriptions (resource {/me/drive | /drives/{drive}}/root)
-        requires: [[Files.Read]]   # docs: Files.Read.All (OneDrive for Business), Files.Read (personal). Succeeded with Files.Read alone on business.
-      renew:
-        call: PATCH /subscriptions/{id}   # also run by the timer every 15 days
-        requires: [[Files.Read]]   # docs: Files.ReadWrite.All (OneDrive for Business), Files.ReadWrite (personal). Succeeded with Files.Read alone on business.
-      delete:
-        call: DELETE /subscriptions/{id}
-        requires: [[Files.Read]]   # same as renew
-    covered_by_configured: true
-    confidence: verified
-    notes: Same webhook result as new-file-created (finding 1).
-    docs:
-      - https://learn.microsoft.com/en-us/graph/api/subscription-post-subscriptions
-      - https://learn.microsoft.com/en-us/graph/api/subscription-update
-      - https://learn.microsoft.com/en-us/graph/api/subscription-delete
-      - https://learn.microsoft.com/en-us/graph/api/driveitem-delta

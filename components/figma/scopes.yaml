@@ -61,7 +61,7 @@ scope_details:
     admin_consent: never
 docs: https://developers.figma.com/docs/rest-api/scopes/
 
-# Derived from the tools section below.
+# Derived from the per-tool scope comments (the `// scopes:` block at the top of each action and source file).
 unused_configured_scopes:
   - file_metadata:read   # no tool reads file metadata
   - webhooks:read        # only GET /v2/teams/{team}/webhooks needs it; the component never calls it (and Figma marks that endpoint deprecated)
@@ -70,9 +70,16 @@ uncovered_required_scopes: []
 # Confidence: verified = run on a clean connection with only the mapped scope plus current_user:read; documented = listed on a
 # Figma docs page but not run clean; inferred = from related observed behavior, not a completed call; undocumented = no docs page.
 #
+# Per-tool fields (calls, each with its own requires; option_props, requires, conditions, webhook, confidence, notes, docs) live in a
+# `// scopes:` comment at the top of each action and source file, not here. A field with no value (or an empty list) is omitted.
+# A tool's own `requires` is the union of its calls' requires groups. Its total need also includes the options entries for
+# its option_props, its conditions, and its webhook calls. A call's requires is the tool's verified scopes, narrowed only where
+# the tool's notes or the call itself show it needs less (a call with no requires needs no scope). Individual calls were
+# mostly not isolated.
+#
 # requires: a list of groups. Every group must be met; any one scope in a group works.
-# conditions: scopes needed only for some inputs, as a list of {when, requires, covered_by_configured, confidence, notes}.
-#   [] = reviewed; no input changes the scopes.
+# conditions: scopes needed only for some inputs, as a list of {when, requires, confidence, notes}.
+#   A tool with no conditions has no conditions entry: every tool was reviewed and no other input changes the scopes.
 # For a trigger, the scopes to request are requires + conditions + webhook.create + webhook.delete (Figma webhooks are not renewed by the component).
 
 # options: scopes needed to load a prop's dropdown. Add them to a tool's requires for each prop in its option_props.
@@ -82,59 +89,3 @@ options:
     requires: [["file_comments:read"]]
     confidence: verified
     notes: Returned 403 "Invalid scope" with only file_comments:write, and 200 with only file_comments:read.
-
-tools:
-  # ---- Actions ----
-  figma-list-comments:
-    type: action
-    call: GET /v1/files/{fileId}/comments
-    requires: [["file_comments:read"]]
-    conditions: []
-    covered_by_configured: true
-    confidence: verified
-    notes: 200 with only file_comments:read (the test file had no comments, so no comment bodies were read; the full-scope account listed 2). 403 with only file_comments:write, only webhooks:write and only current_user:read. The file ID must be one the user can open.
-    docs:
-      - https://developers.figma.com/docs/rest-api/comments-endpoints/
-
-  figma-post-a-comment:
-    type: action
-    call: POST /v1/files/{fileId}/comments (comment_id set when replying)
-    option_props: [commentId]
-    requires: [["file_comments:write"]]
-    conditions: []
-    covered_by_configured: true
-    confidence: verified
-    notes: A comment and a reply both succeeded with only file_comments:write; 403 with only file_comments:read. The commentId dropdown adds file_comments:read (see options).
-    docs:
-      - https://developers.figma.com/docs/rest-api/comments-endpoints/
-
-  figma-delete-comment:
-    type: action
-    call: DELETE /v1/files/{fileId}/comments/{commentId}
-    option_props: [commentId]
-    requires: [["file_comments:write"]]
-    conditions: []
-    covered_by_configured: true
-    confidence: verified
-    notes: Succeeded with only file_comments:write; 403 with only file_comments:read. Figma allows only the author to delete a comment; both deletes here were of the same user's own comments. The commentId dropdown adds file_comments:read (see options).
-    docs:
-      - https://developers.figma.com/docs/rest-api/comments-endpoints/
-
-  # ---- Triggers ----
-  figma-new-comment:
-    type: trigger
-    call: POST /v2/webhooks (event FILE_COMMENT, team ID from the account or a prop), DELETE /v2/webhooks/{id} on deactivate
-    requires: []
-    conditions: []
-    webhook:
-      create:
-        call: POST /v2/webhooks
-        requires: [["webhooks:write"]]
-      delete:
-        call: DELETE /v2/webhooks/{id}
-        requires: [["webhooks:write"]]
-    covered_by_configured: true
-    confidence: inferred
-    notes: Create returned 403 "Invalid scope" with only current_user:read, file_comments:read or file_comments:write, and returned 400 "Upgrade to professional team to enable webhooks" with webhooks:write, so the scope is accepted but no webhook was ever created on the test team (a paid plan is needed; the source itself says an Organization plan or higher). Delete was run against a made-up ID and returned 403 "Permission denied" (not "Invalid scope"), so it was not confirmed. The source needs no other scope to run; it reads no data on the event path. The webhook list (webhooks:read) is not called.
-    docs:
-      - https://developers.figma.com/docs/rest-api/webhooks-endpoints/

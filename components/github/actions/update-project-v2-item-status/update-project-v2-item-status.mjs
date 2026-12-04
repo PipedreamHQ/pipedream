@@ -1,3 +1,24 @@
+// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: POST /graphql (status and project id queries)
+//       requires: [[project]]
+//     - call: POST /graphql (updateProjectV2ItemFieldValue)
+//       requires: [[project]]
+//     - call: POST /graphql (updateProjectV2ItemPosition, when moveToTop)
+//       requires: [[project]]
+//   option_props: [orgName, repoOrg, project, status]
+//   requires: [[project]]
+//   conditions:
+//     - when: repo is set and the repository is private
+//       requires: [[project], [repo]]
+//       confidence: verified
+//       notes: The repo variant looks up the project through repository.projectV2, which needs repo access on a private repo. The mutation itself worked with only project.
+//   confidence: verified
+//   notes: The mutation worked with only project on org and repo projects. The org and repo dropdowns call /user/orgs and /orgs/{org}/repos (read:org or repo).
+//   docs: ["https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects"]
+
 import github from "../../github.app.mjs";
 
 export default {

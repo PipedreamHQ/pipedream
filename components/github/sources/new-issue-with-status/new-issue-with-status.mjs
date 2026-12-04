@@ -1,3 +1,25 @@
+// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET /orgs/{org}/memberships/{user} (admin check)
+//       requires: [["read:org", repo]]
+//   option_props: [orgName, repoOrg, project, status]
+//   requires: [["read:org", repo]]
+//   webhook:
+//     create:
+//       call: "POST /orgs/{org}/hooks (events: projects_v2_item)"
+//       requires: [["admin:org_hook"]]
+//     delete:
+//       call: DELETE /orgs/{org}/hooks/{id}
+//       requires: [["admin:org_hook"]]
+//   confidence: verified
+//   notes: Org webhook create, update and delete worked with only admin:org_hook (as an org owner). The membership check returned 403 with only admin:org_hook and 200 with only read:org and with only repo, so read:org or repo is needed too. The project dropdowns need project. Event delivery was not tested; the code requires the caller to be an org owner.
+//   docs:
+//     - https://docs.github.com/en/rest/orgs/webhooks
+//     - https://docs.github.com/en/rest/orgs/members
+//     - https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects
+
 import queries from "../../common/queries.mjs";
 import common from "../common/common-webhook-orgs.mjs";
 import constants from "../common/constants.mjs";

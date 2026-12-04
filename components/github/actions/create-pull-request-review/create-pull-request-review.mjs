@@ -1,3 +1,14 @@
+// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: POST /repos/{r}/pulls/{n}/reviews
+//       requires: [[repo]]
+//   requires: [[repo]]
+//   confidence: verified
+//   notes: "Needs repo: 404 with every other configured scope. Tested with event COMMENT; APPROVE and REQUEST_CHANGES use the same endpoint."
+//   docs: ["https://docs.github.com/en/rest/pulls/reviews"]
+
 import { ConfigurationError } from "@pipedream/platform";
 import github from "../../github.app.mjs";
 

@@ -1,3 +1,16 @@
+// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET /user/repos
+//       requires: [[repo]]
+//     - call: GET /orgs/{org}/repos (when org is set)
+//       requires: [[repo]]
+//   requires: [[repo]]
+//   confidence: verified
+//   notes: With none or read:user, GET /user/repos returns only public repos (10 of 18) and the private filter returns none; repo returns all.
+//   docs: ["https://docs.github.com/en/rest/repos/repos"]
+
 import github from "../../github.app.mjs";
 import { ConfigurationError } from "@pipedream/platform";
 import constants from "../../common/constants.mjs";

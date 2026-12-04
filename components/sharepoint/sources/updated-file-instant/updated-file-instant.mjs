@@ -1,3 +1,31 @@
+// # Scopes (INTC-482). App-level scope data is in components/sharepoint/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET /drives/{driveId}/root/delta
+//       requires: [[Files.Read.All, Sites.Read.All]]
+//     - call: GET /drives/{driveId}/items/{id}
+//       requires: [[Files.Read.All, Sites.Read.All]]
+//   option_props: [siteId, driveId, folderId, fileIds]
+//   requires: [[Files.Read.All, Sites.Read.All]]
+//   webhook:
+//     create:
+//       call: POST /subscriptions (resource drives/{driveId}/root)
+//       requires: [[Files.Read.All, Sites.Read.All]]
+//     renew:
+//       call: PATCH /subscriptions/{id}
+//       requires: [[Sites.Read.All]]
+//     delete:
+//       call: DELETE /subscriptions/{id}
+//       requires: [[Sites.Read.All]]
+//   confidence: verified
+//   notes: Verified with Sites.Read.All as the only non-identity scope (reads, create, renew, delete). The docs list Files.Read.All to create and Files.ReadWrite.All to renew or delete, but the calls succeeded without either. A report that renewal needs Files.ReadWrite.All was not reproduced. Files.Read.All alone was not tested. OneDrive for Business allows subscribing to the drive root only, which is what the code does.
+//   docs:
+//     - https://learn.microsoft.com/en-us/graph/api/subscription-post-subscriptions
+//     - https://learn.microsoft.com/en-us/graph/api/subscription-update
+//     - https://learn.microsoft.com/en-us/graph/api/subscription-delete
+//     - https://learn.microsoft.com/en-us/graph/api/driveitem-delta
+
 import { randomUUID } from "crypto";
 import sharepoint from "../../sharepoint.app.mjs";
 import {

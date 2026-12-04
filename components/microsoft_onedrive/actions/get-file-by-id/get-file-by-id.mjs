@@ -1,3 +1,19 @@
+// # Scopes (INTC-482). App-level scope data is in components/microsoft_onedrive/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET {/me/drive | /drives/{drive}}/items/{fileId}
+//       requires: [[Files.Read]]
+//   option_props: [drive, fileId]
+//   requires: [[Files.Read]]
+//   conditions:
+//     - when: drive is a drive the user does not own (for example one from sharedWithMe; /drives/{drive}/items/{fileId})
+//       requires: [[Files.Read.All]]
+//       confidence: verified
+//       notes: The driveitem-get docs list Files.Read for every drive, but GET on an item in a shared drive returned 403 with only Files.Read or only Files.ReadWrite, and succeeded with only Files.Read.All (finding 2).
+//   confidence: verified
+//   docs: ["https://learn.microsoft.com/en-us/graph/api/driveitem-get"]
+
 import onedrive from "../../microsoft_onedrive.app.mjs";
 
 export default {

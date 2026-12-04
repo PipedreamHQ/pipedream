@@ -1,3 +1,15 @@
+// # Scopes (INTC-482). App-level scope data is in components/sharepoint/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: POST /sites/{siteId}/lists
+//       requires: [[Sites.Manage.All]]
+//   option_props: [siteId]
+//   requires: [[Sites.Manage.All]]
+//   confidence: verified
+//   notes: The docs list Sites.Manage.All as least privileged with no higher option. Sites.ReadWrite.All is not listed. This is the only tool that needs Sites.Manage.All.
+//   docs: ["https://learn.microsoft.com/en-us/graph/api/list-create"]
+
 import sharepoint from "../../sharepoint.app.mjs";
 
 export default {

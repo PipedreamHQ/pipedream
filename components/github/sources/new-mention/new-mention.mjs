@@ -1,3 +1,21 @@
+// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET /user (timer)
+//     - call: GET /notifications (participating, all) (timer)
+//       requires: [[notifications, repo]]
+//     - call: GET each notification's subject.url and comments_url (timer)
+//   requires: [[notifications, repo]]
+//   conditions:
+//     - when: a notification belongs to a private repository
+//       requires: [[repo]]
+//       confidence: inferred
+//       notes: The notifications list worked with only notifications, and with only repo. The subject and comment URLs were fetched OK with only notifications for public repos; the test account had no private-repo notifications, so the private case is inferred from private reads returning 404 without repo.
+//   confidence: verified
+//   notes: /notifications returned 403 (Missing the 'notifications' scope) with every client except notifications and repo.
+//   docs: ["https://docs.github.com/en/rest/activity/notifications"]
+
 import common from "../common/common-polling.mjs";
 
 export default {

@@ -1,3 +1,20 @@
+// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: POST /repos/{r}/merge-upstream
+//       requires: [[repo]]
+//   option_props: [repoFullname, branch]
+//   requires: [[repo]]
+//   conditions:
+//     - when: the upstream commits touch .github/workflows/
+//       requires: [[workflow]]
+//       confidence: verified
+//       notes: "A sync on a fork whose upstream changed workflow files was refused with 422: refusing to allow an OAuth App to create or update workflow without workflow scope. The sync made no change."
+//   confidence: inferred
+//   notes: With only repo the call was authorized but refused for the workflow reason above, so no sync ever succeeded here; it returned 404 with none. repo is inferred as the minimum.
+//   docs: ["https://docs.github.com/en/rest/branches/branches"]
+
 import github from "../../github.app.mjs";
 
 export default {

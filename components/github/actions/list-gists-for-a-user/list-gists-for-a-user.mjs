@@ -1,3 +1,18 @@
+// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET /users/{username}/gists
+//       requires: [[gist]]
+//   requires: [[gist]]
+//   conditions:
+//     - when: username is another user
+//       confidence: verified
+//       notes: Another user's public gists need no scope.
+//   confidence: verified
+//   notes: Defaults to the caller. The caller's own secret gists appeared only with gist; without it the call succeeds and silently omits them.
+//   docs: ["https://docs.github.com/en/rest/gists/gists"]
+
 import { ConfigurationError } from "@pipedream/platform";
 import github from "../../github.app.mjs";
 

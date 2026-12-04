@@ -1,3 +1,15 @@
+// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: POST /repos/{r}/actions/workflows/{id}/dispatches
+//       requires: [[repo]]
+//   option_props: [repoFullname, workflowId]
+//   requires: [[repo]]
+//   confidence: verified
+//   notes: "Needs repo: 404 with every other configured scope. Dispatch ran a workflow on a private repo. The workflow file itself must already exist (creating one needs the workflow scope)."
+//   docs: ["https://docs.github.com/en/rest/actions/workflows"]
+
 import { ConfigurationError } from "@pipedream/platform";
 import github from "../../github.app.mjs";
 

@@ -1,3 +1,14 @@
+// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: PUT /repos/{r}/pulls/{n}/merge
+//       requires: [[repo]]
+//   requires: [[repo]]
+//   confidence: verified
+//   notes: "Needs repo: 404 with every other configured scope. Squash merge tested on a private repo; the merge commit was reverted afterwards."
+//   docs: ["https://docs.github.com/en/rest/pulls/pulls"]
+
 import github from "../../github.app.mjs";
 
 export default {

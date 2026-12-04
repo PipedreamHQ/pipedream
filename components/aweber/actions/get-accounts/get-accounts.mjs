@@ -1,3 +1,14 @@
+// # Scopes (INTC-482). App-level scope data is in components/aweber/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET /1.0/accounts
+//       requires: [[account.read]]
+//   requires: [[account.read]]
+//   confidence: verified
+//   notes: 200 with only account.read. This is also the test request.
+//   docs: ["https://api.aweber.com/#tag/Accounts"]
+
 import aweberApp from "../../aweber.app.mjs";
 import constants from "../../common/constants.mjs";
 import utils from "../../common/utils.mjs";

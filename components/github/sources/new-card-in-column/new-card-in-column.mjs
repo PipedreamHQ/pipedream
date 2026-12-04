@@ -1,3 +1,22 @@
+// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: Projects (classic) REST API calls for the dropdowns and history (API sunset 2025-04-01, not tested)
+//       requires: [[repo]]
+//   option_props: [repoFullname, project, column]
+//   requires: [[repo]]
+//   webhook:
+//     create:
+//       call: "POST /repos/{r}/hooks (events: project_card)"
+//       requires: [["admin:repo_hook", repo]]
+//     delete:
+//       call: DELETE /repos/{r}/hooks/{id}
+//       requires: [["admin:repo_hook", repo]]
+//   confidence: undocumented
+//   notes: GitHub sunset the Projects (classic) REST API on 2025-04-01 and removed its docs, so the scopes cannot be confirmed and the calls were not tested (no classic project could be created). repo is the scope the old docs used; treat as unverified.
+//   docs: ["https://docs.github.com/en/rest/repos/webhooks"]
+
 import common from "../common/common-webhook.mjs";
 import constants from "../common/constants.mjs";
 import { getRelevantHeaders } from "../common/utils.mjs";

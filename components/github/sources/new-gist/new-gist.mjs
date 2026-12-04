@@ -1,3 +1,14 @@
+// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET /gists (timer)
+//       requires: [[gist]]
+//   requires: [[gist]]
+//   confidence: verified
+//   notes: Works with no scope but lists only public gists; secret gists appeared only with gist.
+//   docs: ["https://docs.github.com/en/rest/gists/gists"]
+
 import common from "../common/common-polling.mjs";
 
 export default {

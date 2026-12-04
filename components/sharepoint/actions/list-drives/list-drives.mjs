@@ -1,3 +1,14 @@
+// # Scopes (INTC-482). App-level scope data is in components/sharepoint/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET /sites/{siteId}/drives
+//       requires: [[Files.Read.All, Sites.Read.All]]
+//   option_props: [siteId]
+//   requires: [[Files.Read.All, Sites.Read.All]]
+//   confidence: verified
+//   docs: ["https://learn.microsoft.com/en-us/graph/api/drive-list"]
+
 import sharepoint from "../../sharepoint.app.mjs";
 
 export default {

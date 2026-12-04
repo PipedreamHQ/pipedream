@@ -1,3 +1,21 @@
+// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: POST /graphql (organization.projectV2.field, name Status)
+//       requires: [[project]]
+//     - call: POST /graphql (repository.projectV2.field, when repo is set)
+//       requires: [[project]]
+//   requires: [[project]]
+//   conditions:
+//     - when: repo is set and the repository is private
+//       requires: [[project], [repo]]
+//       confidence: verified
+//       notes: Same result as list-project-items.
+//   confidence: verified
+//   notes: Org projects worked with only project; repo alone failed with INSUFFICIENT_SCOPES.
+//   docs: ["https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects"]
+
 import github from "../../github.app.mjs";
 
 export default {

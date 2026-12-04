@@ -1,3 +1,15 @@
+// # Scopes (INTC-482). App-level scope data is in components/microsoft_onedrive/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: PUT /me/drive/items/{uploadFolderId}:/{name}:/content
+//       requires: [[Files.ReadWrite]]
+//   option_props: [folder]
+//   requires: [[Files.ReadWrite]]
+//   confidence: verified
+//   notes: Returned 403 with only Files.Read, so Files.ReadWrite is the minimum. Simple upload (docs limit 250 MB). No upload session is used.
+//   docs: ["https://learn.microsoft.com/en-us/graph/api/driveitem-put-content"]
+
 import onedrive from "../../microsoft_onedrive.app.mjs";
 import {
   ConfigurationError,

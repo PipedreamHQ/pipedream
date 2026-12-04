@@ -1,3 +1,14 @@
+// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET /user/orgs (timer)
+//       requires: [["read:org", repo]]
+//   requires: [["read:org", repo]]
+//   confidence: verified
+//   notes: Same result as list-organizations.
+//   docs: ["https://docs.github.com/en/rest/orgs/orgs"]
+
 import common from "../common/common-polling.mjs";
 
 export default {

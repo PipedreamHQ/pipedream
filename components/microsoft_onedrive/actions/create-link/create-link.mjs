@@ -1,3 +1,15 @@
+// # Scopes (INTC-482). App-level scope data is in components/microsoft_onedrive/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: POST /me/drive/items/{driveItemId}/createLink
+//       requires: [[Files.ReadWrite]]
+//   option_props: [fileId]
+//   requires: [[Files.ReadWrite]]
+//   confidence: verified
+//   notes: Returned 403 with only Files.Read, so Files.ReadWrite is the minimum. Always /me/drive, so only the user's own files. The embed type is personal OneDrive only (affects results, not scopes). Tested with view and the organization scope (anonymous on the personal account).
+//   docs: ["https://learn.microsoft.com/en-us/graph/api/driveitem-createlink"]
+
 import onedrive from "../../microsoft_onedrive.app.mjs";
 import constants from "../../common/constants.mjs";
 

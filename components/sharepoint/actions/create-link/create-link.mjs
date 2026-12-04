@@ -1,3 +1,14 @@
+// # Scopes (INTC-482). App-level scope data is in components/sharepoint/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: POST /sites/{siteId}/drive/items/{fileId}/createLink
+//       requires: [[Files.ReadWrite.All, Sites.ReadWrite.All]]
+//   option_props: [siteId, driveId, fileId]
+//   requires: [[Files.ReadWrite.All, Sites.ReadWrite.All]]
+//   confidence: verified
+//   docs: ["https://learn.microsoft.com/en-us/graph/api/driveitem-createlink"]
+
 import constants from "../../common/constants.mjs";
 import sharepoint from "../../sharepoint.app.mjs";
 

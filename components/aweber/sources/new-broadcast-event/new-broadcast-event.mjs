@@ -1,3 +1,15 @@
+// # Scopes (INTC-482). App-level scope data is in components/aweber/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET /1.0/accounts/{accountId}/lists/{listId}/broadcasts?status={status}
+//       requires: [[email.read]]
+//   option_props: [accountId, listId]
+//   requires: [[email.read]]
+//   confidence: verified
+//   notes: Polls; no webhook. 200 for draft and sent (the scheduled status was run only on the full-scope connection) with email.read; 401 "Missing required scopes - email.read" on three connections that lacked it. The test account has no broadcasts, so no broadcast fields were read. The dropdowns add account.read and list.read.
+//   docs: ["https://api.aweber.com/#tag/Broadcasts"]
+
 import common from "../common.mjs";
 import sampleEmit from "./test-event.mjs";
 

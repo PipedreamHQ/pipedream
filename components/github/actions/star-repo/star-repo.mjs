@@ -1,3 +1,16 @@
+// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET /repos/{r}
+//       requires: [[repo]]
+//     - call: PUT /user/starred/{r}
+//       requires: [[repo]]
+//   requires: [[repo]]
+//   confidence: verified
+//   notes: Starred a public and a private repo with only repo; 404 with none, read:user, read:org, gist and project. public_repo would cover a public repo but is not configured.
+//   docs: ["https://docs.github.com/en/rest/activity/starring"]
+
 import github from "../../github.app.mjs";
 import { ConfigurationError } from "@pipedream/platform";
 

@@ -1,3 +1,17 @@
+// # Scopes (INTC-482). App-level scope data is in components/figma/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   webhook:
+//     create:
+//       call: POST /v2/webhooks (event FILE_COMMENT, team ID from the account or a prop)
+//       requires: [["webhooks:write"]]
+//     delete:
+//       call: DELETE /v2/webhooks/{id} (on deactivate)
+//       requires: [["webhooks:write"]]
+//   confidence: inferred
+//   notes: Create returned 403 "Invalid scope" with only current_user:read, file_comments:read or file_comments:write, and returned 400 "Upgrade to professional team to enable webhooks" with webhooks:write, so the scope is accepted but no webhook was ever created on the test team (a paid plan is needed; the source itself says an Organization plan or higher). Delete was run against a made-up ID and returned 403 "Permission denied" (not "Invalid scope"), so it was not confirmed. The source needs no other scope to run; it reads no data on the event path. The webhook list (webhooks:read) is not called.
+//   docs: ["https://developers.figma.com/docs/rest-api/webhooks-endpoints/"]
+
 import { ConfigurationError } from "@pipedream/platform";
 import { v4 as uuid } from "uuid";
 import common from "../../common/common.mjs";

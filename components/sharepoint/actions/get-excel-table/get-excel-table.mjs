@@ -1,3 +1,17 @@
+// # Scopes (INTC-482). App-level scope data is in components/sharepoint/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET /sites/{siteId}/drive/items/{itemId}/workbook/tables/{tableName}/range
+//       requires: [[Sites.Read.All]]
+//   option_props: [siteId, excelFileId, tableName]
+//   requires: [[Sites.Read.All]]
+//   confidence: verified
+//   notes: Verified with Sites.Read.All as the only non-identity scope. The table-range docs page lists only Files.ReadWrite (higher "Not available") even though this is a read, but the call succeeded without it. Files.Read.All alone was not tested.
+//   docs:
+//     - https://learn.microsoft.com/en-us/graph/api/table-range
+//     - https://learn.microsoft.com/en-us/graph/api/workbook-list-tables
+
 import sharepoint from "../../sharepoint.app.mjs";
 
 export default {

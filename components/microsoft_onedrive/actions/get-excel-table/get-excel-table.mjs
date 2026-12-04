@@ -1,3 +1,17 @@
+// # Scopes (INTC-482). App-level scope data is in components/microsoft_onedrive/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET /me/drive/items/{itemId}/workbook/tables/{tableName}/range
+//       requires: [[Files.Read]]
+//   option_props: [excelFileId, tableName]
+//   requires: [[Files.Read]]
+//   confidence: verified
+//   notes: The table-range docs list Files.ReadWrite as least privileged with "Not available" for higher, but the call (a read) succeeded on a clean business connection holding only Files.Read, and on one holding only Files.ReadWrite. Tested on a header-only table added with workbook/tables/add to a copy of one of the account's workbooks; the copies were deleted afterwards. The sharepoint mapping found Sites.Read.All enough for the same call.
+//   docs:
+//     - https://learn.microsoft.com/en-us/graph/api/table-range
+//     - https://learn.microsoft.com/en-us/graph/api/workbook-list-tables
+
 import onedrive from "../../microsoft_onedrive.app.mjs";
 
 export default {

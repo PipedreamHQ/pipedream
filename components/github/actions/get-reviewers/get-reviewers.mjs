@@ -1,3 +1,19 @@
+// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET /repos/{r}/commits/{sha}/pulls (commit mode)
+//       requires: [[repo]]
+//     - call: GET /repos/{r}/pulls/{n}/reviews
+//       requires: [[repo]]
+//   option_props: [repoFullname, pullNumber]
+//   requires: [[repo]]
+//   confidence: verified
+//   notes: "Needs repo: 404 with every other configured scope. "
+//   docs:
+//     - https://docs.github.com/en/rest/commits/commits
+//     - https://docs.github.com/en/rest/pulls/reviews
+
 import github from "../../github.app.mjs";
 import asyncProps from "../common/asyncProps.mjs";
 import constants from "../common/constants.mjs";

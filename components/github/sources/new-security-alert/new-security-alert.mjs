@@ -1,3 +1,14 @@
+// # Scopes (INTC-482). App-level scope data is in components/github/scopes.yaml, including the `options`
+// # entry for each prop listed in option_props. To read this block, strip the leading "// " and parse it as YAML.
+// scopes:
+//   calls:
+//     - call: GET /notifications (participating, all), filtered to reason security_alert (timer)
+//       requires: [[notifications, repo]]
+//   requires: [[notifications, repo]]
+//   confidence: verified
+//   notes: Reads the notifications feed only; it does not call the code scanning, Dependabot or secret scanning APIs. Scope result is the same as new-notification.
+//   docs: ["https://docs.github.com/en/rest/activity/notifications"]
+
 import common from "../common/common-polling.mjs";
 
 export default {
