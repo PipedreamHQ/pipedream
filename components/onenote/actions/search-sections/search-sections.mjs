@@ -8,7 +8,7 @@ export default {
   key: "onenote-search-sections",
   type: "action",
   ai: "optimized",
-  version: "0.0.3",
+  version: "0.0.4",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
