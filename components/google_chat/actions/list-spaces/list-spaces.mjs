@@ -27,7 +27,7 @@ export default {
         app,
         "pageToken",
       ],
-      description: "Use the `nextPageToken` from the previous **List Spaces** response to retrieve the subsequent page. Example: `CiAKGjBpNDd2Nmp2Zml2cXRwYjBpOXA`.",
+      description: "Use the `nextPageToken` from the previous **List Spaces** response to retrieve the subsequent page. Keep **Space Type** and **Page Size** the same as in the call that returned the token; changing them can give unexpected results. Example: `CiAKGjBpNDd2Nmp2Zml2cXRwYjBpOXA`.",
     },
     spaceType: {
       type: "string[]",
