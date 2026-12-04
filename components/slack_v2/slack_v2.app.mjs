@@ -773,9 +773,24 @@ export default {
           : userError;
       }
     },
+    _assertSlackFileUrl(url) {
+      let parsed;
+      try {
+        parsed = new URL(url);
+      } catch (e) {
+        throw new ConfigurationError("Refusing to download: the file URL is not a valid URL.");
+      }
+      const host = parsed.hostname.toLowerCase();
+      const isSlackHost = constants.SLACK_FILE_HOST_DOMAINS
+        .some((domain) => host === domain || host.endsWith(`.${domain}`));
+      if (parsed.protocol !== "https:" || !isSlackHost) {
+        throw new ConfigurationError(`Refusing to download from "${parsed.protocol}//${parsed.host}": the Slack token is only sent to Slack-hosted file URLs (https on slack.com or slack-gov.com).`);
+      }
+    },
     _makeDownloadRequest({
       $, url, asBot,
     }) {
+      this._assertSlackFileUrl(url);
       return axios($, {
         url,
         headers: {
