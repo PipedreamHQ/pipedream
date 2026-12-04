@@ -10,7 +10,6 @@ export default {
     + " [See the documentation](https://docs.taskade.com/developers/comprehensive-api-guide/projects/get-project)",
   version: "0.0.1",
   type: "action",
-  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

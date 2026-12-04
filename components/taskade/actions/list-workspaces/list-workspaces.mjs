@@ -9,7 +9,6 @@ export default {
     + " [See the documentation](https://docs.taskade.com/developers/comprehensive-api-guide/workspaces/get-workspaces)",
   version: "0.0.1",
   type: "action",
-  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
