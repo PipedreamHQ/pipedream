@@ -7,7 +7,7 @@ export default {
     apiId: {
       type: "string",
       label: "Catalog API",
-      description: "The catalog API to use, such as `Steam Most Played Games`. Search the list by name, or enter an `api_id`. [See the catalog](https://cleanedweb.com/catalog/)",
+      description: "The catalog API to use, such as `Steam Most Played Games`. Search the list by name, or enter the `api_id` that **Search Catalog APIs** returns. [See the catalog](https://cleanedweb.com/catalog/)",
       useQuery: true,
       async options({
         query, prevContext,
@@ -40,7 +40,7 @@ export default {
     endpointId: {
       type: "string",
       label: "Endpoint",
-      description: "The endpoint of the catalog API to run. Most APIs have one.",
+      description: "The endpoint of the selected catalog API to run; it must belong to **Catalog API**. Most APIs have one. Pick it from the list, or enter an `endpoints[].endpoint_id` that **Search Catalog APIs** returns for the same API.",
       async options({ apiId }) {
         if (!apiId) {
           return [];

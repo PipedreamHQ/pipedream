@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import { ConfigurationError } from "@pipedream/platform";
 import cleanedweb from "../../cleanedweb.app.mjs";
+import { parseInput } from "../../common/utils.mjs";
 
 const KEY_PATTERN = /^[A-Za-z0-9._:-]{1,200}$/;
 
@@ -35,7 +36,7 @@ export default {
     input: {
       type: "object",
       label: "Input",
-      description: "The API's inputs, as **Get API Contract** lists them, such as `{\"query\": \"laptop\"}`. Send every input its `input_schema.required` names; leave empty when none are required.",
+      description: "The API's inputs, as **Get API Contract** lists them, such as `{\"query\": \"laptop\"}`. Send every input its `input_schema.required` names; leave empty when none are required. Values typed here stay text unless the contract declares a number, boolean, array or object for that input.",
       optional: true,
     },
     maxItems: {
@@ -58,44 +59,8 @@ export default {
     idempotencyKey: {
       type: "string",
       label: "Idempotency Key",
-      description: "Optional. The same key and arguments answer the same run and never charge twice, so a retried step does not pay again. 1-200 letters, numbers, `.`, `_`, `:` or `-`. Left empty, a new key is generated and returned.",
+      description: "Optional. The same key and arguments answer the same run and never charge twice. Set it to a value that identifies this one request, e.g. `order-1042-run`, and reuse that value if the step is retried. 1-200 letters, numbers, `.`, `_`, `:` or `-`. Left empty, a new key is generated for this execution only, so a retry starts and charges a new run.",
       optional: true,
-    },
-  },
-  methods: {
-    parseInput(input) {
-      if (!input) {
-        return {};
-      }
-      if (typeof input === "string") {
-        try {
-          return JSON.parse(input);
-        } catch {
-          throw new ConfigurationError("**Input** must be a JSON object.");
-        }
-      }
-      return Object.fromEntries(Object.entries(input).map(([
-        name,
-        value,
-      ]) => {
-        if (typeof value !== "string") {
-          return [
-            name,
-            value,
-          ];
-        }
-        try {
-          return [
-            name,
-            JSON.parse(value),
-          ];
-        } catch {
-          return [
-            name,
-            value,
-          ];
-        }
-      }));
     },
   },
   async run({ $ }) {
@@ -103,6 +68,13 @@ export default {
     if (!KEY_PATTERN.test(idempotencyKey)) {
       throw new ConfigurationError("**Idempotency Key** takes 1-200 letters, numbers, `.`, `_`, `:` or `-`.");
     }
+    const contract = this.input && typeof this.input === "object"
+      ? await this.cleanedweb.getContract({
+        $,
+        apiId: this.apiId,
+        endpointId: this.endpointId,
+      })
+      : {};
     const response = await this.cleanedweb.startCatalogRun({
       $,
       apiId: this.apiId,
@@ -110,7 +82,7 @@ export default {
       idempotencyKey,
       returnFullResponse: true,
       data: {
-        input: this.parseInput(this.input),
+        input: parseInput(this.input, contract.input_schema),
         ...(this.maxItems
           ? {
             max_items: this.maxItems,
