@@ -16,16 +16,18 @@ export default {
   props: {
     app,
     pageSize: {
-      type: "integer",
-      label: "Page Size",
+      propDefinition: [
+        app,
+        "pageSize",
+      ],
       description: "The maximum number of spaces to return. If unspecified, at most 100 spaces are returned.",
-      optional: true,
     },
     pageToken: {
-      type: "string",
-      label: "Page Token",
+      propDefinition: [
+        app,
+        "pageToken",
+      ],
       description: "A page token received from a previous list spaces call. Provide this parameter to retrieve the subsequent page.",
-      optional: true,
     },
     spaceType: {
       type: "string[]",

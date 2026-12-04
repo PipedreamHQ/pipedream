@@ -19,6 +19,18 @@ export default {
       label: "Member ID",
       description: "The ID of the membership, without the `spaces/{space}/members/` prefix, e.g. `123456789012345678901`. Use **List Members** to find it: its `name` field is `spaces/AAAAabc123/members/123456789012345678901`, so pass only the last part.",
     },
+    pageSize: {
+      type: "integer",
+      label: "Page Size",
+      description: "The maximum number of items to return. If unspecified, the API default applies.",
+      optional: true,
+    },
+    pageToken: {
+      type: "string",
+      label: "Page Token",
+      description: "A page token received from a previous list call. Provide this parameter to retrieve the subsequent page.",
+      optional: true,
+    },
   },
   methods: {
     getUrl(endpoint) {

@@ -21,16 +21,18 @@ export default {
       ],
     },
     pageSize: {
-      type: "integer",
-      label: "Page Size",
+      propDefinition: [
+        app,
+        "pageSize",
+      ],
       description: "The maximum number of messages returned. If unspecified, at most 25 are returned.",
-      optional: true,
     },
     pageToken: {
-      type: "string",
-      label: "Page Token",
+      propDefinition: [
+        app,
+        "pageToken",
+      ],
       description: "A page token received from a previous list messages call. Provide this parameter to retrieve the subsequent page.",
-      optional: true,
     },
     orderBy: {
       type: "string",

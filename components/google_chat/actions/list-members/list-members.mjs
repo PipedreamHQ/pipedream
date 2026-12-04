@@ -20,16 +20,18 @@ export default {
       ],
     },
     pageSize: {
-      type: "integer",
-      label: "Page Size",
+      propDefinition: [
+        app,
+        "pageSize",
+      ],
       description: "The maximum number of memberships to return. If unspecified, at most 100 memberships are returned.",
-      optional: true,
     },
     pageToken: {
-      type: "string",
-      label: "Page Token",
+      propDefinition: [
+        app,
+        "pageToken",
+      ],
       description: "A page token, received from a previous call to list memberships. Provide this parameter to retrieve the subsequent page.",
-      optional: true,
     },
     filter: {
       type: "string",
