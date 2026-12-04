@@ -5,7 +5,7 @@ export default {
   key: "google_chat-list-spaces",
   name: "List Spaces",
   description: "Lists the Google Chat spaces the connected user is a member of. Use it to find a space by name or to get the space ID that other Google Chat actions need. To get one space whose ID you already have, use **Get Space** instead. Group chats and DMs aren't listed until the first message is sent. Returns up to 100 spaces by default, plus a `nextPageToken` when there are more: pass it as **Page Token** to get the next page. Example: spaceType=[`SPACE`] → `spaces` with `name` (`spaces/AAAAabc123`), `displayName` and `type`. [See the documentation](https://developers.google.com/chat/api/reference/rest/v1/spaces/list)",
-  version: "0.0.4",
+  version: "0.0.5",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

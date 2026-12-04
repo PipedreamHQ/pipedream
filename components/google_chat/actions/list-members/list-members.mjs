@@ -4,7 +4,7 @@ export default {
   key: "google_chat-list-members",
   name: "List Members",
   description: "Lists the memberships in a Google Chat space, with each member's role and state. Use it to see who is in a space or to find a member ID for **Get Member**. To fetch one membership whose ID you already have, use **Get Member** instead. Returns up to 100 memberships by default, plus a `nextPageToken` when there are more: pass it as **Page Token** to get the next page. Example: spaceId=`AAAAabc123` → `memberships` with `name`, `role` and `member`. [See the documentation](https://developers.google.com/chat/api/reference/rest/v1/spaces.members/list)",
-  version: "0.0.3",
+  version: "0.0.4",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
