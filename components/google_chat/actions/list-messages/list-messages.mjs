@@ -12,6 +12,7 @@ export default {
     readOnlyHint: true,
   },
   type: "action",
+  ai: "optimized",
   props: {
     app,
     spaceId: {
@@ -32,7 +33,7 @@ export default {
         app,
         "pageToken",
       ],
-      description: "Use the `nextPageToken` from the previous **List Messages** response to retrieve the subsequent page. Keep **Filter**, **Order By**, **Show Deleted** and **Page Size** the same as in the call that returned the token; changing them can give unexpected results. Example: `CiAKGjBpNDd2Nmp2Zml2cXRwYjBpOXA`.",
+      description: "Use the `nextPageToken` from the previous **List Messages** response to retrieve the subsequent page. Keep **Space ID**, **Filter**, **Order By**, **Show Deleted** and **Page Size** the same as in the call that returned the token; changing them can give unexpected results. Example: `CiAKGjBpNDd2Nmp2Zml2cXRwYjBpOXA`.",
     },
     orderBy: {
       type: "string",

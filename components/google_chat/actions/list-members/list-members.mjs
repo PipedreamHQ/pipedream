@@ -11,6 +11,7 @@ export default {
     readOnlyHint: true,
   },
   type: "action",
+  ai: "optimized",
   props: {
     app,
     spaceId: {
@@ -31,7 +32,7 @@ export default {
         app,
         "pageToken",
       ],
-      description: "Use the `nextPageToken` from the previous **List Members** response to retrieve the subsequent page. Keep **Filter**, **Show Invited** and **Page Size** the same as in the call that returned the token; changing them can give unexpected results. Example: `CiAKGjBpNDd2Nmp2Zml2cXRwYjBpOXA`.",
+      description: "Use the `nextPageToken` from the previous **List Members** response to retrieve the subsequent page. Keep **Space ID**, **Filter**, **Show Invited** and **Page Size** the same as in the call that returned the token; changing them can give unexpected results. Example: `CiAKGjBpNDd2Nmp2Zml2cXRwYjBpOXA`.",
     },
     filter: {
       type: "string",
