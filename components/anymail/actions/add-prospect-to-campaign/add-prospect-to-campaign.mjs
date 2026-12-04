@@ -7,6 +7,7 @@ export default {
   description: "Adds an existing prospect to a campaign by email. The result says if it was enrolled, already there or suppressed. [See the docs](https://developers.anymail.watch/campaigns/)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

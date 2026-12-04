@@ -7,7 +7,7 @@ export default {
     campaignId: {
       type: "string",
       label: "Campaign",
-      description: "A draft or active campaign.",
+      description: "A draft or active campaign. Choose from the list, or enter the campaign `id` (a UUID such as `3f6c1a52-9b0e-4c8e-a1d2-5e7f8a9b0c1d`) shown in the campaign URL in anymail.",
       async options({ prevContext }) {
         const {
           data, next_cursor: cursor,
@@ -18,7 +18,11 @@ export default {
           },
         });
         return {
-          options: data.map(({
+          // Only draft and active campaigns accept prospects.
+          options: data.filter(({ status }) => [
+            "draft",
+            "active",
+          ].includes(status)).map(({
             id, name,
           }) => ({
             label: name,

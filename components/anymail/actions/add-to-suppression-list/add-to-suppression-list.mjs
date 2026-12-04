@@ -6,6 +6,7 @@ export default {
   description: "Stops anymail from ever emailing an address or a whole domain. [See the docs](https://developers.anymail.watch/suppressions/)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

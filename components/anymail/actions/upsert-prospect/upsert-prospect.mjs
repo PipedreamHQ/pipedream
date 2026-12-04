@@ -6,6 +6,7 @@ export default {
   description: "Creates a prospect, or updates the one with the same email. Fields left empty keep their current value. Can also add the prospect to a campaign. [See the docs](https://developers.anymail.watch/prospects/)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -58,60 +59,75 @@ export default {
     const {
       anymail, email, campaignId,
     } = this;
-    const existing = await anymail.findProspectByEmail({
-      $,
-      email,
-    });
-    // PATCH replaces the whole prospect, so empty inputs fall back to what is stored.
-    const full = existing
-      ? await anymail.getProspect({
-        $,
-        id: existing.id,
-      })
-      : {};
-    const data = {
+    const customFields = typeof this.customFields === "string"
+      ? JSON.parse(this.customFields)
+      : this.customFields;
+    // PATCH sets omitted name fields to null and custom_fields to {}, so empty inputs fall back to what is stored.
+    // company_name is sent only when given: the API leaves the company as it is when the field is omitted.
+    const buildData = (full = {}) => ({
       email,
       first_name: this.firstName || full.first_name || null,
       last_name: this.lastName || full.last_name || null,
       timezone: this.timezone || full.timezone || null,
-      company_name: this.companyName || full.company?.name || null,
+      ...(this.companyName
+        ? {
+          company_name: this.companyName,
+        }
+        : {}),
       custom_fields: {
         ...full.custom_fields,
-        ...(typeof this.customFields === "string"
-          ? JSON.parse(this.customFields)
-          : this.customFields),
+        ...customFields,
       },
-    };
-
-    let id;
-    if (existing) {
-      id = existing.id;
-      await anymail.updateProspect({
+    });
+    const update = async (id) => anymail.updateProspect({
+      $,
+      id,
+      data: buildData(await anymail.getProspect({
         $,
         id,
-        data,
-      });
-      if (campaignId) {
-        await anymail.addProspectsToCampaign({
-          $,
-          campaignId,
-          data: {
-            prospect_ids: [
-              id,
-            ],
-          },
-        });
-      }
+      })),
+    });
+
+    let existing = await anymail.findProspectByEmail({
+      $,
+      email,
+    });
+    let id = existing?.id;
+    if (existing) {
+      await update(id);
     } else {
-      ({ id } = await anymail.createProspect({
+      try {
+        ({ id } = await anymail.createProspect({
+          $,
+          data: buildData(),
+        }));
+      } catch (err) {
+        // Another run created the same prospect after our lookup: update it instead.
+        if (err?.response?.status !== 409) throw err;
+        existing = await anymail.findProspectByEmail({
+          $,
+          email,
+        });
+        if (!existing) throw err;
+        id = existing.id;
+        await update(id);
+      }
+    }
+
+    let enrollment;
+    if (campaignId) {
+      const { data: [
+        row,
+      ] } = await anymail.addProspectsToCampaign({
         $,
-        params: campaignId
-          ? {
-            campaign: campaignId,
-          }
-          : {},
-        data,
-      }));
+        campaignId,
+        data: {
+          prospect_ids: [
+            id,
+          ],
+        },
+      });
+      enrollment = row;
     }
 
     const prospect = await anymail.getProspect({
@@ -120,10 +136,17 @@ export default {
     });
     $.export("$summary", `${existing
       ? "Updated"
-      : "Created"} prospect ${email}`);
+      : "Created"} prospect ${email}${enrollment
+      ? `, campaign: ${enrollment.result}`
+      : ""}`);
     return {
       ...prospect,
       created: !existing,
+      ...(enrollment
+        ? {
+          enrollment,
+        }
+        : {}),
     };
   },
 };
