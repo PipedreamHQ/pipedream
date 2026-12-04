@@ -1,0 +1,92 @@
+schema: 1
+app: figma
+mapped_at: eb96fb538eadecc5e467716bc97b52988c601952
+auth_type: oauth
+# Source: Retrieve App API (client.apps.retrieve("figma"), 2026-12-02).
+scopes:
+  - current_user:read
+  - file_comments:read
+  - file_comments:write
+  - file_metadata:read
+  - webhooks:read
+  - webhooks:write
+additional_scopes: null
+scope_profiles: []
+connect:
+  allowed_domains:
+    - api.figma.com
+test_request:
+  method: GET
+  url: https://api.figma.com/v1/me
+  headers:
+    Authorization: "Bearer {{oauth.access_token}}"
+minimum_connect:
+  - current_user:read
+# GET /v1/me needs current_user:read. Connecting with only file_comments:read failed at the connect step, because Connect runs
+# the test request and /v1/me returned 403. current_user:read alone connects; every other call returned 403 "Invalid scope"
+# on it. This should become oauth_functional_scopes (R2).
+minimum_connect_confirmed: true
+normalization:
+  case: preserve
+  separator: ","   # assumed from Figma's authorize docs (comma separated); not checked here. Connect returns authorizedScopes as a list
+  strip_prefixes: []
+  implicit_scopes: []
+  added_by_provider: []
+  granted_may_exceed_configured: false   # reconnecting the same Figma app with different scopes returned exactly the requested scopes every time (4 rounds)
+scope_rules:
+  # The scopes docs page does not say that any of these scopes includes another, and the tests agree: each scope worked only for its own calls.
+  implies: {}
+
+# admin_consent: always | depends_on_tenant | never | undocumented. Source: Figma scopes page (fetched 2026-12-02). Only the org:*
+# scopes are marked "Must be an organization admin"; none of the six here is. The page adds that "scopes do not supersede the
+# permissions granted to you by an organization or the owner of a folder, team, or file", so a user still needs access to the file or team.
+scope_details:
+  current_user:read:
+    description: Read your name, email, and profile image.
+    admin_consent: never
+  file_comments:read:
+    description: Read the comments for files.
+    admin_consent: never
+  file_comments:write:
+    description: Post and delete comments and comment reactions in files.
+    admin_consent: never
+  file_metadata:read:
+    description: Read metadata of files.
+    admin_consent: never
+  webhooks:read:
+    description: Read metadata of webhooks.
+    admin_consent: never
+  webhooks:write:
+    description: Create and manage webhooks.
+    admin_consent: never
+docs: https://developers.figma.com/docs/rest-api/scopes/
+
+# Derived from the per-tool scope comments (the `// scopes:` block at the top of each action and source file).
+unused_configured_scopes:
+  - file_metadata:read   # no tool reads file metadata
+  - webhooks:read        # only GET /v2/teams/{team}/webhooks needs it; the component never calls it (and Figma marks that endpoint deprecated)
+uncovered_required_scopes: []
+
+# Confidence: verified = run on a clean connection with only the mapped scope plus current_user:read; documented = listed on a
+# Figma docs page but not run clean; inferred = from related observed behavior, not a completed call; undocumented = no docs page.
+#
+# Per-tool fields (calls, each with its own requires; option_props, requires, conditions, confidence) live in a
+# `// scopes:` comment at the top of each action and source file, not here. A field with no value (or an empty list) is omitted.
+# A tool's own `requires` is the union of its calls' requires groups. A trigger's webhook create, renew and delete calls are
+# listed in `calls`, so their scopes are included. Its total need also includes the options entries for its option_props
+# and its conditions. A call's requires is the tool's verified scopes, narrowed only where
+# a call is known to need less (a call with no requires needs no scope). Individual calls were
+# mostly not isolated.
+#
+# requires: a list of groups. Every group must be met; any one scope in a group works.
+# conditions: scopes needed only for some inputs, as a list of {when, requires, confidence}.
+#   A tool with no conditions has no conditions entry: every tool was reviewed and no other input changes the scopes.
+# For a trigger, the scopes to request are requires + conditions (the webhook create and delete calls are in calls; Figma webhooks are not renewed by the component).
+
+# options: scopes needed to load a prop's dropdown. Add them to a tool's requires for each prop in its option_props.
+options:
+  commentId:
+    call: GET /v1/files/{fileId}/comments
+    requires: [["file_comments:read"]]
+    confidence: verified
+    notes: Returned 403 "Invalid scope" with only file_comments:write, and 200 with only file_comments:read.

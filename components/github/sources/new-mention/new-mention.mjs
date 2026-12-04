@@ -1,3 +1,19 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/github/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: GET /user (timer)
+//     - call: GET /notifications (participating, all) (timer)
+//       requires: [[notifications, repo]]
+//     - call: GET each notification's subject.url and comments_url (timer)
+//   requires: [[notifications, repo]]
+//   conditions:
+//     - when: a notification belongs to a private repository
+//       requires: [[repo]]
+//       confidence: inferred
+//   confidence: verified
+
 import common from "../common/common-polling.mjs";
 
 export default {

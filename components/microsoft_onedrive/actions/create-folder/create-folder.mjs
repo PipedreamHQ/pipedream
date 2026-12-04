@@ -1,3 +1,20 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/microsoft_onedrive/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: POST /me/drive/root/children or /me/drive/items/{parentFolderId}/children, or POST
+//         {sharedFolderReference}
+//       requires: [[Files.ReadWrite]]
+//   option_props: [folder, sharedFolderReference]
+//   requires: [[Files.ReadWrite]]
+//   conditions:
+//     - when: sharedFolderReference is set (writes into a folder in another drive,
+//         /drives/{driveId}/items/{id}/children)
+//       requires: [[Files.ReadWrite.All]]
+//       confidence: inferred
+//   confidence: verified
+
 import onedrive from "../../microsoft_onedrive.app.mjs";
 import { ConfigurationError } from "@pipedream/platform";
 

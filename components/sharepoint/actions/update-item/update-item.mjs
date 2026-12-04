@@ -1,3 +1,13 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/sharepoint/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: PATCH /sites/{siteId}/lists/{listId}/items/{itemId}/fields
+//       requires: [[Sites.ReadWrite.All]]
+//   requires: [[Sites.ReadWrite.All]]
+//   confidence: verified
+
 import { ConfigurationError } from "@pipedream/platform";
 import sharepoint from "../../sharepoint.app.mjs";
 

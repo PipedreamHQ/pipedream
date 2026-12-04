@@ -1,3 +1,19 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/microsoft_onedrive/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: GET {/me/drive | /drives/{drive}}/search(q='{name}')
+//       requires: [[Files.Read]]
+//   option_props: [drive]
+//   requires: [[Files.Read]]
+//   conditions:
+//     - when: drive is a drive the user does not own (for example one from sharedWithMe;
+//         /drives/{drive}/search)
+//       requires: [[Files.Read.All]]
+//       confidence: verified
+//   confidence: verified
+
 import onedrive from "../../microsoft_onedrive.app.mjs";
 import httpRequest from "../../common/httpRequest.mjs";
 

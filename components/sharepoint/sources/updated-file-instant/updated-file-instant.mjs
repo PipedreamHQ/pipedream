@@ -1,3 +1,22 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/sharepoint/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: GET /drives/{driveId}/root/delta
+//       requires: [[Files.Read.All, Sites.Read.All]]
+//     - call: GET /drives/{driveId}/items/{id}
+//       requires: [[Files.Read.All, Sites.Read.All]]
+//     - call: POST /subscriptions (resource drives/{driveId}/root) (webhook create)
+//       requires: [[Files.Read.All, Sites.Read.All]]
+//     - call: PATCH /subscriptions/{id} (webhook renew)
+//       requires: [[Sites.Read.All]]
+//     - call: DELETE /subscriptions/{id} (webhook delete)
+//       requires: [[Sites.Read.All]]
+//   option_props: [siteId, driveId, folderId, fileIds]
+//   requires: [[Files.Read.All, Sites.Read.All], [Sites.Read.All]]
+//   confidence: verified
+
 import { randomUUID } from "crypto";
 import sharepoint from "../../sharepoint.app.mjs";
 import {

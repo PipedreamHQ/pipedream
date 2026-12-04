@@ -1,3 +1,18 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/microsoft_onedrive/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: GET /me/drive/items/{fileId}
+//       requires: [[Files.Read]]
+//     - call: GET /me/drive/root:/{path}
+//       requires: [[Files.Read]]
+//     - call: GET /me/drive/items/{fileId}/content (with ?format= to convert)
+//       requires: [[Files.Read]]
+//   option_props: [fileId]
+//   requires: [[Files.Read]]
+//   confidence: verified
+
 import fs from "fs";
 import stream from "stream";
 import util from "util";

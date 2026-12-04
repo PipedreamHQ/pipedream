@@ -1,3 +1,14 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/aweber/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: GET /1.0/accounts/{accountId}/lists/{listId}/broadcasts?status={status}
+//       requires: [[email.read]]
+//   option_props: [accountId, listId]
+//   requires: [[email.read]]
+//   confidence: verified
+
 import common from "../common.mjs";
 import sampleEmit from "./test-event.mjs";
 

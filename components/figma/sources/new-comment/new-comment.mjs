@@ -1,3 +1,16 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/figma/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: POST /v2/webhooks (event FILE_COMMENT, team ID from the account or a prop) (webhook
+//         create)
+//       requires: [["webhooks:write"]]
+//     - call: DELETE /v2/webhooks/{id} (on deactivate) (webhook delete)
+//       requires: [["webhooks:write"]]
+//   requires: [["webhooks:write"]]
+//   confidence: inferred
+
 import { ConfigurationError } from "@pipedream/platform";
 import { v4 as uuid } from "uuid";
 import common from "../../common/common.mjs";

@@ -1,3 +1,18 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/github/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: POST /repos/{r}/merge-upstream
+//       requires: [[repo]]
+//   option_props: [repoFullname, branch]
+//   requires: [[repo]]
+//   conditions:
+//     - when: the upstream commits touch .github/workflows/
+//       requires: [[workflow]]
+//       confidence: verified
+//   confidence: inferred
+
 import github from "../../github.app.mjs";
 
 export default {

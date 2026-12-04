@@ -1,3 +1,19 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/github/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: POST /repos/{r}/actions/workflows/{id}/dispatches
+//       requires: [[repo]]
+//     - call: POST /repos/{r}/actions/runs/{id}/rerun-failed-jobs
+//       requires: [[repo]]
+//     - call: GET /repos/{r} (resolve the ref)
+//       requires: [[repo]]
+//     - call: GET /repos/{r}/actions/workflows (resolve the workflow)
+//       requires: [[repo]]
+//   requires: [[repo]]
+//   confidence: verified
+
 import { ConfigurationError } from "@pipedream/platform";
 import github from "../../github.app.mjs";
 
