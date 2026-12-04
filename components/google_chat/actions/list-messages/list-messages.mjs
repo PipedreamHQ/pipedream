@@ -25,14 +25,14 @@ export default {
         app,
         "pageSize",
       ],
-      description: "The maximum number of messages returned. If unspecified, at most 25 are returned.",
+      description: "The maximum number of messages returned. If unspecified, at most 25 are returned. Example: `50`.",
     },
     pageToken: {
       propDefinition: [
         app,
         "pageToken",
       ],
-      description: "A page token received from a previous list messages call. Provide this parameter to retrieve the subsequent page.",
+      description: "Use the `nextPageToken` from the previous **List Messages** response to retrieve the subsequent page. Example: `CiAKGjBpNDd2Nmp2Zml2cXRwYjBpOXA`.",
     },
     orderBy: {
       type: "string",

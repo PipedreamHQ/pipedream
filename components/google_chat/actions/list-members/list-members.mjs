@@ -24,14 +24,14 @@ export default {
         app,
         "pageSize",
       ],
-      description: "The maximum number of memberships to return. If unspecified, at most 100 memberships are returned.",
+      description: "The maximum number of memberships to return. If unspecified, at most 100 memberships are returned. Example: `50`.",
     },
     pageToken: {
       propDefinition: [
         app,
         "pageToken",
       ],
-      description: "A page token, received from a previous call to list memberships. Provide this parameter to retrieve the subsequent page.",
+      description: "Use the `nextPageToken` from the previous **List Members** response to retrieve the subsequent page. Example: `CiAKGjBpNDd2Nmp2Zml2cXRwYjBpOXA`.",
     },
     filter: {
       type: "string",

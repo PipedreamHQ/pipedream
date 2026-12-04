@@ -20,14 +20,14 @@ export default {
         app,
         "pageSize",
       ],
-      description: "The maximum number of spaces to return. If unspecified, at most 100 spaces are returned.",
+      description: "The maximum number of spaces to return. If unspecified, at most 100 spaces are returned. Example: `50`.",
     },
     pageToken: {
       propDefinition: [
         app,
         "pageToken",
       ],
-      description: "A page token received from a previous list spaces call. Provide this parameter to retrieve the subsequent page.",
+      description: "Use the `nextPageToken` from the previous **List Spaces** response to retrieve the subsequent page. Example: `CiAKGjBpNDd2Nmp2Zml2cXRwYjBpOXA`.",
     },
     spaceType: {
       type: "string[]",

@@ -22,13 +22,13 @@ export default {
     pageSize: {
       type: "integer",
       label: "Page Size",
-      description: "The maximum number of items to return. If unspecified, the API default applies.",
+      description: "The maximum number of items to return, e.g. `50`. If unspecified, the API default applies.",
       optional: true,
     },
     pageToken: {
       type: "string",
       label: "Page Token",
-      description: "A page token received from a previous list call. Provide this parameter to retrieve the subsequent page.",
+      description: "Use the `nextPageToken` from the previous response of the same list action to retrieve the subsequent page, e.g. `CiAKGjBpNDd2Nmp2Zml2cXRwYjBpOXA`.",
       optional: true,
     },
   },
