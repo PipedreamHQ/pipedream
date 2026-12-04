@@ -4,7 +4,7 @@ import constants from "../common/constants.mjs";
 export default {
   key: "google_chat-list-messages",
   name: "List Messages",
-  description: "Lists messages in a space that the caller is a member of, including messages from blocked members and spaces. [See the documentation](https://developers.google.com/chat/api/reference/rest/v1/spaces.messages/list)",
+  description: "Lists messages in a Google Chat space that the connected user is a member of, including messages from blocked members and spaces. Use it to read recent conversation in a space or to find a message ID for **Get Message**. To fetch one message whose ID you already have, use **Get Message** instead. Returns up to 25 messages by default, oldest first, plus a `nextPageToken` when there are more: pass it as **Page Token** to get the next page. Example: spaceId=`AAAAabc123`, orderBy=`createTime DESC` → the newest `messages` with `name`, `text`, `sender` and `createTime`. [See the documentation](https://developers.google.com/chat/api/reference/rest/v1/spaces.messages/list)",
   version: "0.0.3",
   annotations: {
     destructiveHint: false,
@@ -64,7 +64,7 @@ export default {
         pageToken: this.pageToken,
       },
     });
-    $.export("$summary", `Successfully fetched ${response.messages.length} messages`);
+    $.export("$summary", `Successfully fetched ${response.messages?.length || 0} messages`);
     return response;
   },
 };

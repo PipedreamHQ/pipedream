@@ -7,7 +7,7 @@ import FormData from "form-data";
 export default {
   key: "google_chat-create-message",
   name: "Create Message",
-  description: "Create a message to post a text or an attachment. [See the documentation](https://developers.google.com/chat/api/reference/rest/v1/spaces.messages/create)",
+  description: "Posts a new message, with text, an attachment, or both, in a Google Chat space as the connected user. Use it when the user asks to send, post or share something in a space. It cannot reply inside an existing thread or edit a message that was already sent. Provide **Message Text**, **Attachment**, or both. Returns the created message, including its `name` (`spaces/AAAAabc123/messages/abc123.def456`). Example: spaceId=`AAAAabc123`, text=`Standup moved to 10am` → the new message. Use **List Spaces** to find the space ID. [See the documentation](https://developers.google.com/chat/api/reference/rest/v1/spaces.messages/create)",
   version: "0.0.4",
   annotations: {
     destructiveHint: false,
