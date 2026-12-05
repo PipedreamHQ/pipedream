@@ -7,7 +7,8 @@ export default {
   name: "New Completed Task",
   description: "Emit new event when a task in a Taskade project is marked as complete."
     + " The source polls the tasks of the project and emits each task that changed to complete since the last poll."
-    + " If a task is marked incomplete and then complete again, the source emits it again."
+    + " If a poll sees a completed task as incomplete again, the source emits the task again when a later poll sees it complete."
+    + " A task that is reopened and completed again between two polls does not emit a new event."
     + " [See the documentation](https://docs.taskade.com/developers/comprehensive-api-guide/projects/get-project-tasks)",
   version: "0.0.1",
   type: "source",
@@ -32,20 +33,29 @@ export default {
     async deploy() {
       const tasks = await this.getTasks();
       const completedIds = {};
+      const completionCounts = {};
       for (const task of tasks) {
         if (task.completed) {
           completedIds[task.id] = true;
+          completionCounts[task.id] = 1;
         }
       }
-      this._setCompletedIds(completedIds);
+      this._setState(completedIds, completionCounts);
     },
   },
   methods: {
-    _getCompletedIds() {
-      return this.db.get("completedIds") || {};
+    _getState() {
+      return this.db.get("state") || {
+        completedIds: {},
+        completionCounts: {},
+      };
     },
-    _setCompletedIds(completedIds) {
-      this.db.set("completedIds", completedIds);
+    _setState(completedIds, completionCounts) {
+      // One write keeps both maps in step.
+      this.db.set("state", {
+        completedIds,
+        completionCounts,
+      });
     },
     async getTasks() {
       const tasks = [];
@@ -64,29 +74,40 @@ export default {
       }
       return tasks;
     },
-    generateMeta(task, ts) {
+    generateMeta(task, completionCount) {
+      // The ID depends only on the task and on how many completions of the
+      // task the source saw. A retry of the same poll gives the same ID.
       return {
-        id: `${task.id}-${ts}`,
+        id: `${task.id}-${completionCount}`,
         summary: `Task Completed: ${task.text || task.id}`,
-        ts,
+        ts: Date.now(),
       };
     },
   },
   async run() {
     const tasks = await this.getTasks();
-    const previousIds = this._getCompletedIds();
+    const {
+      completedIds: previousIds, completionCounts: previousCounts,
+    } = this._getState();
     const completedIds = {};
-    const ts = Date.now();
+    const completionCounts = {};
     for (const task of tasks) {
+      const count = previousCounts[task.id] || 0;
       if (!task.completed) {
+        if (count) {
+          completionCounts[task.id] = count;
+        }
         continue;
       }
       completedIds[task.id] = true;
-      if (!previousIds[task.id]) {
-        this.$emit(task, this.generateMeta(task, ts));
+      if (previousIds[task.id]) {
+        completionCounts[task.id] = count;
+        continue;
       }
+      completionCounts[task.id] = count + 1;
+      this.$emit(task, this.generateMeta(task, count + 1));
     }
-    this._setCompletedIds(completedIds);
+    this._setState(completedIds, completionCounts);
   },
   sampleEmit,
 };
