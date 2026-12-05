@@ -8,9 +8,9 @@ export default {
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
-    readOnlyHint: true,
+    readOnlyHint: false,
   },
-  description: "Create vector embeddings for one or more text inputs using Voxell Forge. [See the documentation](https://dash.voxell.ai/docs)",
+  description: "Create vector embeddings for one or more text inputs using Voxell Forge. [See the documentation](https://voxell.ai/docs/)",
   type: "action",
   props: {
     voxellForge,
