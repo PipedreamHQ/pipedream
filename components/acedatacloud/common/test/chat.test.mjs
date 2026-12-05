@@ -177,6 +177,30 @@ test("chat preserves user and system text, including indentation and final newli
   ]);
 });
 
+test("authenticated requests require a configured application key", () => {
+  for (const apiKey of [
+    undefined,
+    "",
+    "   ",
+  ]) {
+    assert.throws(() => requestOptions({
+      apiKey,
+      path: "/v1/models",
+      method: "GET",
+    }), {
+      name: "ConfigurationError",
+      message: "Connect an Ace Data Cloud account with an application API key.",
+    });
+  }
+
+  const options = requestOptions({
+    apiKey: "  fixture  ",
+    path: "/v1/models",
+    method: "GET",
+  });
+  assert.equal(options.headers.Authorization, "Bearer fixture");
+});
+
 test("completion requests leave the execution deadline to the workflow", () => {
   const options = requestOptions({
     path: "/v1/chat/completions",

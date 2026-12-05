@@ -60,7 +60,7 @@ export default {
       $ = this, path, data, method, timeout,
     }) {
       return axios($, requestOptions({
-        apiKey: this.$auth.api_key,
+        apiKey: this.$auth?.api_key,
         path,
         data,
         method,

@@ -1,3 +1,5 @@
+import { ConfigurationError } from "@pipedream/platform";
+
 /**
  * Build an authenticated request without sending it.
  * @param {Object} options - API key, fixed path, method, and request parameters.
@@ -5,17 +7,22 @@
  */
 export const requestOptions = ({
   apiKey, path, data, method = "POST", timeout,
-}) => ({
-  method,
-  url: `https://api.acedata.cloud${path}`,
-  headers: {
-    "content-type": "application/json",
-    "Authorization": `Bearer ${apiKey}`,
-  },
-  data,
-  timeout,
-  maxRedirects: 0,
-});
+}) => {
+  if (typeof apiKey !== "string" || !apiKey.trim()) {
+    throw new ConfigurationError("Connect an Ace Data Cloud account with an application API key.");
+  }
+  return {
+    method,
+    url: `https://api.acedata.cloud${path}`,
+    headers: {
+      "content-type": "application/json",
+      "Authorization": `Bearer ${apiKey.trim()}`,
+    },
+    data,
+    timeout,
+    maxRedirects: 0,
+  };
+};
 
 /**
  * Require a nonempty user supplied string before starting a paid request.
