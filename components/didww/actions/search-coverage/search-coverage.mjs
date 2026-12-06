@@ -41,6 +41,13 @@ export default {
         "cnam_out",
       ],
     },
+    onlyAvailable: {
+      type: "boolean",
+      label: "Only Available",
+      description: "Only return DID groups you can buy right now: numbers in stock, or groups that accept back-orders. Set to `false` to include unavailable groups too.",
+      optional: true,
+      default: true,
+    },
     maxResults: {
       type: "integer",
       label: "Max Results",
@@ -55,6 +62,9 @@ export default {
       "filter[country.id]": this.countryId,
       "include": "stock_keeping_units",
     };
+    if (this.onlyAvailable !== false) {
+      params["filter[is_available]"] = true;
+    }
     if (this.areaName) {
       params["filter[area_name]"] = this.areaName;
     }

@@ -47,32 +47,40 @@ export default {
     allowBackOrdering: {
       type: "boolean",
       label: "Allow Back Ordering",
-      description: "If no numbers are in stock, place the order anyway and fulfill it when numbers become available.",
+      description: "If the DID group has too few numbers in stock, place the order anyway: it is charged now and the missing numbers are added to your account when they become available. If `false` (default), an out-of-stock order is rejected and nothing is charged.",
       optional: true,
       default: false,
     },
   },
   async run({ $ }) {
-    const response = await this.didww.createOrder({
-      $,
-      data: {
+    let response;
+    try {
+      response = await this.didww.createOrder({
+        $,
         data: {
-          type: "orders",
-          attributes: {
-            allow_back_ordering: this.allowBackOrdering,
-            items: [
-              {
-                type: "did_order_items",
-                attributes: {
-                  sku_id: this.skuId,
-                  qty: this.quantity,
+          data: {
+            type: "orders",
+            attributes: {
+              allow_back_ordering: this.allowBackOrdering,
+              items: [
+                {
+                  type: "did_order_items",
+                  attributes: {
+                    sku_id: this.skuId,
+                    qty: this.quantity,
+                  },
                 },
-              },
-            ],
+              ],
+            },
           },
         },
-      },
-    });
+      });
+    } catch (error) {
+      if (/exceeds available DIDs count/i.test(error.message)) {
+        throw new Error(`This DID group does not have ${this.quantity} number(s) in stock, so nothing was ordered or charged. Choose another DID group, lower the quantity, or enable **Allow Back Ordering**. (${error.message})`);
+      }
+      throw error;
+    }
     const order = this.didww.flatten(response.data);
     $.export("$summary", `Created order ${order.reference} (${order.status}, amount ${order.amount})`);
     return order;

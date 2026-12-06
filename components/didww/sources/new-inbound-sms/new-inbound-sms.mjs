@@ -4,7 +4,7 @@ import didww from "../../didww.app.mjs";
 export default {
   key: "didww-new-inbound-sms",
   name: "New Inbound SMS (Instant)",
-  description: "Emit new event when one of your DIDWW numbers receives an SMS. After deploying, create an **SMS to HTTP IN** trunk in the DIDWW User Panel with **Request URL** set to this source's endpoint, **HTTP method** `POST`, **Body type** `JSON` and this request body: `{\"id\":\"{SMS_UUID}\",\"from\":\"{SMS_SRC_ADDR}\",\"to\":\"{SMS_DST_ADDR}\",\"text\":\"{SMS_TEXT}\",\"time\":\"{SMS_TIME}\"}`. Then assign your DIDs to that trunk. [See the documentation](https://doc.didww.com/sms/sms-trunks/technical-data/http-specification.html)",
+  description: "Emit new event when one of your DIDWW numbers receives an SMS. After deploying, create an **SMS to HTTP IN** trunk in the DIDWW User Panel with **Request URL** set to this source's endpoint, **HTTP method** `POST`, **Body type** `JSON` and this request body: `{\"from\":\"{SMS_SRC_ADDR}\",\"to\":\"{SMS_DST_ADDR}\",\"text\":\"{SMS_TEXT}\",\"time\":\"{SMS_TIME}\"}`. Then assign your DIDs to that trunk. [See the documentation](https://doc.didww.com/sms/sms-trunks/technical-data/http-specification.html)",
   version: "0.0.1",
   type: "source",
   dedupe: "unique",
@@ -31,8 +31,12 @@ export default {
     },
     normalize(payload) {
       // Accept both the recommended body template and DIDWW's placeholder names.
+      // A value still shaped like "{PLACEHOLDER}" was not substituted by DIDWW: ignore it.
+      const id = payload.id ?? payload.SMS_UUID;
       return {
-        id: payload.id ?? payload.SMS_UUID,
+        id: typeof id === "string" && /^\{[A-Z_0-9]+\}$/.test(id)
+          ? undefined
+          : id,
         from: payload.from ?? payload.SMS_SRC_ADDR,
         to: payload.to ?? payload.SMS_DST_ADDR,
         text: payload.text ?? payload.SMS_TEXT,

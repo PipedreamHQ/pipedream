@@ -44,6 +44,7 @@ export default {
         const { data } = await this.listDidGroups({
           params: {
             "filter[country.id]": countryId,
+            "filter[is_available]": true,
             "page[number]": page + 1,
             "page[size]": DEFAULT_PAGE_SIZE,
           },
@@ -131,6 +132,9 @@ export default {
     _headers() {
       return {
         "Api-Key": this.$auth.api_key,
+        // API 2026-11-19 (the default for new accounts) refuses Api-Key auth
+        // and requires short-lived bearer tokens. 2026-04-16 has no sunset date.
+        "X-DIDWW-API-Version": "2026-04-16",
         "Accept": "application/vnd.api+json",
         "Content-Type": "application/vnd.api+json",
       };
