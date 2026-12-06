@@ -3,7 +3,7 @@ import app from "../../trainingtrackerhq.app.mjs";
 export default {
   key: "trainingtrackerhq-find-employee",
   name: "Find Employee",
-  description: "Search employees in TrainingTrackerHQ by email, name, or status. [See the documentation](https://trainingtrackerhq.com/integrations/zapier)",
+  description: "Find active employees in TrainingTrackerHQ by exact email, or list active employees up to the configured limit. Returns each matching employee's `id`, email, department, role, and location. [See the documentation](https://trainingtrackerhq.com/integrations/zapier)",
   version: "0.0.1",
   annotations: {
     destructiveHint: false,
@@ -11,30 +11,13 @@ export default {
     readOnlyHint: true,
   },
   type: "action",
+  ai: "optimized",
   props: {
     app,
     email: {
       type: "string",
       label: "Email",
-      description: "Exact employee email address to match.",
-      optional: true,
-    },
-    query: {
-      type: "string",
-      label: "Search Query",
-      description: "Name, email, or employee number search string.",
-      optional: true,
-    },
-    status: {
-      type: "string",
-      label: "Status",
-      description: "Filter employees by status.",
-      options: [
-        "active",
-        "inactive",
-        "all",
-      ],
-      default: "active",
+      description: "Exact email address of the active employee to match (case-insensitive). Omit to return active employees up to `limit`. Example: `jane@example.com`.",
       optional: true,
     },
     limit: {
@@ -46,20 +29,17 @@ export default {
   },
   async run({ $ }) {
     const params = {
-      status: this.status ?? "active",
-      limit: this.limit ?? 25,
+      active: true,
+      limit: this.limit ?? 50,
     };
     if (this.email) {
       params.email = this.email;
-    }
-    if (this.query) {
-      params.query = this.query;
     }
     const response = await this.app.listEmployees({
       $,
       params,
     });
-    $.export("$summary", `Found ${response.data?.length ?? 0} employee(s)`);
+    $.export("$summary", `Found ${response.data?.length ?? 0} active employee(s)`);
     return response;
   },
 };

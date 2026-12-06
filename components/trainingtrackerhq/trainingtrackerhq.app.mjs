@@ -7,10 +7,10 @@ export default {
     employeeId: {
       type: "string",
       label: "Employee ID",
-      description: "The employee to log training completion for.",
+      description: "The unique ID of the active employee (the `data[].id` field returned by **Find Employee**). Example: `0195c8b4-7e2a-7b1c-9d3e-1234567890ab`.",
       async options({ prevContext }) {
         const params = {
-          status: "active",
+          active: true,
           limit: 100,
         };
         if (prevContext?.cursor) {
@@ -38,7 +38,7 @@ export default {
     trainingItemId: {
       type: "string",
       label: "Training Program ID",
-      description: "The training program/item completed by the employee.",
+      description: "The unique ID of the training item or program (the `data[].id` field returned by **List Training Programs**). Example: `0195c8b4-8a1f-7c2d-8e4f-abcdef123456`.",
       async options({ prevContext }) {
         const params = {
           limit: 100,
@@ -53,10 +53,12 @@ export default {
           params,
         });
         return {
-          options: data.map((prog) => ({
-            label: prog.name,
-            value: prog.id,
-          })),
+          options: data
+            .filter((prog) => prog.active !== 0 && prog.active !== false)
+            .map((prog) => ({
+              label: prog.name,
+              value: prog.id,
+            })),
           context: {
             cursor: meta.nextCursor ?? null,
           },
@@ -66,7 +68,7 @@ export default {
     days: {
       type: "integer",
       label: "Lead Time (Days)",
-      description: "How many days ahead to watch for expiring certifications (1 to 365).",
+      description: "How many days ahead to watch for expiring certifications (1 to 365). Example: `30`.",
       default: 30,
       min: 1,
       max: 365,
@@ -75,14 +77,14 @@ export default {
     includeExpired: {
       type: "boolean",
       label: "Include Already Expired",
-      description: "Enable to also return approved certifications that have already expired.",
+      description: "Set to `true` to also return approved certifications that have already expired, or `false` for upcoming expirations only. Example: `false`.",
       default: false,
       optional: true,
     },
     limit: {
       type: "integer",
       label: "Limit",
-      description: "Maximum number of records to return (1 to 100).",
+      description: "Maximum number of records to return per page (1 to 100). Example: `50`.",
       default: 50,
       min: 1,
       max: 100,

@@ -4,7 +4,7 @@ Track employee training compliance, watch expiring certifications, and log train
 
 ## Authentication
 
-Generate a workspace API key (`tthq_live_...`) in TrainingTrackerHQ under **Settings -> API Keys**.
+Generate a workspace API key (`tthq_live_...`) in TrainingTrackerHQ under **Settings -> Integrations**.
 
 ## Documentation
 
