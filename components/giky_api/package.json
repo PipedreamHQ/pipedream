@@ -1,0 +1,8 @@
+{
+  "name": "@pipedream/giky_api",
+  "version": "0.0.1",
+  "description": "Read-only public Giky API media model catalog actions for Pipedream.",
+  "dependencies": {
+    "@pipedream/platform": "^3.4.0"
+  }
+}
