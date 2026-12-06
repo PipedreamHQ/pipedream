@@ -26,24 +26,13 @@ export default {
      * @returns {Promise<object>} The public pricing catalog.
      */
     async listCatalog($) {
-      try {
-        return await axios($, {
-          url: "https://gikyapi.com/api/catalog",
-          method: "GET",
-          timeout: 10000,
-          maxRedirects: 0,
-          maxContentLength: 2_000_000,
-        });
-      } catch (error) {
-        const status = error.response?.status;
-        if (status === 429) {
-          throw new Error("The Giky API public catalog is rate-limited. Try again later.");
-        }
-        if (status) {
-          throw new Error(`The Giky API public catalog returned HTTP ${status}.`);
-        }
-        throw new Error("Could not reach the Giky API public catalog.");
-      }
+      return axios($, {
+        url: "https://gikyapi.com/api/catalog",
+        method: "GET",
+        timeout: 10000,
+        maxRedirects: 0,
+        maxContentLength: 2_000_000,
+      });
     },
   },
 };
