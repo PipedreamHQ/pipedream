@@ -205,6 +205,10 @@ Pipedream supports the following destinations:
 - [Email](https://docs.pipedream.com/destinations/email/)
 - [SSE](https://docs.pipedream.com/destinations/sse/)
 
+## Development and community
+
+See [DEVELOPER.md](./DEVELOPER.md) for local setup, repository layout, and test commands. Read [CONTRIBUTING.md](./CONTRIBUTING.md) for the contribution process and [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) for community expectations.
+
 ## Contributors
 
 Thank you to everyone who has contributed to the Pipedream codebase. We appreciate you!
