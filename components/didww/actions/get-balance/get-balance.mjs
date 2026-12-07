@@ -1,4 +1,5 @@
 import didww from "../../didww.app.mjs";
+import { flatten } from "../../common/utils.mjs";
 
 export default {
   key: "didww-get-balance",
@@ -18,7 +19,7 @@ export default {
     const response = await this.didww.getBalance({
       $,
     });
-    const balance = this.didww.flatten(response.data);
+    const balance = flatten(response.data);
     $.export("$summary", `Total balance: ${balance.total_balance}`);
     return balance;
   },

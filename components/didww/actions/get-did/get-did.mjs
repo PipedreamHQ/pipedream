@@ -1,4 +1,7 @@
 import didww from "../../didww.app.mjs";
+import {
+  flatten, getIncluded,
+} from "../../common/utils.mjs";
 
 export default {
   key: "didww-get-did",
@@ -28,11 +31,11 @@ export default {
         include: "did_group,voice_in_trunk,sms_trunk,sms_trunk_group",
       },
     });
-    const did = this.didww.flatten(response.data);
-    did.did_group = this.didww.flatten(this.didww.getIncluded(response, "did_groups")[0]) ?? null;
-    did.voice_in_trunk = this.didww.flatten(this.didww.getIncluded(response, "voice_in_trunks")[0]) ?? null;
-    did.sms_trunk = this.didww.flatten(this.didww.getIncluded(response, "sms_trunks")[0]) ?? null;
-    did.sms_trunk_group = this.didww.flatten(this.didww.getIncluded(response, "sms_trunk_groups")[0]) ?? null;
+    const did = flatten(response.data);
+    did.did_group = flatten(getIncluded(response, "did_groups")[0]) ?? null;
+    did.voice_in_trunk = flatten(getIncluded(response, "voice_in_trunks")[0]) ?? null;
+    did.sms_trunk = flatten(getIncluded(response, "sms_trunks")[0]) ?? null;
+    did.sms_trunk_group = flatten(getIncluded(response, "sms_trunk_groups")[0]) ?? null;
 
     $.export("$summary", `Retrieved DID +${did.number}`);
     return did;

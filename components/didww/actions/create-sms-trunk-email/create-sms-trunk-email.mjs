@@ -1,4 +1,5 @@
 import didww from "../../didww.app.mjs";
+import { flatten } from "../../common/utils.mjs";
 
 export default {
   key: "didww-create-sms-trunk-email",
@@ -56,7 +57,7 @@ export default {
         },
       },
     });
-    const trunk = this.didww.flatten(response.data);
+    const trunk = flatten(response.data);
     $.export("$summary", `Created SMS trunk "${trunk.name}" (${trunk.id})`);
     return trunk;
   },

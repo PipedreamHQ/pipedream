@@ -1,11 +1,12 @@
 import didww from "../../didww.app.mjs";
+import { flatten } from "../../common/utils.mjs";
 
-const DEFAULT_BODY = "{\"from\":\"{SMS_SRC_ADDR}\",\"to\":\"{SMS_DST_ADDR}\",\"text\":\"{SMS_TEXT}\",\"time\":\"{SMS_TIME}\"}";
+const DEFAULT_BODY = "{\"id\":\"{SMS_UUID}\",\"from\":\"{SMS_SRC_ADDR}\",\"to\":\"{SMS_DST_ADDR}\",\"text\":\"{SMS_TEXT}\",\"time\":\"{SMS_TIME}\"}";
 
 export default {
   key: "didww-create-sms-trunk-webhook",
   name: "Create SMS Trunk (Webhook)",
-  description: "Create an HTTP IN SMS trunk that forwards inbound SMS to a URL. Route numbers to it with **Assign DID to SMS Trunk**. The request body can use the placeholders `{SMS_SRC_ADDR}`, `{SMS_DST_ADDR}`, `{SMS_TEXT}`, `{SMS_TEXT_BASE64_ENCODED}` and `{SMS_TIME}`. [See the documentation](https://doc.didww.com/api3/2026-11-19/inventory-resources/sms-trunks/create-sms-trunk.html)",
+  description: "Create an HTTP IN SMS trunk that forwards inbound SMS to a URL. Route numbers to it with **Assign DID to SMS Trunk**. The request body can use the placeholders `{SMS_UUID}` (unique message ID), `{SMS_SRC_ADDR}`, `{SMS_DST_ADDR}`, `{SMS_TEXT}`, `{SMS_TEXT_BASE64_ENCODED}` and `{SMS_TIME}`. [See the documentation](https://doc.didww.com/api3/2026-11-19/inventory-resources/sms-trunks/create-sms-trunk.html)",
   version: "0.0.1",
   annotations: {
     destructiveHint: false,
@@ -39,7 +40,7 @@ export default {
     body: {
       type: "string",
       label: "Body",
-      description: "The JSON request body template, for `POST` and `PUT`. The default sends the sender, recipient, text and time.",
+      description: "The JSON request body template, for `POST` and `PUT`. The default sends the message ID, sender, recipient, text and time.",
       optional: true,
       default: DEFAULT_BODY,
     },
@@ -77,7 +78,7 @@ export default {
         },
       },
     });
-    const trunk = this.didww.flatten(response.data);
+    const trunk = flatten(response.data);
     $.export("$summary", `Created SMS trunk "${trunk.name}" (${trunk.id})`);
     return trunk;
   },

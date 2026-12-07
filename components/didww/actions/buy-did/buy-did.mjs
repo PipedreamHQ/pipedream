@@ -1,4 +1,5 @@
 import didww from "../../didww.app.mjs";
+import { flatten } from "../../common/utils.mjs";
 
 export default {
   key: "didww-buy-did",
@@ -81,7 +82,7 @@ export default {
       }
       throw error;
     }
-    const order = this.didww.flatten(response.data);
+    const order = flatten(response.data);
     $.export("$summary", `Created order ${order.reference} (${order.status}, amount ${order.amount})`);
     return order;
   },

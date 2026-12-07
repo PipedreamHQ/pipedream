@@ -1,5 +1,8 @@
 import { DEFAULT_POLLING_SOURCE_TIMER_INTERVAL } from "@pipedream/platform";
 import didww from "../../didww.app.mjs";
+import {
+  flatten, paginate,
+} from "../../common/utils.mjs";
 
 export default {
   key: "didww-new-did",
@@ -42,7 +45,7 @@ export default {
       const newDids = [];
 
       // Newest first: stop at the first DID already seen.
-      const items = this.didww.paginate({
+      const items = paginate({
         fn: (opts) => this.didww.listDids(opts),
         params: {
           sort: "-created_at",
@@ -50,19 +53,22 @@ export default {
         max,
       });
       for await (const item of items) {
-        const did = this.didww.flatten(item);
+        const did = flatten(item);
         if (lastCreatedAt && Date.parse(did.created_at) <= Date.parse(lastCreatedAt)) {
           break;
         }
         newDids.push(did);
       }
 
-      if (newDids.length) {
-        this._setLastCreatedAt(newDids[0].created_at);
+      if (!newDids.length) {
+        return;
       }
+      const newestCreatedAt = newDids[0].created_at;
       for (const did of newDids.reverse()) {
         this.$emit(did, this.generateMeta(did));
       }
+      // Advance the watermark only after every DID was emitted.
+      this._setLastCreatedAt(newestCreatedAt);
     },
   },
   async run() {

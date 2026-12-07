@@ -1,0 +1,69 @@
+export const DEFAULT_PAGE_SIZE = 50;
+
+/**
+ * Returns the resources of a given type from a JSON:API `included` array.
+ */
+export function getIncluded(response, type) {
+  return (response?.included ?? []).filter((item) => item.type === type);
+}
+
+/**
+ * Flattens a JSON:API resource into `{ id, type, ...attributes }`.
+ */
+export function flatten(resource) {
+  if (!resource) {
+    return resource;
+  }
+  return {
+    id: resource.id,
+    type: resource.type,
+    ...resource.attributes,
+  };
+}
+
+/**
+ * Iterates over every resource of a paginated JSON:API collection.
+ * `fn` is called with `{ params }` and must return the response body.
+ */
+export async function *paginate({
+  fn, params = {}, max, pageSize = DEFAULT_PAGE_SIZE,
+}) {
+  let pageNumber = 1;
+  let count = 0;
+  while (true) {
+    const { data = [] } = await fn({
+      params: {
+        ...params,
+        "page[number]": pageNumber,
+        "page[size]": pageSize,
+      },
+    });
+    for (const item of data) {
+      yield item;
+      if (max && ++count >= max) {
+        return;
+      }
+    }
+    if (data.length < pageSize) {
+      return;
+    }
+    pageNumber++;
+  }
+}
+
+/**
+ * Parses a webhook body that may be an object, JSON text or form-encoded text.
+ */
+export function parseBody(body) {
+  if (body && typeof body === "object") {
+    return body;
+  }
+  if (typeof body === "string") {
+    try {
+      return JSON.parse(body);
+    } catch {
+      return Object.fromEntries(new URLSearchParams(body));
+    }
+  }
+  return {};
+}

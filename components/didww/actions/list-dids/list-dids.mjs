@@ -1,4 +1,7 @@
 import didww from "../../didww.app.mjs";
+import {
+  flatten, paginate,
+} from "../../common/utils.mjs";
 
 export default {
   key: "didww-list-dids",
@@ -26,12 +29,11 @@ export default {
       optional: true,
     },
     maxResults: {
-      type: "integer",
-      label: "Max Results",
-      description: "The maximum number of DIDs to return.",
-      optional: true,
+      propDefinition: [
+        didww,
+        "maxResults",
+      ],
       default: 100,
-      min: 1,
     },
   },
   async run({ $ }) {
@@ -46,7 +48,7 @@ export default {
     }
 
     const dids = [];
-    const items = this.didww.paginate({
+    const items = paginate({
       fn: (opts) => this.didww.listDids({
         $,
         ...opts,
@@ -55,7 +57,7 @@ export default {
       max: this.maxResults,
     });
     for await (const item of items) {
-      dids.push(this.didww.flatten(item));
+      dids.push(flatten(item));
     }
 
     $.export("$summary", `Found ${dids.length} DID${dids.length === 1

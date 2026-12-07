@@ -1,4 +1,5 @@
 import didww from "../../didww.app.mjs";
+import { flatten } from "../../common/utils.mjs";
 
 export default {
   key: "didww-assign-did-to-voice-in-trunk",
@@ -45,7 +46,7 @@ export default {
         },
       },
     });
-    const did = this.didww.flatten(response.data);
+    const did = flatten(response.data);
     $.export("$summary", `Routed +${did.number} to trunk ${this.voiceInTrunkId}`);
     return did;
   },

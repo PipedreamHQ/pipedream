@@ -1,4 +1,7 @@
 import { axios } from "@pipedream/platform";
+import {
+  DEFAULT_PAGE_SIZE, getIncluded,
+} from "./common/utils.mjs";
 
 const BASE_URLS = {
   production: "https://api.didww.com/v3",
@@ -13,8 +16,6 @@ const TOKEN_URLS = {
 const API_VERSION = "2026-11-19";
 const TOKEN_TTL_SECONDS = 900;
 
-const DEFAULT_PAGE_SIZE = 50;
-
 export default {
   type: "app",
   app: "didww",
@@ -22,14 +23,16 @@ export default {
     countryId: {
       type: "string",
       label: "Country",
-      description: "The country to search for available phone numbers.",
+      description: "The country to search for available phone numbers. Select it from the list, e.g. `United States (US, +1)`.",
       async options({ page }) {
+        // The countries endpoint is not paginated: it returns every country at once.
+        if (page > 0) {
+          return [];
+        }
         const { data } = await this.listCountries({
           params: {
             "filter[is_available]": true,
             "sort": "name",
-            "page[number]": page + 1,
-            "page[size]": DEFAULT_PAGE_SIZE,
           },
         });
         return data.map(({
@@ -45,7 +48,7 @@ export default {
     didGroupId: {
       type: "string",
       label: "DID Group",
-      description: "The DID group (country, area and number type) to buy a number from.",
+      description: "The DID group (an area of the selected **Country**) to buy a number from, e.g. `82c30aef-68c6-402a-a5f7-3d8d30689fd6`. Use the `id` of a group returned by **Search Coverage**.",
       async options({
         page, countryId,
       }) {
@@ -70,7 +73,7 @@ export default {
     skuId: {
       type: "string",
       label: "SKU",
-      description: "The purchasable variant of the DID group. An SKU with 0 included channels cannot carry calls until capacity is added.",
+      description: "The purchasable variant of the selected **DID Group**, e.g. `1aa7cdf5-fea2-4d64-b20a-baca45d79e9b`. Use a `stock_keeping_units[].id` returned by **Search Coverage**. An SKU with 0 included channels cannot carry calls until capacity is added.",
       async options({ didGroupId }) {
         const response = await this.getDidGroup({
           didGroupId,
@@ -78,7 +81,7 @@ export default {
             include: "stock_keeping_units",
           },
         });
-        return this.getIncluded(response, "stock_keeping_units").map(({
+        return getIncluded(response, "stock_keeping_units").map(({
           id: value, attributes: {
             setup_price: setupPrice, monthly_price: monthlyPrice,
             channels_included_count: channels,
@@ -92,7 +95,7 @@ export default {
     didId: {
       type: "string",
       label: "DID",
-      description: "A phone number (DID) on your DIDWW account.",
+      description: "A phone number (DID) on your DIDWW account, e.g. `7c9e6679-7425-40de-944b-e07fc1f90ae7`. Use the `id` of a DID returned by **List DIDs**.",
       async options({ page }) {
         const { data } = await this.listDids({
           params: {
@@ -116,7 +119,7 @@ export default {
     smsTrunkId: {
       type: "string",
       label: "SMS Trunk",
-      description: "The SMS trunk that receives the inbound SMS for a DID.",
+      description: "The SMS trunk that receives a DID's inbound SMS, e.g. `a3bb189e-8bf9-4888-9912-ace4e6543002`. Use the `id` returned by **Create SMS Trunk (Webhook)** or **Create SMS Trunk (Email)**.",
       async options({ page }) {
         const { data } = await this.listSmsTrunks({
           params: {
@@ -136,10 +139,17 @@ export default {
         }));
       },
     },
+    maxResults: {
+      type: "integer",
+      label: "Max Results",
+      description: "The maximum number of results to return, e.g. `25`.",
+      optional: true,
+      min: 1,
+    },
     voiceInTrunkId: {
       type: "string",
       label: "Voice IN Trunk",
-      description: "The trunk that receives the inbound calls for a DID.",
+      description: "The trunk that receives a DID's inbound calls, e.g. `e7a4c0f2-6f1b-4d3e-8c2a-5b9d1e0f3a46`. Use the `id` returned by **Create SIP Trunk**.",
       async options({ page }) {
         const { data } = await this.listVoiceInTrunks({
           params: {
@@ -238,25 +248,6 @@ export default {
         }
         throw error;
       }
-    },
-    /**
-     * Returns the resources of a given type from a JSON:API `included` array.
-     */
-    getIncluded(response, type) {
-      return (response?.included ?? []).filter((item) => item.type === type);
-    },
-    /**
-     * Flattens a JSON:API resource into `{ id, type, ...attributes }`.
-     */
-    flatten(resource) {
-      if (!resource) {
-        return resource;
-      }
-      return {
-        id: resource.id,
-        type: resource.type,
-        ...resource.attributes,
-      };
     },
     listCountries(opts = {}) {
       return this._makeRequest({
@@ -375,34 +366,6 @@ export default {
         path: "/voice_in_trunks",
         ...opts,
       });
-    },
-    /**
-     * Iterates over every resource of a paginated collection endpoint.
-     */
-    async *paginate({
-      fn, params = {}, max,
-    }) {
-      let pageNumber = 1;
-      let count = 0;
-      while (true) {
-        const { data = [] } = await fn({
-          params: {
-            ...params,
-            "page[number]": pageNumber,
-            "page[size]": DEFAULT_PAGE_SIZE,
-          },
-        });
-        for (const item of data) {
-          yield item;
-          if (max && ++count >= max) {
-            return;
-          }
-        }
-        if (data.length < DEFAULT_PAGE_SIZE) {
-          return;
-        }
-        pageNumber++;
-      }
     },
   },
 };

@@ -1,4 +1,5 @@
 import didww from "../../didww.app.mjs";
+import { flatten } from "../../common/utils.mjs";
 
 export default {
   key: "didww-create-sip-trunk",
@@ -114,7 +115,7 @@ export default {
         },
       },
     });
-    const trunk = this.didww.flatten(response.data);
+    const trunk = flatten(response.data);
     if (trunk.configuration?.attributes?.auth_password) {
       trunk.configuration.attributes.auth_password = "********";
     }

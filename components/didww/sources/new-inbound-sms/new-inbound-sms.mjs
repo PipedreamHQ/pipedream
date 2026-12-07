@@ -1,7 +1,8 @@
 import { createHash } from "crypto";
 import didww from "../../didww.app.mjs";
+import { parseBody } from "../../common/utils.mjs";
 
-const BODY_TEMPLATE = "{\"from\":\"{SMS_SRC_ADDR}\",\"to\":\"{SMS_DST_ADDR}\",\"text\":\"{SMS_TEXT}\",\"time\":\"{SMS_TIME}\"}";
+const BODY_TEMPLATE = "{\"id\":\"{SMS_UUID}\",\"from\":\"{SMS_SRC_ADDR}\",\"to\":\"{SMS_DST_ADDR}\",\"text\":\"{SMS_TEXT}\",\"time\":\"{SMS_TIME}\"}";
 
 export default {
   key: "didww-new-inbound-sms",
@@ -137,22 +138,10 @@ export default {
         smsTrunkId: previous?.id ?? null,
       });
     },
-    parseBody(body) {
-      if (body && typeof body === "object") {
-        return body;
-      }
-      if (typeof body === "string") {
-        try {
-          return JSON.parse(body);
-        } catch {
-          return Object.fromEntries(new URLSearchParams(body));
-        }
-      }
-      return {};
-    },
     normalize(payload) {
       // Accept both the body template above and DIDWW's placeholder names.
-      // A value still shaped like "{PLACEHOLDER}" was not substituted by DIDWW: ignore it.
+      // {SMS_UUID} is DIDWW's unique message id. A value still shaped like
+      // "{PLACEHOLDER}" was not substituted by DIDWW: ignore it and hash instead.
       const id = payload.id ?? payload.SMS_UUID;
       return {
         id: typeof id === "string" && /^\{[A-Z_0-9]+\}$/.test(id)
@@ -187,7 +176,7 @@ export default {
 
     const sms = this.normalize({
       ...event.query,
-      ...this.parseBody(event.body),
+      ...parseBody(event.body),
     });
     if (!sms.from || !sms.to) {
       console.log("Request does not look like a DIDWW inbound SMS. Skipping.");

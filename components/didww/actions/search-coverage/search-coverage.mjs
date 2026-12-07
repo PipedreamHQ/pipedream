@@ -1,4 +1,7 @@
 import didww from "../../didww.app.mjs";
+import {
+  flatten, getIncluded,
+} from "../../common/utils.mjs";
 
 export default {
   key: "didww-search-coverage",
@@ -49,12 +52,11 @@ export default {
       default: true,
     },
     maxResults: {
-      type: "integer",
-      label: "Max Results",
-      description: "The maximum number of DID groups to return.",
-      optional: true,
+      propDefinition: [
+        didww,
+        "maxResults",
+      ],
       default: 50,
-      min: 1,
     },
   },
   async run({ $ }) {
@@ -83,15 +85,15 @@ export default {
           "page[size]": 50,
         },
       });
-      const skus = new Map(this.didww.getIncluded(response, "stock_keeping_units")
+      const skus = new Map(getIncluded(response, "stock_keeping_units")
         .map((sku) => [
           sku.id,
-          this.didww.flatten(sku),
+          flatten(sku),
         ]));
       for (const group of response.data) {
         const skuIds = group.relationships?.stock_keeping_units?.data?.map(({ id }) => id) ?? [];
         results.push({
-          ...this.didww.flatten(group),
+          ...flatten(group),
           stock_keeping_units: skuIds.map((id) => skus.get(id)).filter(Boolean),
         });
         if (results.length >= this.maxResults) {

@@ -1,5 +1,6 @@
 import { DEFAULT_POLLING_SOURCE_TIMER_INTERVAL } from "@pipedream/platform";
 import didww from "../../didww.app.mjs";
+import { flatten } from "../../common/utils.mjs";
 
 export default {
   key: "didww-low-balance",
@@ -38,18 +39,29 @@ export default {
     }
 
     const response = await this.didww.getBalance();
-    const balance = this.didww.flatten(response.data);
+    const balance = flatten(response.data);
     const total = parseFloat(balance.total_balance);
     const isBelow = total < threshold;
 
-    if (isBelow && !this._isBelow()) {
-      const ts = Date.now();
+    if (!isBelow) {
+      this.db.set("episodeId", null);
+      this._setIsBelow(false);
+      return;
+    }
+    // One id per drop below the threshold, stored before emitting, so a
+    // retried run re-emits the same id and dedupe suppresses the duplicate.
+    let episodeId = this.db.get("episodeId");
+    if (!episodeId) {
+      episodeId = `low-balance-${Date.now()}`;
+      this.db.set("episodeId", episodeId);
+    }
+    if (!this._isBelow()) {
       this.$emit(balance, {
-        id: `low-balance-${ts}`,
+        id: episodeId,
         summary: `DIDWW balance ${balance.total_balance} is below ${this.threshold}`,
-        ts,
+        ts: Date.now(),
       });
     }
-    this._setIsBelow(isBelow);
+    this._setIsBelow(true);
   },
 };

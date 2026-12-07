@@ -1,4 +1,5 @@
 import didww from "../../didww.app.mjs";
+import { flatten } from "../../common/utils.mjs";
 
 export default {
   key: "didww-assign-did-to-sms-trunk",
@@ -32,7 +33,7 @@ export default {
       didId: this.didId,
       smsTrunkId: this.smsTrunkId,
     });
-    const did = this.didww.flatten(response.data);
+    const did = flatten(response.data);
     $.export("$summary", `Routed SMS for +${did.number} to SMS trunk ${this.smsTrunkId}`);
     return did;
   },
