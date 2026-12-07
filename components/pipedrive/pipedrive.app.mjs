@@ -228,9 +228,9 @@ export default {
 
         return {
           options: pipelines?.map(({
-            id, title,
+            id, name, title,
           }) => ({
-            label: title,
+            label: name ?? title,
             value: id,
           })),
           context: {
