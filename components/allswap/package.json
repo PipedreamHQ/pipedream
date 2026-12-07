@@ -1,0 +1,17 @@
+{
+  "name": "@pipedream/allswap",
+  "version": "0.0.1",
+  "description": "Pipedream AllSwap Components",
+  "main": "allswap.app.mjs",
+  "keywords": [
+    "pipedream",
+    "allswap",
+    "crypto",
+    "cross-chain"
+  ],
+  "homepage": "https://allswap.io/docs",
+  "author": "AllSwap Contributors <support@allswap.io> (https://allswap.io)",
+  "publishConfig": {
+    "access": "public"
+  }
+}
