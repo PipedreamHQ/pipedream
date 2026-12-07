@@ -5,6 +5,14 @@ const BASE_URLS = {
   sandbox: "https://sandbox-api.didww.com/v3",
 };
 
+const TOKEN_URLS = {
+  production: "https://auth.didww.com/token",
+  sandbox: "https://auth-sandbox.didww.com/token",
+};
+
+const API_VERSION = "2026-11-19";
+const TOKEN_TTL_SECONDS = 900;
+
 const DEFAULT_PAGE_SIZE = 50;
 
 export default {
@@ -105,6 +113,29 @@ export default {
         }));
       },
     },
+    smsTrunkId: {
+      type: "string",
+      label: "SMS Trunk",
+      description: "The SMS trunk that receives the inbound SMS for a DID.",
+      async options({ page }) {
+        const { data } = await this.listSmsTrunks({
+          params: {
+            "page[number]": page + 1,
+            "page[size]": DEFAULT_PAGE_SIZE,
+          },
+        });
+        return data.map(({
+          id: value, attributes: {
+            name, configuration,
+          },
+        }) => ({
+          value,
+          label: configuration?.type
+            ? `${name} (${configuration.type})`
+            : name,
+        }));
+      },
+    },
     voiceInTrunkId: {
       type: "string",
       label: "Voice IN Trunk",
@@ -126,15 +157,55 @@ export default {
     },
   },
   methods: {
-    _baseUrl() {
-      return BASE_URLS[this.$auth.environment] ?? BASE_URLS.production;
+    _environment() {
+      return this.$auth.environment === "sandbox"
+        ? "sandbox"
+        : "production";
     },
-    _headers() {
+    _baseUrl() {
+      return BASE_URLS[this._environment()];
+    },
+    /**
+     * API 2026-11-19 refuses the Api-Key header on API calls. The API key is
+     * exchanged for a short-lived bearer token, which also selects the API
+     * version. Tokens are cached for the rest of the execution.
+     */
+    async _getAccessToken($, { force = false } = {}) {
+      const cached = this._accessToken;
+      if (!force && cached && cached.expiresAt - Date.now() > 60 * 1000) {
+        return cached.value;
+      }
+      let response;
+      try {
+        response = await axios($, {
+          method: "POST",
+          url: TOKEN_URLS[this._environment()],
+          headers: {
+            "Api-Key": this.$auth.api_key,
+            "Content-Type": "application/json",
+          },
+          data: {
+            aud: "api.didww.com",
+            api_version: API_VERSION,
+            expires_in: TOKEN_TTL_SECONDS,
+          },
+        });
+      } catch (error) {
+        const status = error.response?.status;
+        const detail = error.response?.data?.error_description ?? error.response?.data?.error;
+        throw new Error(`DIDWW authentication failed${status
+          ? ` (${status})`
+          : ""}: ${detail ?? error.message}. Check the API key, its IP restrictions, and that it belongs to the selected environment.`);
+      }
+      this._accessToken = {
+        value: response.access_token,
+        expiresAt: Date.now() + response.expires_in * 1000,
+      };
+      return response.access_token;
+    },
+    async _headers($, opts) {
       return {
-        "Api-Key": this.$auth.api_key,
-        // API 2026-11-19 (the default for new accounts) refuses Api-Key auth
-        // and requires short-lived bearer tokens. 2026-04-16 has no sunset date.
-        "X-DIDWW-API-Version": "2026-04-16",
+        "Authorization": `Bearer ${await this._getAccessToken($, opts)}`,
         "Accept": "application/vnd.api+json",
         "Content-Type": "application/vnd.api+json",
       };
@@ -142,12 +213,23 @@ export default {
     async _makeRequest({
       $ = this, path, ...opts
     }) {
+      const request = async (force) => axios($, {
+        url: `${this._baseUrl()}${path}`,
+        headers: await this._headers($, {
+          force,
+        }),
+        ...opts,
+      });
       try {
-        return await axios($, {
-          url: `${this._baseUrl()}${path}`,
-          headers: this._headers(),
-          ...opts,
-        });
+        try {
+          return await request(false);
+        } catch (error) {
+          // An expired or revoked token: mint a new one and retry once.
+          if (error.response?.status === 401) {
+            return await request(true);
+          }
+          throw error;
+        }
       } catch (error) {
         const errors = error.response?.data?.errors;
         if (Array.isArray(errors) && errors.length) {
@@ -229,6 +311,55 @@ export default {
     getBalance(opts = {}) {
       return this._makeRequest({
         path: "/balance",
+        ...opts,
+      });
+    },
+    listSmsTrunks(opts = {}) {
+      return this._makeRequest({
+        path: "/sms_trunks",
+        ...opts,
+      });
+    },
+    createSmsTrunk(opts = {}) {
+      return this._makeRequest({
+        method: "POST",
+        path: "/sms_trunks",
+        ...opts,
+      });
+    },
+    deleteSmsTrunk({
+      smsTrunkId, ...opts
+    }) {
+      return this._makeRequest({
+        method: "DELETE",
+        path: `/sms_trunks/${smsTrunkId}`,
+        ...opts,
+      });
+    },
+    /**
+     * Routes a DID's inbound SMS to an SMS trunk (or clears it with `null`).
+     */
+    setDidSmsTrunk({
+      didId, smsTrunkId, ...opts
+    }) {
+      return this.updateDid({
+        didId,
+        data: {
+          data: {
+            id: didId,
+            type: "dids",
+            relationships: {
+              sms_trunk: {
+                data: smsTrunkId
+                  ? {
+                    type: "sms_trunks",
+                    id: smsTrunkId,
+                  }
+                  : null,
+              },
+            },
+          },
+        },
         ...opts,
       });
     },

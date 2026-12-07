@@ -3,7 +3,7 @@ import didww from "../../didww.app.mjs";
 export default {
   key: "didww-list-dids",
   name: "List DIDs",
-  description: "List the phone numbers (DIDs) on your DIDWW account. [See the documentation](https://doc.didww.com/api3/2026-04-16/inventory-resources/did/get-dids.html)",
+  description: "List the phone numbers (DIDs) on your DIDWW account. [See the documentation](https://doc.didww.com/api3/2026-11-19/inventory-resources/did/get-dids.html)",
   version: "0.0.1",
   annotations: {
     destructiveHint: false,

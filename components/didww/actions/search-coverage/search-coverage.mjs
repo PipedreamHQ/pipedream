@@ -3,7 +3,7 @@ import didww from "../../didww.app.mjs";
 export default {
   key: "didww-search-coverage",
   name: "Search Coverage",
-  description: "Find DID groups (areas) with phone numbers available to buy in a country, with their SKUs and prices. [See the documentation](https://doc.didww.com/api3/2026-04-16/coverage-resources/did-group/get-did-groups.html)",
+  description: "Find DID groups (areas) with phone numbers available to buy in a country, with their SKUs and prices. [See the documentation](https://doc.didww.com/api3/2026-11-19/coverage-resources/did-group/get-did-groups.html)",
   version: "0.0.1",
   annotations: {
     destructiveHint: false,

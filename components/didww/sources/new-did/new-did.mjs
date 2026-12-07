@@ -4,7 +4,7 @@ import didww from "../../didww.app.mjs";
 export default {
   key: "didww-new-did",
   name: "New DID",
-  description: "Emit new event when a phone number (DID) is added to your DIDWW account. [See the documentation](https://doc.didww.com/api3/2026-04-16/inventory-resources/did/get-dids.html)",
+  description: "Emit new event when a phone number (DID) is added to your DIDWW account. [See the documentation](https://doc.didww.com/api3/2026-11-19/inventory-resources/did/get-dids.html)",
   version: "0.0.1",
   type: "source",
   dedupe: "unique",

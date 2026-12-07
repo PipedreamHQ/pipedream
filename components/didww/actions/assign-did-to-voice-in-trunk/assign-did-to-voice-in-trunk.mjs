@@ -3,7 +3,7 @@ import didww from "../../didww.app.mjs";
 export default {
   key: "didww-assign-did-to-voice-in-trunk",
   name: "Assign DID to Voice IN Trunk",
-  description: "Route a phone number's inbound calls to a Voice IN trunk. This replaces the DID's current call routing. [See the documentation](https://doc.didww.com/api3/2026-04-16/inventory-resources/did/update-did.html)",
+  description: "Route a phone number's inbound calls to a Voice IN trunk. This replaces the DID's current call routing. [See the documentation](https://doc.didww.com/api3/2026-11-19/inventory-resources/did/update-did.html)",
   version: "0.0.1",
   annotations: {
     destructiveHint: true,

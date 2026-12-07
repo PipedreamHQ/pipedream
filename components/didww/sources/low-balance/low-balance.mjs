@@ -4,7 +4,7 @@ import didww from "../../didww.app.mjs";
 export default {
   key: "didww-low-balance",
   name: "New Low Balance Alert",
-  description: "Emit new event when your DIDWW total balance drops below a threshold. Emits once per drop; it fires again only after the balance has gone back above the threshold. [See the documentation](https://doc.didww.com/api3/2026-04-16/inventory-resources/balance/index.html)",
+  description: "Emit new event when your DIDWW total balance drops below a threshold. Emits once per drop; it fires again only after the balance has gone back above the threshold. [See the documentation](https://doc.didww.com/api3/2026-11-19/inventory-resources/balance/index.html)",
   version: "0.0.1",
   type: "source",
   dedupe: "unique",

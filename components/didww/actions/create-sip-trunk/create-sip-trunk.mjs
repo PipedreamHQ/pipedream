@@ -3,7 +3,7 @@ import didww from "../../didww.app.mjs";
 export default {
   key: "didww-create-sip-trunk",
   name: "Create SIP Trunk",
-  description: "Create a SIP Voice IN trunk that delivers inbound calls to a SIP host, such as a PBX or a voice AI platform (LiveKit, Vapi, Retell, ElevenLabs). Assign DIDs to it with **Assign DID to Voice IN Trunk**. [See the documentation](https://doc.didww.com/api3/2026-04-16/inventory-resources/voice-in-trunks/create-voice-in-trunk.html)",
+  description: "Create a SIP Voice IN trunk that delivers inbound calls to a SIP host, such as a PBX or a voice AI platform (LiveKit, Vapi, Retell, ElevenLabs). Assign DIDs to it with **Assign DID to Voice IN Trunk**. [See the documentation](https://doc.didww.com/api3/2026-11-19/inventory-resources/voice-in-trunks/create-voice-in-trunk.html)",
   version: "0.0.1",
   annotations: {
     destructiveHint: false,

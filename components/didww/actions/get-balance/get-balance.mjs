@@ -3,7 +3,7 @@ import didww from "../../didww.app.mjs";
 export default {
   key: "didww-get-balance",
   name: "Get Balance",
-  description: "Get the prepaid balance, available credit and total balance of your DIDWW account. [See the documentation](https://doc.didww.com/api3/2026-04-16/inventory-resources/balance/index.html)",
+  description: "Get the prepaid balance, available credit and total balance of your DIDWW account. [See the documentation](https://doc.didww.com/api3/2026-11-19/inventory-resources/balance/index.html)",
   version: "0.0.1",
   annotations: {
     destructiveHint: false,
