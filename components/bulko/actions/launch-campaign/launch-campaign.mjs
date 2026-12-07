@@ -38,7 +38,10 @@ export default {
       description: "The email content as HTML, for example `<p>Hello, here is the update you requested.</p>`.",
     },
     recipients: {
-      type: "string[]",
+      propDefinition: [
+        bulko,
+        "emails",
+      ],
       label: "Recipients",
       description: "Email addresses to send to. Provide this **or** Subscriber List ID.",
       optional: true,

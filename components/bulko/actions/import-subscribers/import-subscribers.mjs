@@ -42,6 +42,9 @@ export default {
     if (!this.listName && !this.subscriberListId) {
       throw new ConfigurationError("Provide either **List Name** or **Subscriber List ID**.");
     }
+    if (this.listName && this.subscriberListId) {
+      throw new ConfigurationError("Provide only one of **List Name** or **Subscriber List ID**, not both.");
+    }
     const { list } = await this.bulko.importSubscribers({
       $,
       data: {

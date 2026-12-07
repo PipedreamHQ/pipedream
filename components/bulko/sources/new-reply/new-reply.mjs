@@ -56,10 +56,10 @@ export default {
       if (!replies.length) {
         return;
       }
-      this._setLastId(Math.max(...replies.map(({ id }) => id)));
       replies.reverse().forEach((reply) => {
         this.$emit(reply, this.generateMeta(reply));
       });
+      this._setLastId(Math.max(...replies.map(({ id }) => id)));
     },
   },
   hooks: {
