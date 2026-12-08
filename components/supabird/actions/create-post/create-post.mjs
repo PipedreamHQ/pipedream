@@ -6,7 +6,7 @@ export default {
   key: "supabird-create-post",
   name: "Create Post",
   description: "Schedule a post (or a thread) to X, LinkedIn, Threads, Bluesky, Instagram or TikTok. Choose when it goes out with **When**: the next free posting slot, a specific time, or now. Instagram and TikTok posts need media. Use **List Social Sets** to find a social set ID, and **Unschedule Post** to cancel a scheduled post. [See the documentation](https://api.supabird.io/v1/docs)",
-  version: "0.0.2",
+  version: "0.0.3",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -44,7 +44,7 @@ export default {
     networks: {
       type: "string[]",
       label: "Networks",
-      description: "The networks to post to, e.g. `[\"x\", \"linkedin\"]`. Leave empty to post to X only (or, for a social set, to its networks that are on for new posts). `all` posts to every connected network.",
+      description: "The networks to post to, e.g. `[\"x\", \"linkedin\"]`. Leave empty to post to X only (or, for a social set, to its networks that are on for new posts). `all` posts to every connected network, TikTok included, so it also needs the TikTok settings.",
       options: constants.NETWORKS,
       optional: true,
     },
@@ -94,14 +94,14 @@ export default {
     tiktokPrivacy: {
       type: "string",
       label: "TikTok Privacy",
-      description: "Who can see the TikTok video, e.g. `SELF_ONLY`. Required when **Networks** includes `tiktok`. SupaBird never picks this for you.",
+      description: "Who can see the TikTok video, e.g. `SELF_ONLY`. Required when **Networks** includes `tiktok` or `all`. SupaBird never picks this for you.",
       options: constants.TIKTOK_PRIVACY_OPTIONS,
       optional: true,
     },
     tiktokMusicConsent: {
       type: "boolean",
       label: "TikTok Music Consent",
-      description: "Set to `true` to confirm that you agree to TikTok's Music Usage Confirmation. Required when **Networks** includes `tiktok`.",
+      description: "Set to `true` to confirm that you agree to TikTok's Music Usage Confirmation. Required when **Networks** includes `tiktok` or `all`.",
       optional: true,
     },
     tiktokCommercial: {
@@ -138,8 +138,8 @@ export default {
     if (when === constants.WHEN.SCHEDULED_AT && !scheduledAt) {
       throw new ConfigurationError("**Scheduled At** is required when **When** is `At a specific time`.");
     }
-    if (networks?.includes("tiktok") && (!tiktokPrivacy || tiktokMusicConsent !== true)) {
-      throw new ConfigurationError("**TikTok Privacy** and **TikTok Music Consent** (`true`) are required when **Networks** includes `tiktok`.");
+    if ((networks?.includes("tiktok") || networks?.includes("all")) && (!tiktokPrivacy || tiktokMusicConsent !== true)) {
+      throw new ConfigurationError("**TikTok Privacy** and **TikTok Music Consent** (`true`) are required when **Networks** includes `tiktok` or `all`, because `all` can reach TikTok. List the networks you want instead of `all` to skip TikTok.");
     }
 
     const platformTexts = {
