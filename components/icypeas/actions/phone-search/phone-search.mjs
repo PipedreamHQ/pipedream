@@ -35,8 +35,8 @@ export default {
     const response = await this.icypeas.phoneSearch({
       $,
       data: {
-        email: this.email,
-        profileUrl: this.profileUrl,
+        email: this.email || undefined,
+        profileUrl: this.profileUrl || undefined,
       },
     });
     this.icypeas.throwIfUnsuccessful(response);
