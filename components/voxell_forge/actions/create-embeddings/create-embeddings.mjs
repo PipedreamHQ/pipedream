@@ -10,7 +10,7 @@ export default {
     openWorldHint: true,
     readOnlyHint: false,
   },
-  description: "Create vector embeddings for one or more text inputs using Voxell Forge. [See the documentation](https://voxell.ai/docs/)",
+  description: "Create vector embeddings via POST /v1/embed (accepts texts, model, and optional dim and input_type; returns embeddings, model, and usage). [See the documentation](https://voxell.ai/docs/#forge)",
   type: "action",
   props: {
     voxellForge,
