@@ -12,12 +12,15 @@ export default {
     readOnlyHint: false,
   },
   type: "action",
+  ai: "optimized",
   props: {
     didww,
     name: {
-      type: "string",
-      label: "Name",
-      description: "A unique name for the trunk.",
+      propDefinition: [
+        didww,
+        "trunkName",
+      ],
+      description: "A name for the trunk, e.g. `LiveKit inbound`. It must be unique among your Voice IN trunks.",
     },
     host: {
       type: "string",

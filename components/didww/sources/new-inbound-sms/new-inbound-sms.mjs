@@ -1,6 +1,8 @@
 import { createHash } from "crypto";
 import didww from "../../didww.app.mjs";
-import { parseBody } from "../../common/utils.mjs";
+import {
+  getIncluded, parseBody,
+} from "../../common/utils.mjs";
 
 const BODY_TEMPLATE = "{\"id\":\"{SMS_UUID}\",\"from\":\"{SMS_SRC_ADDR}\",\"to\":\"{SMS_DST_ADDR}\",\"text\":\"{SMS_TEXT}\",\"time\":\"{SMS_TIME}\"}";
 
@@ -25,15 +27,21 @@ export default {
       ],
       type: "string[]",
       label: "Numbers",
-      description: "The numbers whose inbound SMS this source receives. Their SMS routing is replaced while the source exists. The DID groups must support inbound SMS.",
+      description: "The DID IDs (not phone numbers) whose inbound SMS this source receives, e.g. `[\"7c9e6679-7425-40de-944b-e07fc1f90ae7\"]`. Use the `id` of each DID returned by **List DIDs**. Their SMS routing is replaced while the source exists and restored when it is deleted. Their DID groups must support inbound SMS, and a number can be managed by only one source at a time.",
       optional: true,
     },
   },
   hooks: {
     async activate() {
+      // A previous deactivation may have left routes or the trunk behind.
+      if (!await this.cleanUpRouting()) {
+        throw new Error("The SMS routing set up earlier by this source could not be fully restored (see the logs). Fix the numbers or the trunk in the DIDWW panel, then try again.");
+      }
       if (!this.didIds?.length) {
         return;
       }
+      await this.checkNoOtherSource(this.didIds);
+
       const host = new URL(this.http.endpoint).hostname.split(".")[0];
       const response = await this.didww.createSmsTrunk({
         data: {
@@ -58,60 +66,125 @@ export default {
       this.db.set("smsTrunkId", smsTrunkId);
 
       const previousRoutes = {};
-      for (const didId of this.didIds) {
-        previousRoutes[didId] = await this.getSmsRoute(didId);
-        this.db.set("previousRoutes", previousRoutes);
-        await this.didww.setDidSmsTrunk({
-          didId,
-          smsTrunkId,
-        });
+      try {
+        for (const didId of this.didIds) {
+          const { route } = await this.getSmsRoute(didId);
+          previousRoutes[didId] = route;
+          this.db.set("previousRoutes", previousRoutes);
+          await this.didww.setDidSmsTrunk({
+            didId,
+            smsTrunkId,
+          });
+        }
+      } catch (error) {
+        // Undo the numbers routed so far and delete the trunk, then report.
+        await this.cleanUpRouting();
+        throw error;
       }
     },
     async deactivate() {
+      await this.cleanUpRouting();
+    },
+  },
+  methods: {
+    /**
+     * Returns the DID's current SMS route as `{ type, id }` (or `null`), and the
+     * routed SMS trunk's resource when the route is a trunk.
+     */
+    async getSmsRoute(didId) {
+      const response = await this.didww.getDid({
+        didId,
+        params: {
+          include: "sms_trunk,sms_trunk_group",
+        },
+      });
+      const relationships = response.data.relationships ?? {};
+      const route = relationships.sms_trunk?.data
+        ?? relationships.sms_trunk_group?.data
+        ?? null;
+      const trunk = route?.type === "sms_trunks"
+        ? getIncluded(response, "sms_trunks").find(({ id }) => id === route.id)
+        : undefined;
+      return {
+        route: route && {
+          type: route.type,
+          id: route.id,
+        },
+        trunk,
+      };
+    },
+    /**
+     * Refuses numbers that another Pipedream source already routes to itself.
+     * Taking them over would make this source save that source's temporary
+     * trunk as the route to restore.
+     */
+    async checkNoOtherSource(didIds) {
+      const taken = [];
+      for (const didId of didIds) {
+        const { trunk } = await this.getSmsRoute(didId);
+        const url = trunk?.attributes?.configuration?.attributes?.url;
+        let host = "";
+        try {
+          host = url
+            ? new URL(url).hostname
+            : "";
+        } catch {
+          // Not a URL: not a Pipedream endpoint.
+        }
+        if (host.endsWith(".pipedream.net") && url !== this.http.endpoint) {
+          taken.push(`${didId} (SMS trunk "${trunk.attributes.name}")`);
+        }
+      }
+      if (taken.length) {
+        throw new Error(`These numbers are already routed to another Pipedream source: ${taken.join(", ")}. Remove them from that source's **Numbers** first, or leave **Numbers** empty here and route them yourself.`);
+      }
+    },
+    /**
+     * Restores the SMS routing this source replaced and deletes its trunk.
+     * State is cleared step by step, only after each step succeeds, so a later
+     * call retries whatever failed. Returns `true` when nothing is left to undo.
+     */
+    async cleanUpRouting() {
       const smsTrunkId = this.db.get("smsTrunkId");
       if (!smsTrunkId) {
-        return;
+        return true;
       }
-      const previousRoutes = this.db.get("previousRoutes") ?? {};
+      const remaining = {
+        ...this.db.get("previousRoutes"),
+      };
       for (const [
         didId,
         previous,
-      ] of Object.entries(previousRoutes)) {
+      ] of Object.entries(remaining)) {
         try {
-          const current = await this.getSmsRoute(didId);
-          // Leave numbers alone that were re-routed elsewhere in the meantime.
-          if (current?.type === "sms_trunks" && current.id === smsTrunkId) {
+          const { route } = await this.getSmsRoute(didId);
+          // Numbers re-routed elsewhere in the meantime are left alone.
+          if (route?.type === "sms_trunks" && route.id === smsTrunkId) {
             await this.restoreSmsRoute(didId, previous);
           }
+          delete remaining[didId];
+          this.db.set("previousRoutes", remaining);
         } catch (error) {
           console.log(`Could not restore the SMS routing of DID ${didId}: ${error.message}`);
         }
+      }
+      if (Object.keys(remaining).length) {
+        console.log(`Kept SMS trunk ${smsTrunkId}: ${Object.keys(remaining).length} number(s) still route to it.`);
+        return false;
       }
       try {
         await this.didww.deleteSmsTrunk({
           smsTrunkId,
         });
       } catch (error) {
-        console.log(`Could not delete SMS trunk ${smsTrunkId}: ${error.message}`);
+        if (!/\(404\)/.test(error.message)) {
+          console.log(`Could not delete SMS trunk ${smsTrunkId}: ${error.message}`);
+          return false;
+        }
       }
       this.db.set("smsTrunkId", null);
       this.db.set("previousRoutes", null);
-    },
-  },
-  methods: {
-    /**
-     * Returns the DID's current SMS route as `{ type, id }`, or `null`.
-     */
-    async getSmsRoute(didId) {
-      const { data } = await this.didww.getDid({
-        didId,
-        params: {
-          include: "sms_trunk,sms_trunk_group",
-        },
-      });
-      return data.relationships?.sms_trunk?.data
-        ?? data.relationships?.sms_trunk_group?.data
-        ?? null;
+      return true;
     },
     restoreSmsRoute(didId, previous) {
       if (previous?.type === "sms_trunk_groups") {

@@ -12,12 +12,15 @@ export default {
     readOnlyHint: false,
   },
   type: "action",
+  ai: "optimized",
   props: {
     didww,
     name: {
-      type: "string",
-      label: "Name",
-      description: "A name for the trunk, unique among your SMS trunks.",
+      propDefinition: [
+        didww,
+        "trunkName",
+      ],
+      description: "A name for the trunk, e.g. `Support inbox`. It must be unique among your SMS trunks.",
     },
     sendTo: {
       type: "string",

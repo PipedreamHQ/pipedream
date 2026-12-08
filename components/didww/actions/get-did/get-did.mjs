@@ -14,6 +14,7 @@ export default {
     readOnlyHint: true,
   },
   type: "action",
+  ai: "optimized",
   props: {
     didww,
     didId: {

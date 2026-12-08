@@ -1,5 +1,11 @@
 export const DEFAULT_PAGE_SIZE = 50;
 
+// SMS trunk configuration types that deliver inbound SMS to a destination.
+export const INBOUND_SMS_TRUNK_TYPES = [
+  "http_in",
+  "sms_to_email",
+];
+
 /**
  * Returns the resources of a given type from a JSON:API `included` array.
  */

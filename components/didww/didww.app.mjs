@@ -1,6 +1,6 @@
 import { axios } from "@pipedream/platform";
 import {
-  DEFAULT_PAGE_SIZE, getIncluded,
+  DEFAULT_PAGE_SIZE, INBOUND_SMS_TRUNK_TYPES, getIncluded,
 } from "./common/utils.mjs";
 
 const BASE_URLS = {
@@ -23,7 +23,7 @@ export default {
     countryId: {
       type: "string",
       label: "Country",
-      description: "The country to search for available phone numbers. Select it from the list, e.g. `United States (US, +1)`.",
+      description: "The country to search for available phone numbers, e.g. `3b11ad09-dc7e-451a-9d32-ae9c1604aaa8` (United States in production; IDs differ in the sandbox). Use the `id` of a country returned by **List Countries**.",
       async options({ page }) {
         // The countries endpoint is not paginated: it returns every country at once.
         if (page > 0) {
@@ -119,10 +119,12 @@ export default {
     smsTrunkId: {
       type: "string",
       label: "SMS Trunk",
-      description: "The SMS trunk that receives a DID's inbound SMS, e.g. `a3bb189e-8bf9-4888-9912-ace4e6543002`. Use the `id` returned by **Create SMS Trunk (Webhook)** or **Create SMS Trunk (Email)**.",
+      description: "The SMS trunk that receives a DID's inbound SMS, e.g. `a3bb189e-8bf9-4888-9912-ace4e6543002`. Use the `id` of a trunk returned by **List SMS Trunks**, **Create SMS Trunk (Webhook)** or **Create SMS Trunk (Email)**. Only trunks that receive inbound SMS (`http_in`, `sms_to_email`) are listed.",
       async options({ page }) {
         const { data } = await this.listSmsTrunks({
           params: {
+            // Outbound-only trunk types (http_out, SMPP) cannot receive a DID's SMS.
+            "filter[configuration.type]": INBOUND_SMS_TRUNK_TYPES.join(","),
             "page[number]": page + 1,
             "page[size]": DEFAULT_PAGE_SIZE,
           },
@@ -139,6 +141,11 @@ export default {
         }));
       },
     },
+    trunkName: {
+      type: "string",
+      label: "Name",
+      description: "A name for the trunk, e.g. `LiveKit inbound`. It must be unique among your trunks of the same kind.",
+    },
     maxResults: {
       type: "integer",
       label: "Max Results",
@@ -149,7 +156,7 @@ export default {
     voiceInTrunkId: {
       type: "string",
       label: "Voice IN Trunk",
-      description: "The trunk that receives a DID's inbound calls, e.g. `e7a4c0f2-6f1b-4d3e-8c2a-5b9d1e0f3a46`. Use the `id` returned by **Create SIP Trunk**.",
+      description: "The trunk that receives a DID's inbound calls, e.g. `e7a4c0f2-6f1b-4d3e-8c2a-5b9d1e0f3a46`. Use the `id` of a trunk returned by **List Voice IN Trunks** or **Create SIP Trunk**.",
       async options({ page }) {
         const { data } = await this.listVoiceInTrunks({
           params: {
