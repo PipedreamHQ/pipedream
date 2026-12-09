@@ -1,12 +1,12 @@
 import didww from "../../didww.app.mjs";
 import {
-  flatten, getIncluded,
+  flatten, flattenTrunk, getIncluded,
 } from "../../common/utils.mjs";
 
 export default {
   key: "didww-get-did",
   name: "Get DID",
-  description: "Get the details of a phone number (DID), including its DID group and the trunks its calls and SMS are routed to. [See the documentation](https://doc.didww.com/api3/2026-11-19/inventory-resources/did/get-did.html)",
+  description: "Get the details of a phone number (DID), including its DID group and the trunks its calls and SMS are routed to (trunk passwords are masked). [See the documentation](https://doc.didww.com/api3/2026-11-19/inventory-resources/did/get-did.html)",
   version: "0.0.1",
   annotations: {
     destructiveHint: false,
@@ -34,8 +34,8 @@ export default {
     });
     const did = flatten(response.data);
     did.did_group = flatten(getIncluded(response, "did_groups")[0]) ?? null;
-    did.voice_in_trunk = flatten(getIncluded(response, "voice_in_trunks")[0]) ?? null;
-    did.sms_trunk = flatten(getIncluded(response, "sms_trunks")[0]) ?? null;
+    did.voice_in_trunk = flattenTrunk(getIncluded(response, "voice_in_trunks")[0]) ?? null;
+    did.sms_trunk = flattenTrunk(getIncluded(response, "sms_trunks")[0]) ?? null;
     did.sms_trunk_group = flatten(getIncluded(response, "sms_trunk_groups")[0]) ?? null;
 
     $.export("$summary", `Retrieved DID +${did.number}`);

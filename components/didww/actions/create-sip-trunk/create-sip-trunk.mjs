@@ -1,5 +1,5 @@
 import didww from "../../didww.app.mjs";
-import { flatten } from "../../common/utils.mjs";
+import { flattenTrunk } from "../../common/utils.mjs";
 
 export default {
   key: "didww-create-sip-trunk",
@@ -118,10 +118,7 @@ export default {
         },
       },
     });
-    const trunk = flatten(response.data);
-    if (trunk.configuration?.attributes?.auth_password) {
-      trunk.configuration.attributes.auth_password = "********";
-    }
+    const trunk = flattenTrunk(response.data);
 
     $.export("$summary", `Created SIP trunk "${trunk.name}" (${trunk.id})`);
     return trunk;

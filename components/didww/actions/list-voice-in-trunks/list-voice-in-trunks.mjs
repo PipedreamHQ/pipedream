@@ -1,12 +1,12 @@
 import didww from "../../didww.app.mjs";
 import {
-  flatten, paginate,
+  flattenTrunk, paginate,
 } from "../../common/utils.mjs";
 
 export default {
   key: "didww-list-voice-in-trunks",
   name: "List Voice IN Trunks",
-  description: "List the Voice IN trunks on your DIDWW account (SIP and PSTN), with the `id` to pass to **Assign DID to Voice IN Trunk**. [See the documentation](https://doc.didww.com/api3/2026-11-19/inventory-resources/voice-in-trunks/get-voice-in-trunks.html)",
+  description: "List the Voice IN trunks on your DIDWW account (SIP and PSTN), with the `id` to pass to **Assign DID to Voice IN Trunk**. SIP passwords are masked. [See the documentation](https://doc.didww.com/api3/2026-11-19/inventory-resources/voice-in-trunks/get-voice-in-trunks.html)",
   version: "0.0.1",
   annotations: {
     destructiveHint: false,
@@ -49,7 +49,7 @@ export default {
       max: this.maxResults,
     });
     for await (const item of items) {
-      trunks.push(flatten(item));
+      trunks.push(flattenTrunk(item));
     }
 
     $.export("$summary", `Found ${trunks.length} Voice IN trunk${trunks.length === 1

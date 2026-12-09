@@ -37,10 +37,15 @@ export default {
       if (!await this.cleanUpRouting()) {
         throw new Error("The SMS routing set up earlier by this source could not be fully restored (see the logs). Fix the numbers or the trunk in the DIDWW panel, then try again.");
       }
-      if (!this.didIds?.length) {
+      // A number listed twice would otherwise save this source's own trunk
+      // as the route to restore on the second pass.
+      const didIds = [
+        ...new Set(this.didIds ?? []),
+      ];
+      if (!didIds.length) {
         return;
       }
-      await this.checkNoOtherSource(this.didIds);
+      await this.checkNoOtherSource(didIds);
 
       const host = new URL(this.http.endpoint).hostname.split(".")[0];
       const response = await this.didww.createSmsTrunk({
@@ -67,8 +72,16 @@ export default {
 
       const previousRoutes = {};
       try {
-        for (const didId of this.didIds) {
-          const { route } = await this.getSmsRoute(didId);
+        for (const didId of didIds) {
+          // Check again on the same read that is saved: another source may have
+          // routed the number to itself since the check above.
+          const {
+            route, trunk,
+          } = await this.getSmsRoute(didId);
+          const otherSource = this.describeOtherSource(didId, trunk);
+          if (otherSource) {
+            throw new Error(`This number was just routed to another Pipedream source: ${otherSource}. Nothing was changed; remove it from that source's **Numbers** first.`);
+          }
           previousRoutes[didId] = route;
           this.db.set("previousRoutes", previousRoutes);
           await this.didww.setDidSmsTrunk({
@@ -83,7 +96,11 @@ export default {
       }
     },
     async deactivate() {
-      await this.cleanUpRouting();
+      // Report incomplete cleanup to the caller. The saved state is kept, so a
+      // later activation of this source retries it.
+      if (!await this.cleanUpRouting()) {
+        throw new Error("Could not fully restore the SMS routing of the numbers this source changed (see the logs). Their previous routes are kept; fix them in the DIDWW panel if the source is being deleted.");
+      }
     },
   },
   methods: {
@@ -122,22 +139,32 @@ export default {
       const taken = [];
       for (const didId of didIds) {
         const { trunk } = await this.getSmsRoute(didId);
-        const url = trunk?.attributes?.configuration?.attributes?.url;
-        let host = "";
-        try {
-          host = url
-            ? new URL(url).hostname
-            : "";
-        } catch {
-          // Not a URL: not a Pipedream endpoint.
-        }
-        if (host.endsWith(".pipedream.net") && url !== this.http.endpoint) {
-          taken.push(`${didId} (SMS trunk "${trunk.attributes.name}")`);
+        const otherSource = this.describeOtherSource(didId, trunk);
+        if (otherSource) {
+          taken.push(otherSource);
         }
       }
       if (taken.length) {
         throw new Error(`These numbers are already routed to another Pipedream source: ${taken.join(", ")}. Remove them from that source's **Numbers** first, or leave **Numbers** empty here and route them yourself.`);
       }
+    },
+    /**
+     * Describes the DID's SMS trunk when it points at another Pipedream
+     * endpoint, otherwise returns `null`.
+     */
+    describeOtherSource(didId, trunk) {
+      const url = trunk?.attributes?.configuration?.attributes?.url;
+      let host = "";
+      try {
+        host = url
+          ? new URL(url).hostname
+          : "";
+      } catch {
+        // Not a URL: not a Pipedream endpoint.
+      }
+      return host.endsWith(".pipedream.net") && url !== this.http.endpoint
+        ? `${didId} (SMS trunk "${trunk.attributes.name}")`
+        : null;
     },
     /**
      * Restores the SMS routing this source replaced and deletes its trunk.

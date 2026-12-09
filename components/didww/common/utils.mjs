@@ -1,9 +1,18 @@
 export const DEFAULT_PAGE_SIZE = 50;
 
-// SMS trunk configuration types that deliver inbound SMS to a destination.
+// SMS trunk configuration types that handle inbound SMS (`allow_in`).
+// Only `http_out` is outbound-only.
 export const INBOUND_SMS_TRUNK_TYPES = [
   "http_in",
   "sms_to_email",
+  "smpp_esme",
+  "smpp_smsc",
+];
+
+// Trunk configuration attributes that hold credentials.
+const SECRET_CONFIGURATION_KEYS = [
+  "auth_password",
+  "password",
 ];
 
 /**
@@ -25,6 +34,23 @@ export function flatten(resource) {
     type: resource.type,
     ...resource.attributes,
   };
+}
+
+/**
+ * Flattens a Voice IN or SMS trunk and masks the credentials in its
+ * configuration (SIP digest passwords, generated SMPP / HTTP OUT passwords).
+ */
+export function flattenTrunk(resource) {
+  const trunk = flatten(resource);
+  const attributes = trunk?.configuration?.attributes;
+  if (attributes) {
+    for (const key of SECRET_CONFIGURATION_KEYS) {
+      if (attributes[key]) {
+        attributes[key] = "********";
+      }
+    }
+  }
+  return trunk;
 }
 
 /**

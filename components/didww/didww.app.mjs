@@ -119,11 +119,11 @@ export default {
     smsTrunkId: {
       type: "string",
       label: "SMS Trunk",
-      description: "The SMS trunk that receives a DID's inbound SMS, e.g. `a3bb189e-8bf9-4888-9912-ace4e6543002`. Use the `id` of a trunk returned by **List SMS Trunks**, **Create SMS Trunk (Webhook)** or **Create SMS Trunk (Email)**. Only trunks that receive inbound SMS (`http_in`, `sms_to_email`) are listed.",
+      description: "The SMS trunk that receives a DID's inbound SMS, e.g. `a3bb189e-8bf9-4888-9912-ace4e6543002`. Use the `id` of a trunk returned by **List SMS Trunks**, **Create SMS Trunk (Webhook)** or **Create SMS Trunk (Email)**. Only trunks that receive inbound SMS are listed (every type except `http_out`).",
       async options({ page }) {
         const { data } = await this.listSmsTrunks({
           params: {
-            // Outbound-only trunk types (http_out, SMPP) cannot receive a DID's SMS.
+            // http_out trunks are outbound-only and cannot receive a DID's SMS.
             "filter[configuration.type]": INBOUND_SMS_TRUNK_TYPES.join(","),
             "page[number]": page + 1,
             "page[size]": DEFAULT_PAGE_SIZE,

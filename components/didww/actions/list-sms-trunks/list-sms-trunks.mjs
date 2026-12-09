@@ -1,6 +1,6 @@
 import didww from "../../didww.app.mjs";
 import {
-  INBOUND_SMS_TRUNK_TYPES, flatten, paginate,
+  INBOUND_SMS_TRUNK_TYPES, flattenTrunk, paginate,
 } from "../../common/utils.mjs";
 
 export default {
@@ -26,7 +26,7 @@ export default {
     inboundOnly: {
       type: "boolean",
       label: "Inbound Only",
-      description: "Only return trunks that receive inbound SMS (`http_in` webhooks and `sms_to_email`), the ones a DID can be routed to.",
+      description: "Only return trunks that receive inbound SMS (`http_in`, `sms_to_email`, `smpp_esme`, `smpp_smsc`), the ones a DID can be routed to. Passwords in the configuration are masked.",
       default: true,
     },
     maxResults: {
@@ -58,7 +58,7 @@ export default {
       max: this.maxResults,
     });
     for await (const item of items) {
-      trunks.push(flatten(item));
+      trunks.push(flattenTrunk(item));
     }
 
     $.export("$summary", `Found ${trunks.length} SMS trunk${trunks.length === 1
