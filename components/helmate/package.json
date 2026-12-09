@@ -1,0 +1,19 @@
+{
+  "name": "@pipedream/helmate",
+  "version": "0.0.1",
+  "description": "Pipedream Helmate components — construction management for small contractors",
+  "main": "helmate.app.mjs",
+  "keywords": [
+    "pipedream",
+    "helmate",
+    "construction"
+  ],
+  "homepage": "https://pipedream.com/apps/helmate",
+  "author": "Helmate <support@helmate.ai> (https://helmate.ai/en)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^3.1.1"
+  }
+}
