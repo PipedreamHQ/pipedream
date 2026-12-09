@@ -57,12 +57,12 @@ export default {
       });
       // The API keys both by address; arrays in input order are easier to loop over in a workflow.
       return {
-        results: ips.filter((ip) => results[ip])
+        results: ips.filter((ip) => Object.hasOwn(results, ip))
           .map((ip) => ({
             input: ip,
             ...this.withPartial(results[ip]),
           })),
-        errors: ips.filter((ip) => errors[ip])
+        errors: ips.filter((ip) => Object.hasOwn(errors, ip))
           .map((ip) => ({
             input: ip,
             ...errors[ip],

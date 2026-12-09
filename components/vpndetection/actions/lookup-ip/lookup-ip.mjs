@@ -24,16 +24,23 @@ export default {
       $,
       ip: this.ip,
     });
-    const found = [
+    const kinds = [
       "vpn",
       "tor",
       "relay",
       "hosting",
       "bot",
-    ].filter((kind) => response[`is_${kind}`] === true);
-    $.export("$summary", `${response.ip}: ${found.length
+    ];
+    const found = kinds.filter((kind) => response[`is_${kind}`] === true);
+    // A flag the plan doesn't answer is left out, which is no negative result.
+    const unchecked = kinds.filter((kind) => typeof response[`is_${kind}`] !== "boolean");
+    const flags = found.length
       ? found.join(", ")
-      : "no VPN, Tor, relay, hosting or bot flag"}`);
+      : "nothing flagged";
+    const note = unchecked.length
+      ? ` (not checked: ${unchecked.join(", ")})`
+      : "";
+    $.export("$summary", `${response.ip}: ${flags}${note}`);
     return response;
   },
 };
