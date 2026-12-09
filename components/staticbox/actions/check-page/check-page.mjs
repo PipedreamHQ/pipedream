@@ -18,7 +18,7 @@ export default {
     url: {
       type: "string",
       label: "Page URL",
-      description: "Enter a full HTTP or HTTPS URL you have permission to check, such as `https://example.com/`.",
+      description: "Enter a full HTTP or HTTPS URL you have permission to check, e.g. `https://example.com/`.",
     },
   },
   async run({ $ }) {
