@@ -33,6 +33,7 @@ const buildProp = (name, p, required) => {
       ? {
         ...base,
         type: "string[]",
+        format: "file-ref",
       }
       : {
         ...base,
@@ -138,8 +139,14 @@ export function convertAction({
       readOnlyHint: true,
     },
     type: "action",
+    ai: "optimized",
     props: {
       convertapi,
+      syncDir: {
+        type: "dir",
+        accessMode: "read-write",
+        sync: true,
+      },
     },
     methods: {
       _from() {
@@ -192,7 +199,7 @@ export function convertAction({
       const properties = (schema && schema.properties) || {};
 
       const data = new FormData();
-      let fileCount = 0;
+      const appended = new Set();
 
       for (const [
         paramName,
@@ -232,12 +239,15 @@ export function convertAction({
               contentType: metadata.contentType,
               knownLength: metadata.size,
             });
-            fileCount++;
+            appended.add(paramName);
           }
           continue;
         }
 
-        if (typeof value === "string" && value.trim() === "") {
+        // Only an empty string means "not set". A whitespace value can be
+        // meaningful (e.g. a tab or space Delimiter for CSV to Excel), so do not
+        // trim before deciding to omit it.
+        if (typeof value === "string" && value === "") {
           continue;
         }
         if (Array.isArray(value)) {
@@ -245,13 +255,21 @@ export function convertAction({
             continue;
           }
           value.forEach((item, i) => data.append(`${paramName}[${i}]`, `${item}`));
+          appended.add(paramName);
           continue;
         }
         data.append(paramName, `${value}`);
+        appended.add(paramName);
       }
 
-      if (!fileCount) {
-        throw new Error("Please provide at least one input file.");
+      // Validate that every required parameter was supplied. ConvertAPI marks a
+      // converter's mandatory inputs in the schema's `required` list. Some
+      // converters (e.g. HTML to PDF) require no file and instead accept a `Url`,
+      // so a blanket "at least one file" check would wrongly reject those.
+      const missingRequired = ((schema && schema.required) || [])
+        .filter((name) => !INTERNAL_PARAMS.has(name) && !appended.has(name));
+      if (missingRequired.length) {
+        throw new Error(`Missing required input: ${missingRequired.join(", ")}. Provide a file (URL or /tmp path) or a value for each.`);
       }
 
       const { Files } = await this.convertapi.convertFileToFormat({
