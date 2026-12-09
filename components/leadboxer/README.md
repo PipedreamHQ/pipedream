@@ -1,11 +1,13 @@
 # Overview
 
-The LeadBoxer API lets you track and score leads using web and email behavior data. With this API on Pipedream, you can automate the collection of lead insights, trigger actions based on lead scores or activities, and integrate this data into your CRM or other business tools. By tapping into webhooks and Pipedream's serverless platform, you can create workflows that react in real-time to lead interactions, enrich lead profiles, or sync information across multiple services.
+The LeadBoxer API identifies and enriches B2B companies and people. With LeadBoxer on Pipedream you can find the company behind an IP address, enrich a company domain, turn a work email into a professional profile, find people at a company by job title and their work email, and pull identified leads from your LeadBoxer datasets into any workflow. Lookups use credits from your LeadBoxer account; get a free API key at https://signup.leadboxer.com.
 
 # Example Use Cases
 
-- **Real-time Lead Scoring Alerts**: Use LeadBoxer data to monitor lead scores and set up alerts. When a lead hits a score threshold, trigger a workflow that sends a notification to Slack, alerting your sales team to follow up immediately.
+- **Enrich form fills**: When a new form submission or sign-up arrives, run **Lookup Work Email** and **Lookup Company Domain**, then add the person's title, seniority and company size to your CRM.
 
-- **Lead Activity-Based Email Campaigns**: Trigger personalized email campaigns in SendGrid based on specific actions or engagement levels tracked by LeadBoxer. For instance, if a lead views a key page on your site, automatically send them a tailored email sequence to nudge them down the sales funnel.
+- **Identify companies behind traffic**: For IP addresses from your server or API logs, run **Lookup IP Address** to see which companies are visiting, and post the interesting ones to Slack.
 
-- **CRM Lead Sync and Enrichment**: Sync lead data between LeadBoxer and your CRM, like Salesforce. When new leads are captured or existing leads show high engagement, update their records in Salesforce and enrich them with behavior data from LeadBoxer for a complete lead profile.
+- **Find the right contacts**: Use **Find People by Persona** to list the marketing or sales leaders at a target account, then **Find Work Email for Person** to get their email for outreach.
+
+- **Route website leads**: Use the **New Lead Added** source to start a workflow for every newly identified lead in your LeadBoxer dataset and send it to your CRM or sales channel.
