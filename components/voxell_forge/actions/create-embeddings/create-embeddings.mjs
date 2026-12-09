@@ -5,13 +5,14 @@ export default {
   key: "voxell_forge-create-embeddings",
   name: "Create Embeddings",
   version: "0.0.1",
+  type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: false,
   },
-  description: "Create vector embeddings via POST /v1/embed (accepts texts, model, and optional dim and input_type; returns embeddings, model, and usage). [See the documentation](https://voxell.ai/docs/#forge)",
-  type: "action",
+  description: "Create vector embeddings for one or more text inputs (accepts texts, model, and optional dim and input_type; returns embeddings, model, and usage). [See the documentation](https://voxell.ai/docs/#forge)",
   props: {
     voxellForge,
     texts: {
