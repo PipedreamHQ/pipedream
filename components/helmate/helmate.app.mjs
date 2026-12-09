@@ -13,7 +13,7 @@ export default {
     projectId: {
       type: "string",
       label: "Project",
-      description: "Helmate project id",
+      description: "Select a project or provide an ID from the **List Projects** action (`id`).",
       async options() {
         const { projects = [] } = await this.listProjects();
         return projects.map((p) => ({
@@ -38,9 +38,9 @@ export default {
     },
     _headers() {
       return {
-        Authorization: `Bearer ${this.$auth.api_key}`,
+        "Authorization": `Bearer ${this.$auth.api_key}`,
         "Content-Type": "application/json",
-        Accept: "application/json",
+        "Accept": "application/json",
       };
     },
     async _makeRequest({

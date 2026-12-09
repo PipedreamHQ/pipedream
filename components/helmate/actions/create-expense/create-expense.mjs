@@ -1,11 +1,13 @@
+import { ConfigurationError } from "@pipedream/platform";
 import helmate from "../../helmate.app.mjs";
 
 export default {
   key: "helmate-create-expense",
   name: "Create Expense",
-  description: "Create an expense on a Helmate project. [See the docs](https://helmate.ai/en/api).",
+  description: "Create an expense on a Helmate project. [See the documentation](https://helmate.ai/en/api).",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -44,9 +46,13 @@ export default {
     },
   },
   async run({ $ }) {
-    const amount = Number(this.amount);
-    if (Number.isNaN(amount)) {
-      throw new Error("Amount must be a number");
+    const rawAmount = this.amount;
+    if (rawAmount === "" || rawAmount === null || rawAmount === undefined || (typeof rawAmount === "string" && !rawAmount.trim())) {
+      throw new ConfigurationError("Amount is required");
+    }
+    const amount = Number(rawAmount);
+    if (!Number.isFinite(amount)) {
+      throw new ConfigurationError("Amount must be a finite number");
     }
     const response = await this.helmate.createExpense({
       $,

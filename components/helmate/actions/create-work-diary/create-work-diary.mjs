@@ -3,9 +3,10 @@ import helmate from "../../helmate.app.mjs";
 export default {
   key: "helmate-create-work-diary",
   name: "Create Work Diary",
-  description: "Create a work diary entry on a Helmate project. [See the docs](https://helmate.ai/en/api).",
+  description: "Create a work diary entry on a Helmate project. [See the documentation](https://helmate.ai/en/api).",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
