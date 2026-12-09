@@ -41,6 +41,17 @@ export default {
         path: `/info/openapi/${formatFrom}/to/*`,
       });
     },
+    async getConverterSchema({
+      $ = this, formatFrom, formatTo,
+    }) {
+      const doc = await this._makeRequest({
+        $,
+        path: `/info/openapi/${formatFrom}/to/${formatTo}`,
+      });
+      return doc
+        ?.paths?.[`/convert/${formatFrom}/to/${formatTo}`]
+        ?.post?.requestBody?.content?.["multipart/form-data"]?.schema;
+    },
     convertFileToFormat({
       formatFrom, formatTo, ...opts
     }) {
