@@ -1,0 +1,80 @@
+import postsyncer from "../../postsyncer.app.mjs";
+import { SOCIAL_PROVIDERS } from "../../common/constants.mjs";
+
+export default {
+  key: "postsyncer-create-connect-link",
+  name: "Create Account Connect Link",
+  description: "Creates a link where a client connects their social account without a PostSyncer login. [See the documentation](https://postsyncer.com/docs/api-reference/accounts/create-connect-link).",
+  version: "0.0.1",
+  type: "action",
+  annotations: {
+    destructiveHint: false,
+    openWorldHint: true,
+    readOnlyHint: false,
+  },
+  props: {
+    postsyncer,
+    workspaceId: {
+      propDefinition: [
+        postsyncer,
+        "workspaceId",
+      ],
+    },
+    provider: {
+      type: "string",
+      label: "Social Network",
+      description: "The social network the client will connect.",
+      options: SOCIAL_PROVIDERS,
+    },
+    mastodonInstance: {
+      type: "string",
+      label: "Mastodon Server",
+      description: "Required for Mastodon (for example `mastodon.social`).",
+      optional: true,
+    },
+    headless: {
+      type: "boolean",
+      label: "Headless OAuth Redirect",
+      description: "Skip the hosted landing page and redirect straight to the social network OAuth screen (OAuth networks only).",
+      optional: true,
+      default: false,
+    },
+    redirectUrl: {
+      type: "string",
+      label: "Redirect URL",
+      description: "Optional HTTPS URL where your user is sent back after connecting or cancelling.",
+      optional: true,
+    },
+    callbackState: {
+      type: "string",
+      label: "Callback State",
+      description: "Opaque correlation token echoed back in the redirect query (`?state=...`) and `account.connected` webhook payload.",
+      optional: true,
+    },
+  },
+  async run({ $ }) {
+    const data = {
+      workspace_id: Number(this.workspaceId),
+      provider: this.provider,
+    };
+    if (this.mastodonInstance && this.mastodonInstance.trim() !== "") {
+      data.mastodon_instance = this.mastodonInstance.trim();
+    }
+    if (this.headless) {
+      data.headless = true;
+    }
+    if (this.redirectUrl && this.redirectUrl.trim() !== "") {
+      data.redirect_url = this.redirectUrl.trim();
+    }
+    if (this.callbackState && this.callbackState.trim() !== "") {
+      data.callback_state = this.callbackState.trim();
+    }
+
+    const response = await this.postsyncer.createConnectLink({
+      $,
+      data,
+    });
+    $.export("$summary", `Created ${this.provider} connect link #${response.id}`);
+    return response;
+  },
+};
