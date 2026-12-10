@@ -12,6 +12,7 @@ export const INBOUND_SMS_TRUNK_TYPES = [
 // Trunk configuration attributes that hold credentials.
 const SECRET_CONFIGURATION_KEYS = [
   "auth_password",
+  "incoming_auth_password",
   "password",
 ];
 
@@ -38,7 +39,8 @@ export function flatten(resource) {
 
 /**
  * Flattens a Voice IN or SMS trunk and masks the credentials in its
- * configuration (SIP digest passwords, generated SMPP / HTTP OUT passwords).
+ * configuration (SIP digest and generated SIP registration passwords,
+ * generated SMPP / HTTP OUT passwords).
  */
 export function flattenTrunk(resource) {
   const trunk = flatten(resource);
