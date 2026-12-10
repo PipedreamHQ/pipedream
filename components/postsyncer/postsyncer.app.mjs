@@ -61,6 +61,14 @@ export default {
         });
       },
     },
+    perPage: {
+      type: "integer",
+      label: "Limit",
+      description: "Number of items to return per page from 1 to 100 (e.g. `25`).",
+      optional: true,
+      min: 1,
+      max: 100,
+    },
   },
   methods: {
     _baseUrl() {

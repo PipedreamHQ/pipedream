@@ -1,4 +1,5 @@
 import postsyncer from "../../postsyncer.app.mjs";
+import { COMMENT_SOURCES } from "../../common/constants.mjs";
 
 export default {
   key: "postsyncer-list-comments",
@@ -29,24 +30,30 @@ export default {
           workspaceId: c.workspaceId,
         }),
       ],
+    },
+    source: {
+      type: "string",
+      label: "Comment Source",
+      description: "Which comments to return: `SOCIAL` for social network comments (default), `INTERNAL` for team notes, approval notes, and share-link comments, or `APPROVAL`/`PUBLIC_SHARE` for one kind (e.g. `SOCIAL` or `INTERNAL`).",
+      options: COMMENT_SOURCES,
       optional: true,
+      default: "SOCIAL",
     },
     perPage: {
-      type: "integer",
-      label: "Limit",
-      description: "Number of comments to return per page (e.g. `25`).",
-      optional: true,
+      propDefinition: [
+        postsyncer,
+        "perPage",
+      ],
+      description: "Number of comments to return per page from 1 to 100 (e.g. `25`).",
       default: 25,
-      min: 1,
-      max: 100,
     },
   },
   async run({ $ }) {
     const response = await this.postsyncer.listComments({
       $,
       params: {
-        workspace_id: this.workspaceId,
         post_id: this.postId,
+        source: this.source,
         per_page: this.perPage,
       },
     });

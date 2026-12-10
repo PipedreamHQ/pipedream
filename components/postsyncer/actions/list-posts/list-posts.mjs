@@ -40,13 +40,12 @@ export default {
       optional: true,
     },
     perPage: {
-      type: "integer",
-      label: "Limit",
-      description: "Number of posts to return from 1 to 100 (e.g. `50`).",
-      optional: true,
+      propDefinition: [
+        postsyncer,
+        "perPage",
+      ],
+      description: "Number of posts to return per page from 1 to 100 (e.g. `50`).",
       default: 50,
-      min: 1,
-      max: 100,
     },
   },
   async run({ $ }) {

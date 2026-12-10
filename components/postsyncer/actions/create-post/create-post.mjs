@@ -47,7 +47,7 @@ export default {
     media: {
       type: "string[]",
       label: "Media URLs or Library IDs",
-      description: "Public HTTPS image/video/document URLs or PostSyncer media library IDs (e.g. `[\"https://example.com/photo.jpg\", \"9051\"]`).",
+      description: "Public HTTPS image/video/document URLs or PostSyncer media library IDs returned by **Import Media From URL** (`media[].id`, e.g. `[\"https://example.com/photo.jpg\", \"9051\"]`).",
       optional: true,
     },
     scheduleDate: {

@@ -76,6 +76,25 @@ export const SCHEDULE_TYPES = [
   },
 ];
 
+export const COMMENT_SOURCES = [
+  {
+    label: "Social Comments",
+    value: "SOCIAL",
+  },
+  {
+    label: "Team Notes & Approval Comments",
+    value: "INTERNAL",
+  },
+  {
+    label: "Approval Comments Only",
+    value: "APPROVAL",
+  },
+  {
+    label: "Public Share Comments Only",
+    value: "PUBLIC_SHARE",
+  },
+];
+
 export const WEBHOOK_EVENTS = [
   {
     label: "Post Published",

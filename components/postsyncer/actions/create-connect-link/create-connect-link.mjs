@@ -25,7 +25,7 @@ export default {
       type: "string",
       label: "Social Network",
       description: "The social network the client will connect (e.g. `instagram` or `linkedin`).",
-      options: SOCIAL_PROVIDERS,
+      options: SOCIAL_PROVIDERS.filter(({ value }) => value !== "snapchat"),
     },
     mastodonInstance: {
       type: "string",
