@@ -3,8 +3,9 @@ import fomo from "../../fomo.app.mjs";
 export default {
   name: "Create Event",
   version: "0.0.2",
+  ai: "optimized",
   key: "fomo-create-event",
-  description: "Creates an event. [See docs here](https://docs.usefomo.com/reference/create)",
+  description: "Creates an event. [See the documentation](https://docs.usefomo.com/reference/create)",
   type: "action",
   props: {
     fomo,
