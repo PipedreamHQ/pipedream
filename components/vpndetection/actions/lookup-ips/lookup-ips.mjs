@@ -8,6 +8,7 @@ export default {
   description: "Check up to 1,000 IP addresses in one call for VPN, Tor, relay, proxy, hosting and bot use. More than one address in a call needs a key on a paid plan. [See the documentation](https://docs.vpndetection.io/api/lookup/lookupBatch)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

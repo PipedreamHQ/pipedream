@@ -6,6 +6,7 @@ export default {
   description: "Check whether an IP address is a VPN, Tor, relay, proxy, hosting or bot address, with its location and ASN. A free key answers the VPN, Tor and relay flags; a paid plan, or a new account's trial, adds the rest and the detail behind each. [See the documentation](https://docs.vpndetection.io/api/lookup/lookupIp)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -37,9 +38,12 @@ export default {
     const flags = found.length
       ? found.join(", ")
       : "nothing flagged";
-    const note = unchecked.length
-      ? ` (not checked: ${unchecked.join(", ")})`
-      : "";
+    let note = "";
+    if (unchecked.length) {
+      note = ` (not checked: ${unchecked.join(", ")})`;
+    } else if (response.partial) {
+      note = " (partial: the plan leaves some flags out)";
+    }
     $.export("$summary", `${response.ip}: ${flags}${note}`);
     return response;
   },
