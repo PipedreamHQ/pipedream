@@ -2,17 +2,19 @@ import openai from "../../openai.app.mjs";
 import common from "../common/common.mjs";
 import constants from "../../common/constants.mjs";
 
+const DEFAULT_CHAT_MODEL = "gpt-6-luna";
+
 export default {
   ...common,
   name: "Chat",
-  version: "0.3.6",
+  version: "0.3.7",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: false,
   },
   key: "openai-chat",
-  description: "The Chat API, using the `gpt-3.5-turbo` or `gpt-4` model. [See the documentation](https://platform.openai.com/docs/api-reference/chat)",
+  description: "Create a Chat Completion using an OpenAI model. [See the documentation](https://platform.openai.com/docs/api-reference/chat)",
   type: "action",
   props: {
     openai,
@@ -26,6 +28,13 @@ export default {
         openai,
         "chatCompletionModelId",
       ],
+      default: DEFAULT_CHAT_MODEL,
+      async options() {
+        const models = await this.openai.models({});
+        return models
+          .map(({ id }) => id)
+          .filter((id) => id === DEFAULT_CHAT_MODEL || /4o|o[1-9]|4\.1|gpt-5/i.test(id));
+      },
     },
     userMessage: {
       label: "User Message",
@@ -150,6 +159,15 @@ export default {
   },
   async run({ $ }) {
     const args = await this._getChatArgs();
+    if (args.model === DEFAULT_CHAT_MODEL) {
+      // GPT-6 Luna supports Chat Completions function tools and sampling
+      // parameters only when reasoning is disabled.
+      args.reasoning_effort = "none";
+      if (args.max_tokens !== undefined) {
+        args.max_completion_tokens = args.max_tokens;
+        delete args.max_tokens;
+      }
+    }
 
     const response = await this.openai.createChatCompletion({
       $,
