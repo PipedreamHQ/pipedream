@@ -5,9 +5,10 @@ import { SCHEDULE_TYPES } from "../../common/constants.mjs";
 export default {
   key: "postsyncer-create-post",
   name: "Create Post",
-  description: "Creates, schedules, queues, or immediately publishes a social media post across selected accounts. [See the documentation](https://postsyncer.com/docs/api-reference/posts/create-post).",
+  description: "Creates, schedules, queues, or immediately publishes a social media post across selected accounts. [See the documentation](https://postsyncer.com/docs/api-reference/posts/create).",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -24,14 +25,14 @@ export default {
     scheduleType: {
       type: "string",
       label: "Schedule Type",
-      description: "Whether to schedule, publish immediately, or save as a draft.",
+      description: "Whether to schedule, publish immediately, or save as a draft (e.g. `schedule`, `publish_now`, or `draft`).",
       options: SCHEDULE_TYPES,
       default: "schedule",
     },
     text: {
       type: "string",
       label: "Post Text",
-      description: "The text content of the post. Required unless media is attached.",
+      description: "The text content of the post (e.g. `Spring menu drops Friday!`). Required unless media is attached.",
       optional: true,
     },
     accountIds: {
@@ -46,50 +47,50 @@ export default {
     media: {
       type: "string[]",
       label: "Media URLs or Library IDs",
-      description: "Public HTTPS image, video, or document URLs (Google Drive and Dropbox share links supported), or PostSyncer media library IDs.",
+      description: "Public HTTPS image/video/document URLs or PostSyncer media library IDs (e.g. `[\"https://example.com/photo.jpg\", \"9051\"]`).",
       optional: true,
     },
     scheduleDate: {
       type: "string",
       label: "Schedule Date (YYYY-MM-DD)",
-      description: "Date to publish when Schedule Type is `schedule`. Leave empty to use the workspace next free queue slot.",
+      description: "Date to publish when Schedule Type is `schedule` (e.g. `2030-03-15`). Must be supplied together with `scheduleTime`; leave both empty to use the workspace next free queue slot.",
       optional: true,
     },
     scheduleTime: {
       type: "string",
       label: "Schedule Time (HH:MM 24h)",
-      description: "24-hour time to publish when Schedule Type is `schedule`.",
+      description: "24-hour time to publish when Schedule Type is `schedule` (e.g. `09:00`). Must be supplied together with `scheduleDate`.",
       optional: true,
     },
     scheduleTimezone: {
       type: "string",
       label: "Schedule Timezone (IANA)",
-      description: "Optional IANA timezone (for example `America/New_York` or `UTC`).",
+      description: "Optional IANA timezone (e.g. `America/New_York` or `UTC`).",
       optional: true,
     },
     firstComment: {
       type: "string",
       label: "First Comment",
-      description: "Optional follow-up comment posted after the post publishes.",
+      description: "Optional follow-up comment posted after the post publishes (e.g. `Link in bio!`).",
       optional: true,
     },
     firstCommentDelay: {
       type: "integer",
       label: "First Comment Delay (Minutes)",
-      description: "Minutes to wait before posting the first comment (defaults to 1).",
+      description: "Minutes to wait before posting the first comment (e.g. `1`). Defaults to `1`.",
       optional: true,
       default: 1,
     },
     idempotencyKey: {
       type: "string",
       label: "Idempotency Key",
-      description: "Optional unique key (up to 128 chars) so retries never create duplicate posts.",
+      description: "Optional unique key up to 128 characters so retries never create duplicate posts (e.g. `launch-post-2030-03-15`).",
       optional: true,
     },
   },
   async run({ $ }) {
     const primary = {};
-    if (this.text) {
+    if (this.text && this.text.trim() !== "") {
       primary.text = this.text;
     }
     const parsedMedia = (this.media || [])
@@ -125,19 +126,28 @@ export default {
       content,
     };
 
-    const accounts = (this.accountIds || [])
-      .map((id) => ({
-        id: Number(id),
-      }))
-      .filter((a) => Number.isFinite(a.id) && a.id > 0);
-    if (accounts.length > 0) {
+    if (Array.isArray(this.accountIds) && this.accountIds.length > 0) {
+      const accounts = this.accountIds.map((raw) => {
+        const id = Number(raw);
+        if (!Number.isInteger(id) || id <= 0) {
+          throw new ConfigurationError(`Invalid account ID "${raw}". Account IDs must be positive integers.`);
+        }
+        return {
+          id,
+        };
+      });
       data.accounts = accounts;
     }
 
-    if (data.schedule_type === "schedule" && this.scheduleDate && this.scheduleTime) {
+    const scheduleDate = (this.scheduleDate || "").trim();
+    const scheduleTime = (this.scheduleTime || "").trim();
+    if (data.schedule_type === "schedule" && (scheduleDate !== "" || scheduleTime !== "")) {
+      if (scheduleDate === "" || scheduleTime === "") {
+        throw new ConfigurationError("Provide both `scheduleDate` and `scheduleTime` together, or leave both empty to use the next free queue slot.");
+      }
       data.schedule_for = {
-        date: this.scheduleDate.trim(),
-        time: this.scheduleTime.trim(),
+        date: scheduleDate,
+        time: scheduleTime,
         ...(this.scheduleTimezone && this.scheduleTimezone.trim() !== ""
           ? {
             timezone: this.scheduleTimezone.trim(),

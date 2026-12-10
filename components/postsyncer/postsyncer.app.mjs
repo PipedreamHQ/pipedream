@@ -7,7 +7,7 @@ export default {
     workspaceId: {
       type: "integer",
       label: "Workspace",
-      description: "Select a PostSyncer workspace.",
+      description: "Select a PostSyncer workspace or pass an `id` returned by **List Workspaces** (e.g. `12`).",
       async options() {
         const workspaces = await this.listWorkspaces();
         return (workspaces || []).map((ws) => ({
@@ -19,7 +19,7 @@ export default {
     accountIds: {
       type: "integer[]",
       label: "Accounts",
-      description: "Social accounts to publish to. Leave empty to use the workspace default accounts.",
+      description: "Social account IDs returned by **List Accounts** (`id`, e.g. `[101, 102]`). Leave empty to use the workspace default accounts.",
       optional: true,
       async options({ workspaceId }) {
         if (!workspaceId) {
@@ -39,11 +39,15 @@ export default {
     postId: {
       type: "integer",
       label: "Post ID",
-      description: "The ID of the PostSyncer post.",
-      async options({ workspaceId }) {
+      description: "The ID of the PostSyncer post, returned by **List Posts** (`data[].id`, e.g. `4182`).",
+      async options({
+        page, workspaceId,
+      }) {
+        const currentPage = (page ?? 0) + 1;
         const response = await this.listPosts({
           params: {
             workspace_id: workspaceId,
+            page: currentPage,
             per_page: 25,
           },
         });
@@ -128,6 +132,12 @@ export default {
       return this._makeRequest({
         method: "POST",
         path: "/media/upload/url",
+        ...opts,
+      });
+    },
+    listComments(opts = {}) {
+      return this._makeRequest({
+        path: "/comments",
         ...opts,
       });
     },

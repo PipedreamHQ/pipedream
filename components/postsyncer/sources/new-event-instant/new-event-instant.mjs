@@ -28,7 +28,7 @@ export default {
     events: {
       type: "string[]",
       label: "Events",
-      description: "Select one or more PostSyncer webhook events to listen for.",
+      description: "Select one or more PostSyncer webhook events to listen for (e.g. `[\"post.published\", \"post.failed\"]`).",
       options: WEBHOOK_EVENTS,
     },
   },
@@ -42,6 +42,9 @@ export default {
           events: this.events,
         },
       });
+      if (!response?.id || !response?.secret) {
+        throw new Error("PostSyncer did not return a webhook ID and signing secret.");
+      }
       this._setWebhookId(response.id);
       this._setSecret(response.secret);
     },

@@ -3,9 +3,10 @@ import postsyncer from "../../postsyncer.app.mjs";
 export default {
   key: "postsyncer-delete-post",
   name: "Delete Post",
-  description: "Deletes a post by ID. This action cannot be undone. [See the documentation](https://postsyncer.com/docs/api-reference/posts/delete-post).",
+  description: "Deletes a post by ID. This action cannot be undone. [See the documentation](https://postsyncer.com/docs/api-reference/posts/delete).",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: true,
     openWorldHint: true,

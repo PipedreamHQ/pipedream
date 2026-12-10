@@ -3,9 +3,10 @@ import postsyncer from "../../postsyncer.app.mjs";
 export default {
   key: "postsyncer-reply-to-comment",
   name: "Create or Reply to Comment",
-  description: "Replies publicly to a social comment (when Parent Comment ID is set) or adds an internal team note on a post. [See the documentation](https://postsyncer.com/docs/api-reference/comments/create-comment).",
+  description: "Replies publicly to a social comment (when Parent Comment ID is set) or adds an internal team note on a post. [See the documentation](https://postsyncer.com/docs/api-reference/comments/create).",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -32,12 +33,12 @@ export default {
     content: {
       type: "string",
       label: "Comment Text",
-      description: "The text of the reply or team note.",
+      description: "The text of the reply or team note (e.g. `Thanks for stopping by!`).",
     },
     parentCommentId: {
       type: "integer",
       label: "Parent Comment ID",
-      description: "Set to reply publicly under a social comment; leave blank for an internal team note.",
+      description: "Optional `data[].id` returned by **List Comments** for the same post (e.g. `700`). Public replies require a parent comment with `source: \"SOCIAL\"`; leave blank for an internal team note.",
       optional: true,
     },
   },
