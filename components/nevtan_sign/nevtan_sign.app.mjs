@@ -8,7 +8,7 @@ export default {
     workspaceId: {
       type: "string",
       label: "Workspace ID",
-      description: "The ID of the workspace to act on, sent as the `X-Workspace-Id` header. Leave blank to use the personal workspace of the account that owns the API key.",
+      description: "The ID of the workspace to act on (e.g., `66f0a1b2c3d4e5f6a7b8c9d0`), sent as the `X-Workspace-Id` header. Leave blank to use the personal workspace of the account that owns the API key. This app has no workspace lookup action, so copy the workspace ID from the workspace settings page in the NevTan Sign dashboard.",
       optional: true,
     },
     envelopeId: {
