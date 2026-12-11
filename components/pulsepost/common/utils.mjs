@@ -1,4 +1,5 @@
 import { ConfigurationError } from "@pipedream/platform";
+import constants from "./constants.mjs";
 
 function parseList(value) {
   if (value === undefined || value === null || value === "") {
@@ -30,7 +31,25 @@ function parseObject(value, label) {
   return parsed;
 }
 
+function normalizePost(post) {
+  const state = String(post.state || post.status || "");
+  return {
+    id: post.id,
+    content: post.content ?? post.body ?? "",
+    publish_date: post.publishDate || post.scheduledAt || null,
+    state: constants.STATE_ALIASES[state] || state,
+    release_url: post.releaseURL || null,
+    group: post.group || null,
+    channel_id: post.integration?.id || post.channelId || null,
+    channel_name: post.integration?.name || null,
+    channel_provider: post.integration?.providerIdentifier
+      || post.integration?.provider
+      || null,
+  };
+}
+
 export default {
   parseList,
   parseObject,
+  normalizePost,
 };

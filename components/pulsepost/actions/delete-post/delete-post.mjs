@@ -11,17 +11,18 @@ export default {
     readOnlyHint: false,
   },
   type: "action",
+  ai: "optimized",
   props: {
     pulsepost,
     postId: {
       type: "string",
       label: "Post ID",
-      description: "The post ID from **Create Post**, **List Posts** or the **New Post** source",
+      description: "The ID to delete. For ID Type `post`, use the `id` field from **Create Post**, **List Posts** or the **New Post** source; for ID Type `group`, use the `group` field from **List Posts**. Example: `cmexample0000000000000001`",
     },
     idType: {
       type: "string",
       label: "ID Type",
-      description: "Delete a single post, or every post in a group (classic API keys only)",
+      description: "Delete a single post, or every post in a group (classic API keys only). Example: `post`",
       options: [
         {
           label: "Post ID",

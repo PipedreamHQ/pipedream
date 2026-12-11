@@ -14,6 +14,7 @@ export default {
     readOnlyHint: false,
   },
   type: "action",
+  ai: "optimized",
   props: {
     pulsepost,
     channelIds: {
@@ -25,12 +26,12 @@ export default {
     content: {
       type: "string",
       label: "Content",
-      description: "The text of the post",
+      description: "The text of the post, e.g. `Our new feature is live! https://nindzia.com`",
     },
     type: {
       type: "string",
       label: "Post Type",
-      description: "Draft keeps the post in your PulsePost calendar for review",
+      description: "Draft keeps the post in your PulsePost calendar for review; Schedule publishes at **Date**; Publish Now posts right away. Example: `schedule`",
       options: constants.POST_TYPE_OPTIONS,
       default: "draft",
     },
@@ -43,31 +44,31 @@ export default {
     mediaUrls: {
       type: "string[]",
       label: "Media URLs",
-      description: "Public image or video URLs to attach",
+      description: "Public image or video URLs to attach, e.g. `[\"https://example.com/photo.jpg\"]`",
       optional: true,
     },
     comments: {
       type: "string[]",
       label: "Thread Replies",
-      description: "Optional follow-up posts or first comments, in order",
+      description: "Optional follow-up posts or first comments, in order, e.g. `[\"Link in the first comment: https://nindzia.com\"]`",
       optional: true,
     },
     tags: {
       type: "string[]",
       label: "Tags",
-      description: "Optional PulsePost tags",
+      description: "Optional PulsePost tags (classic API keys only), e.g. `[\"launch\", \"promo\"]`",
       optional: true,
     },
     settings: {
       type: "object",
       label: "Provider Settings",
-      description: "Optional network-specific settings as a JSON object",
+      description: "Optional network-specific settings as a JSON object, e.g. `{\"title\": \"My video\", \"privacy\": \"public\"}`",
       optional: true,
     },
     shortLink: {
       type: "boolean",
       label: "Shorten Links",
-      description: "Shorten URLs in the post content",
+      description: "Shorten URLs in the post content (classic API keys only). Example: `false`",
       optional: true,
       default: false,
     },

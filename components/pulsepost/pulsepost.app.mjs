@@ -2,6 +2,7 @@ import {
   axios, ConfigurationError,
 } from "@pipedream/platform";
 import constants from "./common/constants.mjs";
+import utils from "./common/utils.mjs";
 
 export default {
   type: "app",
@@ -10,7 +11,7 @@ export default {
     channelIds: {
       type: "string[]",
       label: "Channels",
-      description: "The connected PulsePost channels to post to",
+      description: "The connected PulsePost channels to post to. Use **List Channels** and read its `id` field, e.g. `[\"cmexample0000000000000000\"]`",
       async options() {
         const channels = await this.listChannels();
         return channels.map((channel) => ({
@@ -22,7 +23,7 @@ export default {
     channelId: {
       type: "string",
       label: "Channel",
-      description: "Only include posts on this channel. Leave empty for all channels.",
+      description: "Only include posts on this channel. Leave empty for all channels. Use **List Channels** and read its `id` field, e.g. `cmexample0000000000000000`",
       optional: true,
       async options() {
         const channels = await this.listChannels();
@@ -35,7 +36,7 @@ export default {
     state: {
       type: "string",
       label: "Status",
-      description: "Only include posts in this status. Leave empty for any status.",
+      description: "Only include posts in this status. Leave empty for any status. Example: `PUBLISHED`",
       optional: true,
       options: constants.POST_STATE_OPTIONS,
     },
@@ -141,23 +142,7 @@ export default {
         params,
         ...opts,
       });
-      return (response?.posts || []).map((post) => this._flattenPost(post));
-    },
-    _flattenPost(post) {
-      const state = String(post.state || post.status || "");
-      return {
-        id: post.id,
-        content: post.content ?? post.body ?? "",
-        publish_date: post.publishDate || post.scheduledAt || null,
-        state: constants.STATE_ALIASES[state] || state,
-        release_url: post.releaseURL || null,
-        group: post.group || null,
-        channel_id: post.integration?.id || post.channelId || null,
-        channel_name: post.integration?.name || null,
-        channel_provider: post.integration?.providerIdentifier
-          || post.integration?.provider
-          || null,
-      };
+      return (response?.posts || []).map((post) => utils.normalizePost(post));
     },
     async uploadFromUrl({
       url, ...opts
@@ -189,6 +174,14 @@ export default {
       $, channelIds, content, type, date, mediaUrls = [], comments = [], tags = [],
       settings = {}, shortLink = false,
     }) {
+      if (this._isV2()) {
+        if (tags.length) {
+          throw new ConfigurationError("Tags are not supported with PulsePost v2 API keys (pp_...). Remove the tags or use a classic API key.");
+        }
+        if (shortLink) {
+          throw new ConfigurationError("Shorten Links is not supported with PulsePost v2 API keys (pp_...). Turn it off or use a classic API key.");
+        }
+      }
       const channels = await this.listChannels({
         $,
       });
@@ -279,6 +272,9 @@ export default {
     deletePost({
       postId, byGroup = false, ...opts
     }) {
+      if (this._isV2() && byGroup) {
+        throw new ConfigurationError("Group deletion is not supported with PulsePost v2 API keys (pp_...). Use ID Type `post` or a classic API key.");
+      }
       const id = encodeURIComponent(postId);
       return this._makeRequest({
         method: "DELETE",

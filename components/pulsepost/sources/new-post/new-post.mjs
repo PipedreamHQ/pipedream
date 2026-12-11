@@ -57,9 +57,12 @@ export default {
             : 0));
     },
     generateMeta(post) {
+      const text = String(post.content || post.id)
+        .replace(/\s*[\r\n]+\s*/g, " ")
+        .trim();
       return {
         id: post.id,
-        summary: `New post: ${String(post.content || post.id).slice(0, 60)}`,
+        summary: `New post: ${text.slice(0, 60)}`,
         ts: Date.parse(post.publish_date) || Date.now(),
       };
     },
