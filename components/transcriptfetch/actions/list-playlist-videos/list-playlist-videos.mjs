@@ -3,9 +3,10 @@ import app from "../../transcriptfetch.app.mjs";
 export default {
   key: "transcriptfetch-list-playlist-videos",
   name: "List Playlist Videos",
-  description: "Lists the videos in a YouTube or TikTok playlist. Each video can be passed to Get Transcript. [See the documentation](https://transcriptfetch.com/docs/youtube/playlist)",
+  description: "Lists the videos in a YouTube or TikTok playlist. Each video can be passed to **Get Transcript**. [See the documentation](https://transcriptfetch.com/docs/youtube/playlist)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

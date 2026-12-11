@@ -6,6 +6,7 @@ export default {
   description: "Returns how many credits your TranscriptFetch account has left. Checking the balance costs nothing. [See the documentation](https://transcriptfetch.com/docs/account/usage)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

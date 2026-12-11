@@ -3,9 +3,10 @@ import app from "../../transcriptfetch.app.mjs";
 export default {
   key: "transcriptfetch-list-channel-videos",
   name: "List Channel Videos",
-  description: "Lists the latest videos of a YouTube channel, or of a TikTok or Instagram profile, newest first. Each video can be passed to Get Transcript. [See the documentation](https://transcriptfetch.com/docs/youtube/channel-videos)",
+  description: "Lists the latest videos of a YouTube channel, or of a TikTok or Instagram profile, newest first. Each video can be passed to **Get Transcript**. [See the documentation](https://transcriptfetch.com/docs/youtube/channel-videos)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
