@@ -12889,6 +12889,12 @@ importers:
         specifier: ^3.3.1
         version: 3.3.1
 
+  components/pulsepost:
+    dependencies:
+      '@pipedream/platform':
+        specifier: ^3.4.0
+        version: 3.4.0
+
   components/pulsetic:
     dependencies:
       '@pipedream/platform':
