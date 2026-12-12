@@ -56,7 +56,7 @@ export default {
   key: "servicenow-get-catalog-ui-policies",
   name: "Get Catalog UI Policies",
   description: "Retrieve catalog UI policy actions for a ServiceNow catalog item (visibility, mandatory, and read-only rules), including the policies of the variable sets the item uses. Each action includes its parent `catalog_ui_policy` record, including `catalog_conditions`; a policy from a variable set has `variable_set` set instead of `catalog_item`. If the policy table denies access, this reads the same Service Portal form available to the connected employee and returns only its normalized policy fields and starting field visibility. If only the item's variable sets can't be read, it returns the item's own policies and the summary says variable-set policies were not checked. Run **Search Catalog Items** first to obtain the item `sys_id`. Use with **Get Catalog Item Variables** when building a form, then **Add Item to Cart** or **Checkout Order Guide**. [See the documentation](https://www.servicenow.com/docs/r/zurich/api-reference/rest-apis/c_ServiceCatalogAPI.html)",
-  version: "0.1.2",
+  version: "0.2.0",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -120,11 +120,23 @@ export default {
       }));
     } catch (error) {
       if (requestErrorStatus(error) !== 403) throw error;
-      const page = await this.servicenow.getCatalogItemPortalPage({
-        $,
-        catalogItemSysId,
-      });
-      const rows = portalUiPolicyRows(page, catalogItemSysId)
+      const [
+        page,
+        variableResponse,
+      ] = await Promise.all([
+        this.servicenow.getCatalogItemPortalPage({
+          $,
+          catalogItemSysId,
+        }),
+        this.servicenow.getCatalogItemVariables({
+          $,
+          catalogItemSysId,
+        }),
+      ]);
+      const variables = Array.isArray(variableResponse)
+        ? variableResponse
+        : variableResponse?.variables;
+      const rows = portalUiPolicyRows(page, catalogItemSysId, variables)
         .slice(0, this.limit || undefined);
       $.export("$summary", `Retrieved ${rows.length} catalog UI policy action(s) for ${catalogItemSysId} from the employee's Service Portal form after the policy table denied access.`);
       return rows;

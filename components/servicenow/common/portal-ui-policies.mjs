@@ -3,6 +3,12 @@ const MAX_FIELDS = 1_000;
 const MAX_POLICIES = 500;
 const MAX_ACTIONS = 1_000;
 const MAX_STRING_LENGTH = 8_192;
+const MAX_VARIABLE_NODES = 1_000;
+const MAX_CHOICES = 1_000;
+const STATIC_CHOICE_TYPES = new Set([
+  3,
+  5,
+]);
 
 const HIDDEN_POLICY_ID = "portal_starting_visibility";
 const SYS_ID = /^[0-9a-f]{32}$/;
@@ -18,6 +24,50 @@ function stringValue(value, label) {
     throw new Error(`ServiceNow portal ${label} exceeds ${MAX_STRING_LENGTH} characters.`);
   }
   return result;
+}
+
+function booleanFlag(value, label) {
+  if (value == null || value === "" || value === false || value === "false") return false;
+  if (value === true || value === "true") return true;
+  throw new Error(`ServiceNow portal ${label} is not a boolean value.`);
+}
+
+function declaredChoiceValues(variables) {
+  if (!Array.isArray(variables)) {
+    throw new Error("ServiceNow catalog variables are missing.");
+  }
+  const pending = [
+    ...variables,
+  ];
+  const choicesByName = new Map();
+  let visited = 0;
+  while (pending.length) {
+    if (++visited > MAX_VARIABLE_NODES) {
+      throw new Error(`ServiceNow catalog item exceeds ${MAX_VARIABLE_NODES} variable nodes.`);
+    }
+    const variable = pending.pop();
+    if (!variable || typeof variable !== "object" || Array.isArray(variable)) continue;
+    if (Array.isArray(variable.children)) pending.push(...variable.children);
+    const name = stringValue(variable.name, "variable name").trim();
+    if (!name) continue;
+    if (choicesByName.has(name)) {
+      // Duplicate names are ambiguous, so neither variable can authorize a value.
+      choicesByName.set(name, null);
+      continue;
+    }
+    choicesByName.set(name, null);
+    if (!STATIC_CHOICE_TYPES.has(Number(variable.type)) || !Array.isArray(variable.choices)) continue;
+    if (variable.choices.length > MAX_CHOICES) {
+      throw new Error(`ServiceNow catalog variable exceeds ${MAX_CHOICES} choices.`);
+    }
+    choicesByName.set(name, new Set(variable.choices.map((choice) => {
+      if (!choice || typeof choice !== "object" || Array.isArray(choice)) {
+        throw new Error("ServiceNow catalog variable has a malformed choice.");
+      }
+      return stringValue(choice.value, "choice value");
+    })));
+  }
+  return choicesByName;
 }
 
 function matchingItems(page, catalogItemSysId) {
@@ -68,11 +118,13 @@ function policyConditions(policy) {
     if (!variable || !operator) {
       throw new Error(`ServiceNow portal policy condition ${index} is incomplete.`);
     }
+    const newQuery = booleanFlag(condition.newquery, "condition newquery flag");
+    const or = booleanFlag(condition.or, "condition or flag");
     const joiner = index === 0
       ? ""
-      : condition.newquery
+      : newQuery
         ? "^NQ"
-        : condition.or
+        : or
           ? "^OR"
           : "^";
     return `${joiner}IO:${variable}${operator}${stringValue(condition.value, "condition value")}`;
@@ -96,7 +148,7 @@ function parentPolicy(policy, conditions) {
   };
 }
 
-function hiddenFieldRows(fields) {
+function hiddenFieldRows(fields, choicesByName) {
   const entries = Object.entries(fields);
   if (entries.length > MAX_FIELDS) {
     throw new Error(`ServiceNow portal form exceeds ${MAX_FIELDS} fields.`);
@@ -108,19 +160,27 @@ function hiddenFieldRows(fields) {
     if (!field || typeof field !== "object" || !field._cat_variable || field.visible !== false) {
       return [];
     }
-    return [
-      {
-        catalog_variable: stringValue(name, "field name"),
-        visible: "false",
-        portal_value: stringValue(field.value, "field value"),
-        catalog_ui_policy: {
-          sys_id: HIDDEN_POLICY_ID,
-          catalog_conditions: "",
-          order: "-1",
-          on_load: "true",
-          reverse_if_false: "false",
-        },
+    const variableName = stringValue(name, "field name");
+    const row = {
+      catalog_variable: variableName,
+      visible: "false",
+      catalog_ui_policy: {
+        sys_id: HIDDEN_POLICY_ID,
+        catalog_conditions: "",
+        order: "-1",
+        on_load: "true",
+        reverse_if_false: "false",
       },
+    };
+    const allowedValues = choicesByName.get(variableName);
+    if (allowedValues) {
+      const portalValue = stringValue(field.value, "field value");
+      if (portalValue && allowedValues.has(portalValue)) {
+        row.portal_value = portalValue;
+      }
+    }
+    return [
+      row,
     ];
   });
 }
@@ -130,7 +190,7 @@ function hiddenFieldRows(fields) {
  * Policies output contract. No scripts, HTML, URLs, widget data, descriptions,
  * or other portal metadata leave this function.
  */
-export function portalUiPolicyRows(page, catalogItemSysId) {
+export function portalUiPolicyRows(page, catalogItemSysId, variables) {
   const item = matchingItems(page, catalogItemSysId);
   if (
     !Array.isArray(item.policy)
@@ -144,7 +204,7 @@ export function portalUiPolicyRows(page, catalogItemSysId) {
     throw new Error(`ServiceNow portal form exceeds ${MAX_POLICIES} policies.`);
   }
 
-  const rows = hiddenFieldRows(item._fields);
+  const rows = hiddenFieldRows(item._fields, declaredChoiceValues(variables));
   let actionCount = 0;
   for (const policy of item.policy) {
     if (!policy || typeof policy !== "object") {

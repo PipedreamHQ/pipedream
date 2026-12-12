@@ -8,6 +8,19 @@ const ITEM = "f4bf6e0ddb24c010b89d7e88f496192f";
 const POLICY = "031f34253b7d8750ad3e2f9aa4e45adf";
 const VARIABLE = "df00f24ddb24c010b89d7e88f4961980";
 
+const catalogVariables = () => [
+  {
+    name: "access_page",
+    type: 5,
+    choices: [
+      {
+        value: "portal",
+        label: "Portal",
+      },
+    ],
+  },
+];
+
 const portalPage = () => ({
   containers: [
     {
@@ -67,9 +80,25 @@ const requestError = (status) => Object.assign(new Error(`HTTP ${status}`), {
   },
 });
 
+const hiddenRow = (name, portalValue) => ({
+  catalog_variable: name,
+  visible: "false",
+  ...(portalValue && {
+    portal_value: portalValue,
+  }),
+  catalog_ui_policy: {
+    sys_id: "portal_starting_visibility",
+    catalog_conditions: "",
+    order: "-1",
+    on_load: "true",
+    reverse_if_false: "false",
+  },
+});
+
 async function run({
   policyAnswer,
   page = portalPage(),
+  variables = catalogVariables(),
   limit,
 }) {
   let portalCalls = 0;
@@ -103,6 +132,11 @@ async function run({
           "catalogItemSysId",
         ]);
         return page;
+      },
+      async getCatalogItemVariables(args) {
+        assert.equal(args.catalogItemSysId, ITEM);
+        assert.ok(args.$);
+        return variables;
       },
     },
   };
@@ -141,18 +175,7 @@ test("a table 403 returns only normalized portal policy rows", async () => {
   });
   assert.equal(portalCalls, 1);
   assert.deepEqual(result, [
-    {
-      catalog_variable: "access_page",
-      visible: "false",
-      portal_value: "portal",
-      catalog_ui_policy: {
-        sys_id: "portal_starting_visibility",
-        catalog_conditions: "",
-        order: "-1",
-        on_load: "true",
-        reverse_if_false: "false",
-      },
-    },
+    hiddenRow("access_page", "portal"),
     {
       catalog_variable: "ixp_dev_acknowledment",
       visible: "true",
@@ -171,6 +194,113 @@ test("a table 403 returns only normalized portal policy rows", async () => {
   const serialized = JSON.stringify(result);
   assert.doesNotMatch(serialized, /script|description|containers|widgets/);
   assert.match(summaries[0][1], /Service Portal form/);
+});
+
+test("hidden values are returned only when declared as catalog choices", async () => {
+  const page = portalPage();
+  page.containers[0].widgets[0].data.sc_cat_item._fields.notes = {
+    _cat_variable: true,
+    visible: false,
+    value: "employee-specific secret",
+  };
+  page.containers[0].widgets[0].data.sc_cat_item._fields.undeclared_choice = {
+    _cat_variable: true,
+    visible: false,
+    value: "not-declared",
+  };
+  page.containers[0].widgets[0].data.sc_cat_item._fields.employee_lookup = {
+    _cat_variable: true,
+    visible: false,
+    value: "employee-record",
+  };
+  const { result } = await run({
+    policyAnswer: requestError(403),
+    page,
+    variables: [
+      ...catalogVariables(),
+      {
+        name: "notes",
+        type: 6,
+      },
+      {
+        name: "undeclared_choice",
+        type: 5,
+        choices: [
+          {
+            value: "declared",
+          },
+        ],
+      },
+      {
+        name: "employee_lookup",
+        type: 18,
+        choices: [
+          {
+            value: "employee-record",
+          },
+        ],
+      },
+    ],
+  });
+  const startingRows = result.filter((row) =>
+    row.catalog_ui_policy.sys_id === "portal_starting_visibility");
+  assert.deepEqual(startingRows, [
+    hiddenRow("access_page", "portal"),
+    hiddenRow("notes"),
+    hiddenRow("undeclared_choice"),
+    hiddenRow("employee_lookup"),
+  ]);
+  assert.doesNotMatch(JSON.stringify(result), /employee-specific secret|not-declared|employee-record/);
+});
+
+test("condition flags accept booleans and string booleans consistently", () => {
+  const page = portalPage();
+  const policy = page.containers[0].widgets[0].data.sc_cat_item.policy[0];
+  policy.conditions.push(
+    {
+      catalog_variable: "second",
+      catalog_operator: "=",
+      value: "two",
+      newquery: "false",
+      or: "false",
+    },
+    {
+      catalog_variable: "third",
+      catalog_operator: "=",
+      value: "three",
+      newquery: false,
+      or: true,
+    },
+    {
+      catalog_variable: "fourth",
+      catalog_operator: "=",
+      value: "four",
+      newquery: "true",
+      or: "false",
+    },
+  );
+  const rows = portalUiPolicyRows(page, ITEM, catalogVariables());
+  assert.equal(
+    rows.at(-1).catalog_ui_policy.catalog_conditions,
+    `IO:${VARIABLE}LIKE88a338513ba8c39481a28f8e53e45a1a^EQ`
+      .replace("^EQ", "^IO:second=two^ORIO:third=three^NQIO:fourth=four^EQ"),
+  );
+});
+
+test("malformed condition flags fail closed", () => {
+  for (const malformed of [
+    "yes",
+    1,
+    {},
+  ]) {
+    const page = portalPage();
+    const condition = page.containers[0].widgets[0].data.sc_cat_item.policy[0].conditions[0];
+    condition.or = malformed;
+    assert.throws(
+      () => portalUiPolicyRows(page, ITEM, catalogVariables()),
+      /condition or flag is not a boolean value/,
+    );
+  }
 });
 
 test("the portal fallback preserves the existing limit", async () => {
@@ -225,11 +355,11 @@ test("oversized portal collections and strings fail closed", () => {
       },
     ]),
   );
-  assert.throws(() => portalUiPolicyRows(tooManyFields, ITEM), /exceeds 1000 fields/);
+  assert.throws(() => portalUiPolicyRows(tooManyFields, ITEM, catalogVariables()), /exceeds 1000 fields/);
 
   const longValue = portalPage();
   longValue.containers[0].widgets[0].data.sc_cat_item.policy[0].conditions[0].value = "x".repeat(8_193);
-  assert.throws(() => portalUiPolicyRows(longValue, ITEM), /exceeds 8192 characters/);
+  assert.throws(() => portalUiPolicyRows(longValue, ITEM, catalogVariables()), /exceeds 8192 characters/);
 });
 
 test("the app method cannot be redirected to another host or path", async () => {
