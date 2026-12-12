@@ -90,10 +90,12 @@ test("reserves and verifies an attachment staging cart item", async () => {
 test("uses the returned reserved id without querying the default cart for a named cart", async () => {
   const response = {
     cart_id: "cart_plan_42",
-    items: [{
-      cart_item_id: ITEM_GUID,
-      catalog_item_id: CATALOG_ITEM_ID,
-    }],
+    items: [
+      {
+        cart_item_id: ITEM_GUID,
+        catalog_item_id: CATALOG_ITEM_ID,
+      },
+    ],
   };
   const context = {
     ...action,
@@ -202,6 +204,88 @@ test("returns the newly added line when the cart already contains the same catal
   });
 
   assert.equal(response.cart_item_id, newCartItemId);
+});
+
+test("does not attribute an ambiguous concurrent cart line to this add", async () => {
+  const firstConcurrentId = "d".repeat(32);
+  const secondConcurrentId = "e".repeat(32);
+  let getCartCalls = 0;
+  const context = {
+    ...action,
+    catalogItemSysId: CATALOG_ITEM_ID,
+    quantity: 1,
+    variables: {},
+    servicenow: {
+      async addItemToCart() {
+        return {
+          cart_id: "default",
+        };
+      },
+      async getCart() {
+        getCartCalls += 1;
+        return {
+          none: {
+            items: getCartCalls === 1
+              ? []
+              : [
+                {
+                  cart_item_id: firstConcurrentId,
+                  catalog_item_id: CATALOG_ITEM_ID,
+                },
+                {
+                  cart_item_id: secondConcurrentId,
+                  catalog_item_id: CATALOG_ITEM_ID,
+                },
+              ],
+          },
+        };
+      },
+    },
+  };
+
+  const response = await action.run.call(context, {
+    $: exportProbe(),
+  });
+
+  assert.equal(response.cart_item_id, undefined);
+  assert.equal(getCartCalls, 2);
+});
+
+test("rejects a reserved item GUID that already exists before the add", async () => {
+  let addCalled = false;
+  const context = {
+    ...action,
+    catalogItemSysId: CATALOG_ITEM_ID,
+    quantity: 1,
+    variables: {},
+    itemGuid: ITEM_GUID,
+    servicenow: {
+      async addItemToCart() {
+        addCalled = true;
+        return {};
+      },
+      async getCart() {
+        return {
+          none: {
+            items: [
+              {
+                cart_item_id: ITEM_GUID,
+                catalog_item_id: CATALOG_ITEM_ID,
+              },
+            ],
+          },
+        };
+      },
+    },
+  };
+
+  await assert.rejects(
+    action.run.call(context, {
+      $: exportProbe(),
+    }),
+    /already exists in the cart/,
+  );
+  assert.equal(addCalled, false);
 });
 
 test("fails closed when ServiceNow ignores the reserved item GUID", async () => {

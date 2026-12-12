@@ -59,6 +59,20 @@ export function catalogCartItems(payload) {
   return found;
 }
 
+export function enrichedResponse(response, cartItemId) {
+  const body = response && typeof response === "object" && !Array.isArray(response)
+    ? response
+    : {
+      result: response,
+    };
+  return cartItemId
+    ? {
+      ...body,
+      cart_item_id: cartItemId,
+    }
+    : body;
+}
+
 export function assertSafeQueryValue(value, label) {
   if (typeof value === "string" && value.includes("^")) {
     throw new ConfigurationError(`\`${label}\` cannot contain the \`^\` character, which is reserved by ServiceNow's encoded-query syntax.`);

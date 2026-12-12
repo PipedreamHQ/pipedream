@@ -57,8 +57,8 @@ test("returns the cart item identity for each guide child", async () => {
     },
   });
 
-  assert.equal(response.items[0].cart_item_id, CART_ITEM_ID);
-  assert.equal(response.cart_id, "default");
+  assert.ok(Array.isArray(response));
+  assert.equal(response[0].cart_item_id, CART_ITEM_ID);
   assert.equal(summaries.length, 1);
 });
 
@@ -97,7 +97,8 @@ test("does not reuse an existing cart item identity", async () => {
     },
   });
 
-  assert.equal(response.items[0].cart_item_id, undefined);
+  assert.ok(Array.isArray(response));
+  assert.equal(response[0].cart_item_id, undefined);
 });
 
 test("preserves fields from an object response", async () => {

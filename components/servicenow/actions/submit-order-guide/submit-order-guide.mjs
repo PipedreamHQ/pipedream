@@ -78,8 +78,11 @@ export default {
     const count = normalizedItems.length;
     $.export("$summary", `Successfully submitted order guide ${this.catalogItemSysId} - ${count} item(s)`);
 
+    if (Array.isArray(response)) {
+      return normalizedItems;
+    }
     return {
-      ...(response && !Array.isArray(response) && typeof response === "object"
+      ...(response && typeof response === "object"
         ? response
         : {}),
       items: normalizedItems,

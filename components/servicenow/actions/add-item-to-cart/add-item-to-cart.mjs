@@ -3,28 +3,15 @@ import servicenow from "../../servicenow.app.mjs";
 import {
   assertSysId,
   catalogCartItems,
+  enrichedResponse,
   parseObject,
 } from "../../common/utils.mjs";
-
-function enrichedResponse(response, cartItemId) {
-  const body = response && typeof response === "object" && !Array.isArray(response)
-    ? response
-    : {
-      result: response,
-    };
-  return cartItemId
-    ? {
-      ...body,
-      cart_item_id: cartItemId,
-    }
-    : body;
-}
 
 export default {
   key: "servicenow-add-item-to-cart",
   name: "Add Item to Cart",
   description: "Add a ServiceNow catalog item to the current user's cart. Run **Search Catalog Items** to find the item `sys_id` and **Get Catalog Item Variables** to learn which variable names to supply. After adding items, use **View Cart**, then **Checkout Cart** or **Submit Cart Order** to submit. Leave `cartName` empty for that flow: those actions only work on the default cart. [See the documentation](https://www.servicenow.com/docs/r/zurich/api-reference/rest-apis/c_ServiceCatalogAPI.html)",
-  version: "0.1.3",
+  version: "0.2.0",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -86,6 +73,11 @@ export default {
     const existingCartItemIds = new Set(
       catalogCartItems(cartBefore).map(({ cartItemId }) => cartItemId),
     );
+    if (itemGuid && existingCartItemIds.has(itemGuid)) {
+      throw new ConfigurationError(
+        "Reserved Item GUID already exists in the cart; use a new GUID for attachment staging.",
+      );
+    }
     const response = await this.servicenow.addItemToCart({
       $,
       catalogItemSysId: this.catalogItemSysId,
@@ -111,18 +103,25 @@ export default {
     }
     const isNewMatchingItem = (item) => (
       (!item.catalogItemId || item.catalogItemId === this.catalogItemSysId)
-      && (!existingCartItemIds.has(item.cartItemId) || item.cartItemId === itemGuid)
+      && !existingCartItemIds.has(item.cartItemId)
     );
     let matching = catalogCartItems(response).filter(isNewMatchingItem);
-    if (!cartName && (!matching.length || itemGuid)) {
+    let cartItemId = itemGuid
+      ? matching.find((item) => item.cartItemId === itemGuid)?.cartItemId
+      : matching.length === 1
+        ? matching[0].cartItemId
+        : undefined;
+    if (!cartName && !cartItemId && matching.length === 0) {
       const cart = await this.servicenow.getCart({
         $,
       });
       matching = catalogCartItems(cart).filter(isNewMatchingItem);
+      cartItemId = itemGuid
+        ? matching.find((item) => item.cartItemId === itemGuid)?.cartItemId
+        : matching.length === 1
+          ? matching[0].cartItemId
+          : undefined;
     }
-    const cartItemId = itemGuid
-      ? matching.find((item) => item.cartItemId === itemGuid)?.cartItemId
-      : matching.at(-1)?.cartItemId;
     if (itemGuid && cartItemId !== itemGuid) {
       throw new ConfigurationError(
         "ServiceNow did not honor the reserved item GUID; staged attachments were not submitted.",
