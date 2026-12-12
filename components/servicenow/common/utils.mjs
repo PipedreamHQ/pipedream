@@ -1,6 +1,21 @@
 import { ConfigurationError } from "@pipedream/platform";
 import constants from "./constants.mjs";
 
+const SYS_ID_PATTERN = /^[0-9a-f]{32}$/i;
+
+export function assertSysId(value, label, {
+  optional = false,
+  trim = false,
+} = {}) {
+  const sysId = trim
+    ? String(value ?? "").trim()
+    : value;
+  if ((!optional || sysId) && !SYS_ID_PATTERN.test(sysId)) {
+    throw new ConfigurationError(`${label} must be a 32-character hexadecimal sys_id.`);
+  }
+  return sysId;
+}
+
 export function parseObject(value) {
   if (!value) return undefined;
 
@@ -15,6 +30,49 @@ export function parseObject(value) {
   return value;
 }
 
+function scalar(value) {
+  return value && typeof value === "object"
+    ? value.value ?? value.display_value ?? value.sys_id
+    : value;
+}
+
+export function catalogCartItems(payload) {
+  const found = [];
+  const visit = (node) => {
+    if (Array.isArray(node)) {
+      node.forEach(visit);
+      return;
+    }
+    if (!node || typeof node !== "object") {
+      return;
+    }
+    const cartItemId = scalar(node.cart_item_id ?? node.cartItemId);
+    if (cartItemId) {
+      found.push({
+        cartItemId: String(cartItemId),
+        catalogItemId: String(scalar(node.catalog_item_id ?? node.item_id ?? node.cat_item) ?? ""),
+      });
+    }
+    Object.values(node).forEach(visit);
+  };
+  visit(payload);
+  return found;
+}
+
+export function enrichedResponse(response, cartItemId) {
+  const body = response && typeof response === "object" && !Array.isArray(response)
+    ? response
+    : {
+      result: response,
+    };
+  return cartItemId
+    ? {
+      ...body,
+      cart_item_id: cartItemId,
+    }
+    : body;
+}
+
 export function assertSafeQueryValue(value, label) {
   if (typeof value === "string" && value.includes("^")) {
     throw new ConfigurationError(`\`${label}\` cannot contain the \`^\` character, which is reserved by ServiceNow's encoded-query syntax.`);
@@ -23,7 +81,7 @@ export function assertSafeQueryValue(value, label) {
 
 const SYS_ID = /^[0-9a-f]{32}$/i;
 
-function assertSysId(id, message) {
+function assertNormalizedSysId(id, message) {
   if (!SYS_ID.test(id)) {
     throw new ConfigurationError(`${message}. Got: \`${id}\`.`);
   }
@@ -36,7 +94,7 @@ export function sysId(value, label) {
   if (!id) {
     throw new ConfigurationError(`\`${label}\` is required.`);
   }
-  return assertSysId(id, `\`${label}\` must be a 32-character ServiceNow \`sys_id\``);
+  return assertNormalizedSysId(id, `\`${label}\` must be a 32-character ServiceNow \`sys_id\``);
 }
 
 // 1 to `max` distinct ServiceNow `sys_id`s, trimmed and lowercased, in input order.
@@ -47,7 +105,7 @@ export function sysIdList(value, label, max) {
       : [
         value,
       ]).map((id) => String(id ?? "").trim()).filter(Boolean)
-      .map((id) => assertSysId(id, `\`${label}\` must hold 32-character ServiceNow \`sys_id\`s`))),
+      .map((id) => assertNormalizedSysId(id, `\`${label}\` must hold 32-character ServiceNow \`sys_id\`s`))),
   ];
   if (!ids.length || ids.length > max) {
     throw new ConfigurationError(`\`${label}\` must list 1-${max} \`sys_id\`s. Got ${ids.length}.`);
@@ -244,9 +302,13 @@ const DESCRIBED_VARIABLE_FIELDS = [
   "name",
   "label",
   "type",
+  "friendly_type",
   "mandatory",
   "value",
   "choices",
+  "attributes",
+  "allowed_extensions",
+  "max_file_size",
 ];
 
 /**
@@ -372,10 +434,19 @@ export function normalizeGuideCheckoutItems(items, { omitEmptyVariables = false 
       throw new ConfigurationError(`${label} is missing sys_id.`);
     }
 
-    return {
+    const normalized = {
       sys_id: sysId,
       sysparm_quantity: assertPositiveQuantity(raw.sysparm_quantity ?? raw.quantity, label),
       variables: normalizeGuideVariables(raw.variables, label, omitEmptyVariables),
     };
+    const cartItemId = String(raw.cart_item_id ?? raw.cartItemId ?? "").trim();
+    if (cartItemId) {
+      normalized.cart_item_id = cartItemId;
+    }
+    const itemGuid = String(raw.sysparm_item_guid ?? raw.item_guid ?? "").trim();
+    if (itemGuid) {
+      normalized.sysparm_item_guid = itemGuid;
+    }
+    return normalized;
   });
 }
