@@ -1,7 +1,12 @@
 import { ConfigurationError } from "@pipedream/platform";
 import servicenow from "../../servicenow.app.mjs";
-import { assertSafeQueryValue } from "../../common/utils.mjs";
+import {
+  assertSafeQueryValue,
+  requestErrorStatus,
+  sysId,
+} from "../../common/utils.mjs";
 import constants from "../../common/constants.mjs";
+import { portalUiPolicyRows } from "../../common/portal-ui-policies.mjs";
 
 const { MAX_LIMIT } = constants;
 
@@ -50,8 +55,8 @@ function assertSafeIds(ids, label) {
 export default {
   key: "servicenow-get-catalog-ui-policies",
   name: "Get Catalog UI Policies",
-  description: "Retrieve catalog UI policy actions for a ServiceNow catalog item from `catalog_ui_policy_action` (visibility, mandatory, and read-only rules), including the policies of the variable sets the item uses. Each action includes its parent `catalog_ui_policy` record, including `catalog_conditions`; a policy from a variable set has `variable_set` set instead of `catalog_item`. If the item's variable sets can't be read, it returns the item's own policies and the summary says variable-set policies were not checked. Run **Search Catalog Items** first to obtain the item `sys_id`. Use with **Get Catalog Item Variables** when building a form, then **Add Item to Cart** or **Checkout Order Guide**. [See the documentation](https://www.servicenow.com/docs/r/zurich/api-reference/rest-apis/c_TableAPI.html)",
-  version: "0.1.1",
+  description: "Retrieve catalog UI policy actions for a ServiceNow catalog item (visibility, mandatory, and read-only rules), including the policies of the variable sets the item uses. Each action includes its parent `catalog_ui_policy` record, including `catalog_conditions`; a policy from a variable set has `variable_set` set instead of `catalog_item`. If the policy table denies access, this reads the same Service Portal form available to the connected employee and returns only its normalized policy fields and starting field visibility. If only the item's variable sets can't be read, it returns the item's own policies and the summary says variable-set policies were not checked. Run **Search Catalog Items** first to obtain the item `sys_id`. Use with **Get Catalog Item Variables** when building a form, then **Add Item to Cart** or **Checkout Order Guide**. [See the documentation](https://www.servicenow.com/docs/r/zurich/api-reference/rest-apis/c_ServiceCatalogAPI.html)",
+  version: "0.1.2",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -75,7 +80,7 @@ export default {
     },
   },
   async run({ $ }) {
-    assertSafeQueryValue(this.catalogItemSysId, "Catalog Item Sys ID");
+    const catalogItemSysId = sysId(this.catalogItemSysId, "Catalog Item Sys ID");
 
     // If the variable sets can't be read (for example an ACL on `io_set_item`),
     // still return the item's own policies and say so in the summary.
@@ -85,7 +90,7 @@ export default {
       links = await readAllPages((page) => this.servicenow.getCatalogItemVariableSets({
         $,
         params: {
-          sysparm_query: `sc_cat_item=${this.catalogItemSysId}^ORDERBYsys_id`,
+          sysparm_query: `sc_cat_item=${catalogItemSysId}^ORDERBYsys_id`,
           sysparm_fields: "variable_set",
           ...page,
         },
@@ -102,15 +107,28 @@ export default {
     // exist only on `catalog_ui_policy`, and ServiceNow silently drops an
     // action query that dot-walks to them, returning every action on the instance.
     const owner = variableSetIds.length
-      ? `catalog_item=${this.catalogItemSysId}^ORvariable_setIN${variableSetIds.join(",")}`
-      : `catalog_item=${this.catalogItemSysId}`;
-    const policies = await readAllPages((page) => this.servicenow.getCatalogUiPolicies({
-      $,
-      params: {
-        sysparm_query: `active=true^${owner}^ORDERBYorder^ORDERBYsys_id`,
-        ...page,
-      },
-    }));
+      ? `catalog_item=${catalogItemSysId}^ORvariable_setIN${variableSetIds.join(",")}`
+      : `catalog_item=${catalogItemSysId}`;
+    let policies;
+    try {
+      policies = await readAllPages((page) => this.servicenow.getCatalogUiPolicies({
+        $,
+        params: {
+          sysparm_query: `active=true^${owner}^ORDERBYorder^ORDERBYsys_id`,
+          ...page,
+        },
+      }));
+    } catch (error) {
+      if (requestErrorStatus(error) !== 403) throw error;
+      const page = await this.servicenow.getCatalogItemPortalPage({
+        $,
+        catalogItemSysId,
+      });
+      const rows = portalUiPolicyRows(page, catalogItemSysId)
+        .slice(0, this.limit || undefined);
+      $.export("$summary", `Retrieved ${rows.length} catalog UI policy action(s) for ${catalogItemSysId} from the employee's Service Portal form after the policy table denied access.`);
+      return rows;
+    }
     const policyIds = [
       ...new Set(policies.map((policy) => String(policy.sys_id ?? "").trim()).filter(Boolean)),
     ];
@@ -167,7 +185,7 @@ export default {
     if (skippedBatches) {
       notes.push(` Stopped at the limit of ${this.limit} row(s); later policies were not read.`);
     }
-    $.export("$summary", `Retrieved ${enriched.length} catalog UI policy action(s) from ${policyIds.length} policies for ${this.catalogItemSysId}${fromSets}.${notes.join("")}`);
+    $.export("$summary", `Retrieved ${enriched.length} catalog UI policy action(s) from ${policyIds.length} policies for ${catalogItemSysId}${fromSets}.${notes.join("")}`);
 
     return enriched;
   },

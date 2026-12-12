@@ -312,6 +312,23 @@ export default {
         ...args,
       });
     },
+    async getCatalogItemPortalPage({
+      catalogItemSysId, ...args
+    }) {
+      return this._makeRequest({
+        ...args,
+        baseURL: `${this._instanceBaseUrl()}/api/now`,
+        url: "/sp/page",
+        params: {
+          id: "sc_cat_item",
+          sys_id: catalogItemSysId,
+        },
+        maxContentLength: 1_048_576,
+        maxBodyLength: 1_048_576,
+        maxRedirects: 0,
+        timeout: 30_000,
+      });
+    },
     async addItemToCart({
       catalogItemSysId, ...args
     }) {
