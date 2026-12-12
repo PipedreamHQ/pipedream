@@ -350,6 +350,7 @@ export default {
       return this._makeRequest({
         ...args,
         baseURL: `${this._instanceBaseUrl()}/api/now`,
+        method: "get",
         url: "/sp/page",
         params: {
           id: "sc_cat_item",
@@ -357,6 +358,79 @@ export default {
         },
         maxContentLength: 1_048_576,
         maxBodyLength: 1_048_576,
+        maxRedirects: 0,
+        timeout: 30_000,
+      });
+    },
+    async getGuideScriptInitialState({
+      itemSysId,
+      requestedFor,
+      seed,
+      guideSysId,
+      asUser,
+      ...args
+    }) {
+      return this._makeRawRequest({
+        ...args,
+        baseURL: this._instanceBaseUrl(),
+        method: "get",
+        url: "/api/work2/guide_script_context/initial_state",
+        params: {
+          item_sys_id: itemSysId,
+          ...(requestedFor && {
+            requested_for: requestedFor,
+          }),
+          ...(seed && {
+            seed,
+          }),
+          ...(guideSysId && {
+            guide_sys_id: guideSysId,
+          }),
+          ...(asUser && {
+            as_user: asUser,
+          }),
+          format: "list",
+          include_all_values: "true",
+        },
+        maxContentLength: 2_097_152,
+        maxBodyLength: 262_144,
+        maxRedirects: 0,
+        timeout: 30_000,
+      });
+    },
+    async evaluateGuideScriptChange({
+      itemSysId,
+      changedField,
+      changedValue,
+      currentFormValues,
+      guideSysId,
+      asUser,
+      ...args
+    }) {
+      return this._makeRawRequest({
+        ...args,
+        baseURL: this._instanceBaseUrl(),
+        method: "post",
+        url: "/api/work2/guide_script_context/evaluate_change",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        data: {
+          item_sys_id: itemSysId,
+          changed_field: changedField,
+          changed_value: changedValue,
+          current_form_values: currentFormValues,
+          ...(guideSysId && {
+            guide_sys_id: guideSysId,
+          }),
+          ...(asUser && {
+            as_user: asUser,
+          }),
+          format: "list",
+          include_all_values: true,
+        },
+        maxContentLength: 2_097_152,
+        maxBodyLength: 262_144,
         maxRedirects: 0,
         timeout: 30_000,
       });
