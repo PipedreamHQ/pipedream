@@ -4,7 +4,7 @@ import { sysId } from "../../common/utils.mjs";
 export default {
   key: "servicenow-get-catalog-portal-page",
   name: "Get Catalog Portal Page",
-  description: "Retrieve the ServiceNow portal page data for one catalog item. This preserves the portal response used for UI policies, field defaults, and read-only state.",
+  description: "Retrieve the ServiceNow portal page data for one catalog item. This preserves the portal response used for UI policies, field defaults, and read-only state. [See the documentation](https://www.servicenow.com/docs/r/zurich/api-reference/rest-apis/c_ServiceCatalogAPI.html)",
   version: "0.0.1",
   type: "action",
   ai: "optimized",
@@ -16,9 +16,10 @@ export default {
   props: {
     servicenow,
     catalogItemSysId: {
-      type: "string",
-      label: "Catalog Item Sys ID",
-      description: "The catalog item's 32-character `sys_id`.",
+      propDefinition: [
+        servicenow,
+        "catalogItemSysId",
+      ],
     },
   },
   async run({ $ }) {

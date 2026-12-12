@@ -58,6 +58,8 @@ export function formValues(value, label) {
       !entry
       || typeof entry !== "object"
       || Array.isArray(entry)
+      || typeof entry.name !== "string"
+      || typeof entry.value !== "string"
       || Object.keys(entry).some((key) => key !== "name" && key !== "value")
     ) {
       throw new ConfigurationError(`\`${label}[${index}]\` must contain only string \`name\` and \`value\` fields.`);

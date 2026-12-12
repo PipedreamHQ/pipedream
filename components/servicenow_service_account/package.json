@@ -15,6 +15,6 @@
   },
   "dependencies": {
     "@pipedream/platform": "^3.1.1",
-    "@pipedream/servicenow": "^0.17.0"
+    "@pipedream/servicenow": "^0.20.0"
   }
 }

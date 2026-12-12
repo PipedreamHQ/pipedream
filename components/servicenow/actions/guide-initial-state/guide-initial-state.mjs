@@ -8,7 +8,7 @@ import { sysId } from "../../common/utils.mjs";
 export default {
   key: "servicenow-guide-initial-state",
   name: "Guide Initial State",
-  description: "Run the Workday Guide Script Context initial-state endpoint installed in ServiceNow. This evaluates the catalog form's starting script state and returns ServiceNow's JSON response unchanged.",
+  description: "Run the Workday Guide Script Context initial-state endpoint installed in ServiceNow. This evaluates the catalog form's starting script state and returns ServiceNow's JSON response unchanged. [See the documentation](https://www.servicenow.com/docs/bundle/zurich-api-reference/page/integrate/custom-web-services/concept/c_CustomWebServices.html)",
   version: "0.0.1",
   type: "action",
   ai: "optimized",
@@ -20,33 +20,35 @@ export default {
   props: {
     servicenow,
     itemSysId: {
-      type: "string",
-      label: "Item Sys ID",
-      description: "The catalog item or order guide `sys_id`.",
+      propDefinition: [
+        servicenow,
+        "itemSysId",
+      ],
     },
     requestedFor: {
-      type: "string",
-      label: "Requested For",
-      description: "Optional `sys_id` of the requested-for user.",
-      optional: true,
+      propDefinition: [
+        servicenow,
+        "requestedFor",
+      ],
     },
     seed: {
       type: "string",
       label: "Seed",
-      description: "Optional JSON array of initial `{ \"name\", \"value\" }` form values.",
+      description: "Optional JSON array of initial form values. Example: `[{\"name\":\"location\",\"value\":\"Dublin\"}]`.",
       optional: true,
     },
     guideSysId: {
-      type: "string",
-      label: "Guide Sys ID",
-      description: "Optional order guide `sys_id`.",
+      propDefinition: [
+        servicenow,
+        "guideSysId",
+      ],
       optional: true,
     },
     asUser: {
-      type: "string",
-      label: "As User",
-      description: "Optional employee `sys_id` whose user context the scripts should use.",
-      optional: true,
+      propDefinition: [
+        servicenow,
+        "asUser",
+      ],
     },
   },
   async run({ $ }) {

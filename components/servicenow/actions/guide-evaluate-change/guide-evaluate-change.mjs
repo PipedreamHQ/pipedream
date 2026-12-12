@@ -10,7 +10,7 @@ import { sysId } from "../../common/utils.mjs";
 export default {
   key: "servicenow-guide-evaluate-change",
   name: "Guide Evaluate Change",
-  description: "Run the Workday Guide Script Context change-evaluation endpoint installed in ServiceNow. This evaluates a catalog field change and returns ServiceNow's JSON response unchanged.",
+  description: "Run the Workday Guide Script Context change-evaluation endpoint installed in ServiceNow. This evaluates a catalog field change and returns ServiceNow's JSON response unchanged. [See the documentation](https://www.servicenow.com/docs/bundle/zurich-api-reference/page/integrate/custom-web-services/concept/c_CustomWebServices.html)",
   version: "0.0.1",
   type: "action",
   ai: "optimized",
@@ -22,36 +22,38 @@ export default {
   props: {
     servicenow,
     itemSysId: {
-      type: "string",
-      label: "Item Sys ID",
-      description: "The catalog item or order guide `sys_id`.",
+      propDefinition: [
+        servicenow,
+        "itemSysId",
+      ],
     },
     changedField: {
       type: "string",
       label: "Changed Field",
-      description: "The ServiceNow field or catalog variable name that changed.",
+      description: "The ServiceNow field or catalog variable name that changed. Example: `location`.",
     },
     changedValue: {
       type: "string",
       label: "Changed Value",
-      description: "The changed field's new string value.",
+      description: "The changed field's new string value. Example: `Dublin`.",
     },
     currentFormValues: {
       type: "string",
       label: "Current Form Values",
-      description: "JSON array containing the complete current form state as `{ \"name\", \"value\" }` entries.",
+      description: "JSON array containing the complete current form state. Example: `[{\"name\":\"location\",\"value\":\"Dublin\"}]`.",
     },
     guideSysId: {
-      type: "string",
-      label: "Guide Sys ID",
-      description: "Optional order guide `sys_id`.",
+      propDefinition: [
+        servicenow,
+        "guideSysId",
+      ],
       optional: true,
     },
     asUser: {
-      type: "string",
-      label: "As User",
-      description: "Optional employee `sys_id` whose user context the scripts should use.",
-      optional: true,
+      propDefinition: [
+        servicenow,
+        "asUser",
+      ],
     },
   },
   async run({ $ }) {

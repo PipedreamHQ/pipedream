@@ -270,6 +270,13 @@ describe("guide script context input rejection", () => {
       itemSysId: ITEM,
       changedField: "safe",
       changedValue: "value",
+      currentFormValues: "[{\"name\":\"location\",\"value\":{\"id\":\"abc\"}}]",
+      servicenow,
+    }, context()), /only string `name` and `value` fields/);
+    await assert.rejects(evaluateChange.run.call({
+      itemSysId: ITEM,
+      changedField: "safe",
+      changedValue: "value",
       currentFormValues: `"${"x".repeat(131_073)}"`,
       servicenow,
     }, context()), /no larger than 131072/);
