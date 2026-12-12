@@ -312,6 +312,38 @@ export default {
         ...args,
       });
     },
+    async searchCatalogVariableOptions({
+      catalogItemSysId,
+      variableSysId,
+      table,
+      labelField,
+      term,
+      limit,
+      ...args
+    }) {
+      return this._makeRawRequest({
+        ...args,
+        baseURL: this._instanceBaseUrl(),
+        method: "post",
+        url: "/angular.do",
+        params: {
+          sysparm_type: "sp_ref_list_data",
+        },
+        data: {
+          table,
+          q: `${labelField}LIKE${term}^ORDERBY${labelField}^ORDERBYsys_id^EQ`,
+          start: 0,
+          count: limit,
+          sysparm_include_variables: true,
+          variable_ids: variableSysId,
+          sysparm_id: catalogItemSysId,
+        },
+        maxContentLength: 1_048_576,
+        maxBodyLength: 16_384,
+        maxRedirects: 0,
+        timeout: 30_000,
+      });
+    },
     async getCatalogItemPortalPage({
       catalogItemSysId, ...args
     }) {
