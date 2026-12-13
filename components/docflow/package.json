@@ -1,0 +1,1 @@
+{"author":"Pipedream <support@pipedream.com> (https://pipedream.com/)","dependencies":{"@pipedream/platform":"^3.4.0"},"description":"Pipedream DocFlow Components","homepage":"https://pipedream.com/apps/docflow","keywords":["pipedream","docflow"],"main":"docflow.app.mjs","name":"@pipedream/docflow","publishConfig":{"access":"public"},"version":"0.0.1"}
