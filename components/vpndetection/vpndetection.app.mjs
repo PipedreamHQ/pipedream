@@ -23,7 +23,7 @@ export default {
         ...args,
       });
     },
-    // An answer missing a flag only a paid plan, or a new account's trial, carries is partial,
+    // An answer missing a flag only a paid plan carries is partial,
     // so a missing flag never reads as false. A bogon (a private or reserved address) is never
     // partial: there is nothing to check.
     withPartial(result) {

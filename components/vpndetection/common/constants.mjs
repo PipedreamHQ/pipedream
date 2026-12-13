@@ -1,7 +1,7 @@
 // The most addresses POST /batch takes in one call.
 const MAX_BATCH = 1000;
 
-// Flags only a key on a paid plan, or a new account's trial, carries.
+// Flags only a key on a paid plan carries.
 const KEYED_FLAGS = [
   "is_hosting",
   "is_cdn",

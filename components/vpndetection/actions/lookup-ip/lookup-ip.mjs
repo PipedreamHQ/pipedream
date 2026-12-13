@@ -3,7 +3,7 @@ import vpndetection from "../../vpndetection.app.mjs";
 export default {
   key: "vpndetection-lookup-ip",
   name: "Lookup IP",
-  description: "Check whether an IP address is a VPN, Tor, relay, proxy, hosting or bot address, with its location and ASN. A free key answers the VPN, Tor and relay flags; a paid plan, or a new account's trial, adds the rest and the detail behind each. [See the documentation](https://docs.vpndetection.io/api/lookup/lookupIp)",
+  description: "Check whether an IP address is a VPN, Tor, relay, proxy, hosting or bot address, with its location and ASN. A free key answers the VPN, Tor and relay flags; a paid plan adds the rest and the detail behind each. [See the documentation](https://docs.vpndetection.io/api/lookup/lookupIp)",
   version: "0.0.1",
   type: "action",
   ai: "optimized",
