@@ -5,7 +5,7 @@ export default {
   key: "jobspipe-new-job-matching-search",
   name: "New Job Matching Search",
   description: "Emit new event when a job posting matches your search criteria. Polls the JobsPipe search endpoint on a schedule and emits only new postings. [See the documentation](https://docs.jobspipe.dev/api-reference/jobs-search).",
-  version: "0.0.2",
+  version: "0.0.1",
   type: "source",
   dedupe: "unique",
   props: {
@@ -161,64 +161,67 @@ export default {
     };
 
     const lastJobIds = this._getLastJobIds().map(String);
-    const isFirstRun = lastJobIds.length === 0;
+    // The first poll is tracked with its own flag, so a first poll that finds
+    // nothing still counts and the 25-job baseline never applies twice.
+    const isFirstRun = !this._isInitialized();
+    const deltaCursor = this._getDeltaCursor();
     const seen = new Set(lastJobIds);
     const collectedIds = [];
     const newJobs = [];
-    let firstPageJobs = [];
+    const maxPages = 50;
+    let nextDeltaCursor;
     let cursor;
     let pageCount = 0;
-    const maxPages = isFirstRun
-      ? 1
-      : 50;
 
+    // Read every page. A posting can become searchable after newer ones, so a
+    // known job does not mean the rest of the results are known too. After the
+    // first poll, `delta_cursor` limits the results to postings that became
+    // searchable since the previous poll.
     do {
       const response = await this.jobspipe.searchJobs({
         data: {
           ...data,
+          ...(deltaCursor && {
+            delta_cursor: deltaCursor,
+          }),
           ...(cursor && {
             cursor,
           }),
         },
       });
 
-      const jobs = response?.data || [];
-      if (pageCount === 0) {
-        firstPageJobs = jobs;
-      }
-
-      let reachedKnownJob = false;
-      for (const job of jobs) {
+      for (const job of response?.data || []) {
         const id = String(job.id);
-        collectedIds.push(id);
         if (seen.has(id)) {
-          reachedKnownJob = true;
-        } else if (!isFirstRun) {
-          newJobs.push(job);
+          continue;
         }
+        seen.add(id);
+        collectedIds.push(id);
+        newJobs.push(job);
       }
 
       cursor = response?.metadata?.next_cursor;
+      nextDeltaCursor = response?.metadata?.next_delta_cursor || nextDeltaCursor;
       pageCount++;
+    } while (cursor && pageCount < maxPages);
 
-      if (isFirstRun || reachedKnownJob || !cursor || pageCount >= maxPages) {
-        break;
-      }
-    } while (cursor);
-
+    // Results are newest first. The first poll emits at most 25 as a baseline,
+    // later polls emit everything new, oldest first.
     const jobsToEmit = isFirstRun
-      ? firstPageJobs.slice(0, 25)
+      ? newJobs.slice(0, 25)
       : newJobs.slice().reverse();
 
     for (const job of jobsToEmit) {
       this.emitEvent(job);
     }
 
-    const collected = new Set(collectedIds);
-    const mergedIds = [
+    this._setLastJobIds([
       ...collectedIds,
-      ...lastJobIds.filter((id) => !collected.has(id)),
-    ].slice(0, 200);
-    this._setLastJobIds(mergedIds);
+      ...lastJobIds,
+    ].slice(0, 2000));
+    if (nextDeltaCursor) {
+      this._setDeltaCursor(nextDeltaCursor);
+    }
+    this._setInitialized();
   },
 };

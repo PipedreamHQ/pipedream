@@ -43,7 +43,7 @@ export default {
     skills: {
       type: "string[]",
       label: "Skills",
-      description: "Skill slugs to match any of (e.g. `python`, `react`, `kubernetes`). Mapped to `skills_or`.",
+      description: "Skill slugs to match any of (e.g. `python`, `react`, `kubernetes`). To find other slugs, read the `keyword_slugs` field of jobs returned by **Search Jobs**. Mapped to `skills_or`.",
       optional: true,
     },
     companyNames: {
@@ -55,7 +55,7 @@ export default {
     remote: {
       type: "boolean",
       label: "Remote Only",
-      description: "Set `true` for remote-only roles, `false` to exclude remote. Leave unset for both.",
+      description: "Set `true` for remote-only roles, `false` to exclude remote (e.g. `true`). Leave unset for both.",
       optional: true,
     },
     employmentTypes: {
@@ -112,7 +112,7 @@ export default {
     limit: {
       type: "integer",
       label: "Limit",
-      description: "Maximum number of results to return. Defaults to `25`; capped by your JobsPipe plan page size.",
+      description: "Maximum number of results to return (e.g. `50`). Defaults to `25` and is capped by your JobsPipe plan page size.",
       optional: true,
       default: 25,
       min: 1,
@@ -120,7 +120,7 @@ export default {
     status: {
       type: "string",
       label: "Status",
-      description: "Lifecycle filter. Defaults to `active`.",
+      description: "Lifecycle filter (e.g. `active`). Defaults to `active`.",
       options: [
         "active",
         "closed",

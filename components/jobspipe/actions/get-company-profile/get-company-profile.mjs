@@ -4,7 +4,7 @@ export default {
   key: "jobspipe-get-company-profile",
   name: "Get Company Hiring Profile",
   description: "Get a company's hiring page showing how its hiring is changing (momentum, function mix, AI share, seniority), technology changes, corporate group, business facts, offices, similar companies, layoff notices, and monthly new/closed postings. [See the documentation](https://docs.jobspipe.dev/).",
-  version: "0.0.2",
+  version: "0.0.1",
   ai: "optimized",
   annotations: {
     destructiveHint: false,

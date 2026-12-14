@@ -21,6 +21,18 @@ export default {
     _setLastJobIds(jobIds) {
       this.db.set("lastJobIds", jobIds);
     },
+    _isInitialized() {
+      return this.db.get("initialized") === true;
+    },
+    _setInitialized() {
+      this.db.set("initialized", true);
+    },
+    _getDeltaCursor() {
+      return this.db.get("deltaCursor");
+    },
+    _setDeltaCursor(deltaCursor) {
+      this.db.set("deltaCursor", deltaCursor);
+    },
     emitEvent(item) {
       const meta = this.generateMeta(item);
       this.$emit(item, meta);
