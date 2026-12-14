@@ -6,6 +6,7 @@ export default {
   description: "Searches the workspace's decided decisions on a similar question. Results are records for reference, never approval to repeat a decision (`execution_authorized` is always false). [See the documentation](https://verdo.ink/docs/api)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -18,7 +19,7 @@ export default {
         verdo,
         "query",
       ],
-      description: "Words from the question.",
+      description: "Words from the question, e.g. `vendor contract`.",
     },
     limit: {
       type: "integer",

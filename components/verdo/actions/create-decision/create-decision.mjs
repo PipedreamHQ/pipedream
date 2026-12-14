@@ -7,6 +7,7 @@ export default {
   description: "Opens a team decision with a question and 2 to 10 options. People vote or decide in Verdo; this step never decides. [See the documentation](https://verdo.ink/docs/api)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -71,7 +72,7 @@ export default {
     idempotencyKey: {
       type: "string",
       label: "Idempotency Key",
-      description: "Retry safety: while the decision this key created is open, the same key returns it instead of creating another. At most 128 characters.",
+      description: "Retry safety key, e.g. `pr-review-123`. While the decision this key created is open, the same key returns it instead of creating another. At most 128 characters.",
       optional: true,
     },
   },

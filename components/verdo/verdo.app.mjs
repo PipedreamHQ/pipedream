@@ -7,7 +7,7 @@ export default {
     decisionId: {
       type: "string",
       label: "Decision ID",
-      description: "The decision's ID. Select one, or enter the ID a previous step returned.",
+      description: "The decision's UUID, e.g. `3f1e2d4c-5b6a-4789-8a1b-2c3d4e5f6a7b`. Select one, or enter the ID a previous step returned.",
       async options() {
         const { decisions = [] } = await this.listDecisions();
         return decisions.map((d) => ({
@@ -19,7 +19,7 @@ export default {
     query: {
       type: "string",
       label: "Search Text",
-      description: "Words from the decision's title.",
+      description: "Words from the decision's title, e.g. `vendor contract`.",
     },
     lifecycleStatus: {
       type: "string[]",
@@ -127,6 +127,15 @@ export default {
     searchPastDecisions(opts = {}) {
       return this._makeRequest({
         path: "/zapier/decisions/precedent",
+        ...opts,
+      });
+    },
+    editDecision({
+      decisionId, ...opts
+    }) {
+      return this._makeRequest({
+        method: "POST",
+        path: `/v1/decisions/${encodeURIComponent(decisionId)}/edit`,
         ...opts,
       });
     },

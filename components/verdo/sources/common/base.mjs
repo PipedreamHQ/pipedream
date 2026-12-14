@@ -43,12 +43,14 @@ export default {
       this.db.set("subscription", subscription);
     },
     generateMeta(payload) {
+      const decision = payload.data ?? {};
       return {
         // Dedupe on the decision: each source watches one event, and a decision reaches it once.
         // Verdo's retries of the same delivery carry the same decision_id.
         id: payload.decision_id,
         summary: this.getSummary(payload),
-        ts: Date.parse(payload.timestamp) || Date.now(),
+        // decided_at is set once a decision has a result; otherwise use the delivery time.
+        ts: Date.parse(decision.decided_at ?? payload.timestamp) || Date.now(),
       };
     },
   },

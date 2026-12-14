@@ -6,6 +6,7 @@ export default {
   description: "Withdraws a draft or active decision that this API key created. Cancelling decides nothing. [See the documentation](https://verdo.ink/docs/api)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: true,
     openWorldHint: true,

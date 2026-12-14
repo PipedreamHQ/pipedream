@@ -6,6 +6,7 @@ export default {
   description: "Lists up to 25 of the workspace's decisions, newest first, filtered by title text, status, tags or creator. [See the documentation](https://verdo.ink/docs/api)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

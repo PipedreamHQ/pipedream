@@ -6,6 +6,7 @@ export default {
   description: "Gets a decision's status, outcome and vote breakdown. [See the documentation](https://verdo.ink/docs/api)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
