@@ -38,31 +38,6 @@ export default {
       ],
       optional: true,
     },
-    method: {
-      type: "string",
-      label: "Voting Method",
-      description: "How people vote.",
-      options: [
-        {
-          label: "Single choice",
-          value: "single_choice",
-        },
-        {
-          label: "Ranked choice",
-          value: "ranked_choice",
-        },
-        {
-          label: "Approval",
-          value: "approval",
-        },
-        {
-          label: "Dot voting",
-          value: "dot",
-        },
-      ],
-      default: "single_choice",
-      optional: true,
-    },
     authorityMode: {
       type: "string",
       label: "Authority Mode",

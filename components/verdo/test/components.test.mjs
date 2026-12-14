@@ -111,7 +111,6 @@ test("Create Decision sends the decision and never a vote", async () => {
       " No ",
       "",
     ],
-    method: "single_choice",
     authorityMode: "majority",
     deadlineHours: 4,
     tags: [
@@ -133,7 +132,6 @@ test("Create Decision sends the decision and never a vote", async () => {
       "Yes",
       "No",
     ],
-    method: "single_choice",
     authority_mode: "majority",
     deadline_hours: 4,
     participants: undefined,
@@ -147,6 +145,11 @@ test("Create Decision sends the decision and never a vote", async () => {
   });
   assert.equal(result.id, "d1");
   assert.equal(summary, "Created decision d1");
+});
+
+test("Create Decision offers no voting method: Verdo counts every new decision as single choice", () => {
+  assert.equal(app.propDefinitions.method, undefined);
+  assert.equal(createDecision.props.method, undefined);
 });
 
 test("Create Decision validates options and title before calling Verdo", async () => {

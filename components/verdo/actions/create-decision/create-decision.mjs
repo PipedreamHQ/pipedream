@@ -25,12 +25,6 @@ export default {
       label: "Options",
       description: "Two to ten answers to choose between.",
     },
-    method: {
-      propDefinition: [
-        verdo,
-        "method",
-      ],
-    },
     authorityMode: {
       propDefinition: [
         verdo,
@@ -89,7 +83,6 @@ export default {
       data: {
         title: this.title,
         options,
-        method: this.method,
         authority_mode: this.authorityMode,
         deadline_hours: this.deadlineHours,
         participants: this.participants,
