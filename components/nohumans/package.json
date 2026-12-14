@@ -1,0 +1,1 @@
+{"author":"Pipedream <support@pipedream.com> (https://pipedream.com/)", "dependencies":{"@pipedream/platform":"^3.4.0"}, "description":"Pipedream NoHumans Components", "homepage":"https://pipedream.com/apps/nohumans", "keywords":["pipedream", "nohumans"], "main":"nohumans.app.mjs", "name":"@pipedream/nohumans", "publishConfig":{"access":"public"}, "version":"0.0.1"}
