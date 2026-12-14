@@ -25,23 +25,23 @@ through the result endpoint.
 
 ## Output
 
-A completed response includes the original API status, message, full `task_result`,
-and any other API response fields, with the original creation `task_id` attached:
+The action preserves the API response and attaches the original `task_id`.
+For example, a successful ChatGPT task can return:
 
 ```json
 {
   "task_id": "task-example-123",
   "status": "success",
   "task_result": {
-    "md_text": "The answer returned by the selected engine."
+    "result_text": "Energy from sunlight."
   }
 }
 ```
 
-The payload above is illustrative; result fields depend on the engine. A terminal
-`failed` task is returned as API data, including its original message. The action
-does not turn a failed task into a successful answer. If the API reports success
-without a result payload, the summary explicitly says that the payload is absent.
+Check `status` before reading `task_result.result_text`. Other engines may use
+different fields, such as `md_text`. If the API reports success without a result
+payload, the summary says so. A terminal `failed` response retains the original
+error message.
 
 If the waiting budget is exhausted, the action returns a local timeout outcome:
 

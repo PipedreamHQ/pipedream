@@ -24,3 +24,15 @@ enter a question, and configure the workflow timeout to cover the waiting budget
 On timeout, provide the returned task ID as Existing Task ID in the same action
 to continue querying without creating a new task. Existing scraping and crawler
 actions retain their current behavior.
+
+### Verify the action locally
+
+After installing the repository dependencies, run this from the repository root:
+
+```sh
+node --test components/scrapeless/common/ai-scraper.test.mjs
+```
+
+The tests stub the API calls. They require no API key and create no paid tasks.
+They cover timeout recovery, invalid IDs, creation errors, rate limits and
+mismatched results.
