@@ -7,7 +7,7 @@ export default {
     decisionId: {
       type: "string",
       label: "Decision ID",
-      description: "The decision's UUID, e.g. `3f1e2d4c-5b6a-4789-8a1b-2c3d4e5f6a7b`. Select one, or enter the ID a previous step returned.",
+      description: "The decision's UUID, e.g. `3f1e2d4c-5b6a-4789-8a1b-2c3d4e5f6a7b`. Select one, or use the `decision_id` that **List Decisions** returns (or the `id` that **Create Decision** returns).",
       async options() {
         const { decisions = [] } = await this.listDecisions();
         return decisions.map((d) => ({
@@ -24,7 +24,7 @@ export default {
     lifecycleStatus: {
       type: "string[]",
       label: "Status",
-      description: "Only decisions in these statuses.",
+      description: "Only decisions in these statuses, e.g. `active`.",
       options: [
         "draft",
         "active",
@@ -41,7 +41,7 @@ export default {
     authorityMode: {
       type: "string",
       label: "Authority Mode",
-      description: "How the decision closes.",
+      description: "How the decision closes, e.g. `majority`.",
       options: [
         {
           label: "Majority",
@@ -58,7 +58,7 @@ export default {
     tags: {
       type: "string[]",
       label: "Tags",
-      description: "Labels for the decision. A workspace routing rule that matches one assigns its approver.",
+      description: "Labels for the decision, e.g. `finance`. A workspace routing rule that matches one assigns its approver.",
       optional: true,
     },
   },

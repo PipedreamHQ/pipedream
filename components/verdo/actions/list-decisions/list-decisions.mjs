@@ -32,7 +32,7 @@ export default {
         verdo,
         "tags",
       ],
-      description: "Only decisions with any of these tags.",
+      description: "Only decisions with any of these tags, e.g. `finance`.",
     },
     sourceAgent: {
       type: "string",

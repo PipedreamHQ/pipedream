@@ -24,7 +24,7 @@ export default {
     limit: {
       type: "integer",
       label: "Limit",
-      description: "How many results to return, from 1 to 10.",
+      description: "How many results to return, from 1 to 10, e.g. `5`.",
       min: 1,
       max: 10,
       default: 5,

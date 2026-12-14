@@ -30,13 +30,13 @@ export default {
     decisionDescription: {
       type: "string",
       label: "Description",
-      description: "Updated context shown with the question.",
+      description: "Updated context shown with the question, e.g. `Vendor raised the price by 8%`.",
       optional: true,
     },
     options: {
       type: "string[]",
       label: "Options",
-      description: "The updated list of 2 to 10 answers. Replaces all current options.",
+      description: "The updated list of 2 to 10 answers, e.g. `Approve`, `Reject`. Replaces all current options.",
       optional: true,
     },
   },

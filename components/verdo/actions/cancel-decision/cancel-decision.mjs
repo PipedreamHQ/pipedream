@@ -23,7 +23,7 @@ export default {
     reason: {
       type: "string",
       label: "Reason",
-      description: "Why the decision is withdrawn, at most 500 characters.",
+      description: "Why the decision is withdrawn, at most 500 characters, e.g. `Duplicate of an earlier decision`.",
       optional: true,
     },
   },

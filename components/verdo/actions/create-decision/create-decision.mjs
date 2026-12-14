@@ -18,12 +18,12 @@ export default {
     title: {
       type: "string",
       label: "Question",
-      description: "The question to decide, at most 140 characters.",
+      description: "The question to decide, at most 140 characters, e.g. `Approve the Q1 vendor contract?`.",
     },
     options: {
       type: "string[]",
       label: "Options",
-      description: "Two to ten answers to choose between.",
+      description: "Two to ten answers to choose between, e.g. `Approve`, `Reject`, `Defer`.",
     },
     authorityMode: {
       propDefinition: [
@@ -34,7 +34,7 @@ export default {
     deadlineHours: {
       type: "integer",
       label: "Deadline (Hours)",
-      description: "Hours until voting closes, from 1 to 720. Verdo's default is 48.",
+      description: "Hours until voting closes, from 1 to 720, e.g. `24`. Verdo's default is 48.",
       min: 1,
       max: 720,
       optional: true,
@@ -42,19 +42,19 @@ export default {
     participants: {
       type: "string[]",
       label: "Participants",
-      description: "Email addresses of the people to invite.",
+      description: "Email addresses of the people to invite, e.g. `sarah@example.com`.",
       optional: true,
     },
     anonymous: {
       type: "boolean",
       label: "Anonymous",
-      description: "Whether individual votes are hidden.",
+      description: "Set to `true` to hide who voted for what. Totals are still shown.",
       optional: true,
     },
     channelId: {
       type: "string",
       label: "Slack Channel ID",
-      description: "Post the vote card in this Slack channel, for example `C0123456789`. Verdo's Slack app must be in the channel.",
+      description: "Post the vote card in this Slack channel, e.g. `C0123456789`. In Slack, open the channel, click its name, and copy the Channel ID at the bottom of the About tab. Verdo's Slack app must be in the channel.",
       optional: true,
     },
     tags: {
