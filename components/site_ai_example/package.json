@@ -1,0 +1,19 @@
+{
+  "name": "@pipedream/site_ai_example",
+  "version": "0.0.1",
+  "description": "Pipedream Example Tool Components",
+  "main": "site_ai_example.app.mjs",
+  "keywords": [
+    "pipedream",
+    "example",
+    "webhook"
+  ],
+  "homepage": "https://example.com",
+  "author": "Example Tool <support@example.com>",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^1.6.8"
+  }
+}
