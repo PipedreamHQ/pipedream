@@ -7,7 +7,7 @@ export default {
     country: {
       type: "string",
       label: "Country",
-      description: "Country where the company is registered: `lt` (Lithuania), `lv` (Latvia) or `ee` (Estonia).",
+      description: "Country where the company is registered: `lt` (Lithuania), `lv` (Latvia) or `ee` (Estonia), e.g. `ee`. When you use a **Search Companies** result, pass its `country` field.",
       options: [
         {
           label: "Lithuania",
@@ -26,7 +26,7 @@ export default {
     registrationCode: {
       type: "string",
       label: "Registration Code",
-      description: "The company code from the national register, for example `10234957` for an Estonian company. Use the **Search Companies** action to find it.",
+      description: "The company code from the national register, e.g. `10234957` for an Estonian company. To find it, run **Search Companies** and pass the `id` field of the result here, together with that result's `country`.",
     },
   },
   methods: {

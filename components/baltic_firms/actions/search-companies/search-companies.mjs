@@ -6,6 +6,7 @@ export default {
   description: "Search companies registered in Lithuania, Latvia and Estonia by name, registration code or VAT code. [See the documentation](https://www.balticfirms.eu/en/developers)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -23,13 +24,13 @@ export default {
         app,
         "country",
       ],
-      description: "Search one country only. Leave empty to search Lithuania, Latvia and Estonia together.",
+      description: "Search one country only, e.g. `lt`. Leave empty to search Lithuania, Latvia and Estonia together.",
       optional: true,
     },
     status: {
       type: "string",
       label: "Status",
-      description: "A text search covers every status by default. Pick one to narrow the results.",
+      description: "A text search covers every status by default. Pick one to narrow the results, e.g. `active` for operating companies only or `inactive` for closed ones.",
       options: [
         "active",
         "inactive",
@@ -40,7 +41,7 @@ export default {
     limit: {
       type: "integer",
       label: "Max Results",
-      description: "How many companies to return, 1 to 50.",
+      description: "How many companies to return, 1 to 50, e.g. `10`.",
       min: 1,
       max: 50,
       default: 10,

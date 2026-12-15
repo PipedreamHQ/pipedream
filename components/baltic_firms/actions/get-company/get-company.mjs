@@ -6,6 +6,7 @@ export default {
   description: "Get the register record of one Lithuanian, Latvian or Estonian company by its registration code: status, legal form, address, VAT codes, industry, employees, revenue, profit and share capital. [See the documentation](https://www.balticfirms.eu/en/developers)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
