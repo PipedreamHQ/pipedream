@@ -5,13 +5,14 @@ export default {
   key: "icypeas-email-search",
   name: "Email Search",
   description: "Starts a search for the professional email of a person from their name and company. The search runs asynchronously: pass the returned search ID to the **Get Single Search Result** action to get the email, or use the **New Single Search Result** source, which polls for new results on a timer. [See the documentation](https://api-doc.icypeas.com/reference/email-search)",
-  version: "0.0.1",
+  version: "0.0.2",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: false,
   },
   type: "action",
+  ai: "optimized",
   props: {
     icypeas,
     firstname: {

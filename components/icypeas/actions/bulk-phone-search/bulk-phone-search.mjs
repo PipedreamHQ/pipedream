@@ -5,13 +5,14 @@ export default {
   key: "icypeas-bulk-phone-search",
   name: "Bulk Phone Search",
   description: "Finds the phone numbers of up to 50 people from their email addresses or LinkedIn profile URLs. The results are returned immediately, in the same order as the inputs. [See the documentation](https://api-doc.icypeas.com/reference/phone-search)",
-  version: "0.0.1",
+  version: "0.0.2",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: true,
   },
   type: "action",
+  ai: "optimized",
   props: {
     icypeas,
     people: {

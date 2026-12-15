@@ -5,19 +5,22 @@ export default {
   key: "icypeas-phone-search",
   name: "Phone Search",
   description: "Finds the phone numbers of a person from their email address or their LinkedIn profile URL. The result is returned immediately. [See the documentation](https://api-doc.icypeas.com/reference/phone-search)",
-  version: "0.0.1",
+  version: "0.0.2",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: true,
   },
   type: "action",
+  ai: "optimized",
   props: {
     icypeas,
     email: {
-      type: "string",
-      label: "Email",
-      description: "The email address of the person. Provide either **Email** or **Profile URL**, not both.",
+      propDefinition: [
+        icypeas,
+        "email",
+      ],
+      description: "The email address of the person, e.g. `jane@acme.com`. Provide either **Email** or **Profile URL**, not both.",
       optional: true,
     },
     profileUrl: {
