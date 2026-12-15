@@ -4,8 +4,9 @@ export default {
   key: "help_scout-list-customer-id-options",
   name: "List Customer ID Options",
   description: "Retrieves available options for the Customer ID field.",
-  version: "0.1.0",
+  version: "1.0.0",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -14,10 +15,11 @@ export default {
   props: {
     help_scout,
     cursor: {
-      type: "string",
-      label: "Cursor",
-      description: "The `nextCursor` returned by a previous call, to retrieve the next page of options. Leave empty for the first page.",
-      optional: true,
+      propDefinition: [
+        help_scout,
+        "cursor",
+      ],
+      description: "Opaque pagination cursor. Pass the `nextCursor` returned by a previous call to **List Customer ID Options** to get the next page; leave empty for the first page. When `nextCursor` is `null`, there are no more pages. e.g. `eyJpZCI6MTIzNDV9`",
     },
   },
   async run({ $ }) {

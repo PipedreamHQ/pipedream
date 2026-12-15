@@ -31,3 +31,11 @@ export const cleanObject = (o) => {
   }
   return o;
 };
+
+// Reads the cursor from a v3 list response's `next` link; null on the last page
+export const nextCursorFromLinks = (response) => {
+  const href = response?._links?.next?.href;
+  return href
+    ? new URL(href).searchParams.get("cursor")
+    : null;
+};

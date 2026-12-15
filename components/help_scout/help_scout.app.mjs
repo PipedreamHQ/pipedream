@@ -1,4 +1,5 @@
 import { axios } from "@pipedream/platform";
+import { nextCursorFromLinks } from "./common/utils.mjs";
 
 export default {
   type: "app",
@@ -10,6 +11,12 @@ export default {
       description: "The page of results to retrieve, zero-based.",
       min: 0,
       default: 0,
+    },
+    cursor: {
+      type: "string",
+      label: "Cursor",
+      description: "Opaque pagination cursor. Pass the `nextCursor` returned by the previous call to get the next page; leave empty for the first page. e.g. `eyJpZCI6MTIzNDV9`",
+      optional: true,
     },
     agentId: {
       type: "string",
@@ -39,7 +46,7 @@ export default {
             value,
           })),
           context: {
-            cursor: this._nextCursor(response),
+            cursor: nextCursorFromLinks(response),
           },
         };
       },
@@ -77,7 +84,7 @@ export default {
             };
           }),
           context: {
-            cursor: this._nextCursor(response),
+            cursor: nextCursorFromLinks(response),
           },
         };
       },
@@ -152,12 +159,6 @@ export default {
       });
     },
     // The v2 list endpoints are removed on 2027-03-01; the v3 ones page by cursor
-    _nextCursor(response) {
-      const href = response?._links?.next?.href;
-      return href
-        ? new URL(href).searchParams.get("cursor")
-        : null;
-    },
     listConversations(opts = {}) {
       return this._makeRequest({
         version: "v3",
