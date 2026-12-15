@@ -768,9 +768,10 @@ export default {
           asBot: true,
         };
       } catch (error) {
-        throw userError.data.error === "missing_scope"
-          ? error
-          : userError;
+        if (userError.data.error === "missing_scope") {
+          throw new ConfigurationError("Your Slack connection is missing the `files:read` scope, and the bot could not access this file either. Reconnect your Slack account to grant `files:read`. (missing_scope)");
+        }
+        throw userError;
       }
     },
     _assertSlackFileUrl(url) {
