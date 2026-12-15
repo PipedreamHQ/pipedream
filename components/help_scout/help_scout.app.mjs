@@ -15,7 +15,7 @@ export default {
     cursor: {
       type: "string",
       label: "Cursor",
-      description: "Opaque pagination cursor. Pass the `nextCursor` returned by the previous call to get the next page; leave empty for the first page. e.g. `eyJpZCI6MTIzNDV9`",
+      description: "Opaque pagination cursor. Pass the `nextCursor` returned by the previous call to **List Conversation ID Options** or **List Customer ID Options** to get the next page; leave empty for the first page. e.g. `eyJpZCI6MTIzNDV9`",
       optional: true,
     },
     agentId: {
