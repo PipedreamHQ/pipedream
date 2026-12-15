@@ -1,3 +1,4 @@
+import { ConfigurationError } from "@pipedream/platform";
 import app from "../../jira.app.mjs";
 
 export default {
@@ -100,7 +101,7 @@ export default {
     reconcileIssues: {
       type: "string[]",
       label: "Reconcile Issues",
-      description: "A list of numeric issue IDs (not issue keys like `PROJ-1`) to reconcile for read-after-write consistency, max 50. This ensures that recently created or updated issues are included in the search results",
+      description: "A list of numeric issue IDs (not issue keys like `PROJ-1`) to reconcile for read-after-write consistency, max 50. Example: `[\"10000\"]`. Use the `id` returned by the **Create Issue** action (or by a search result). This ensures that recently created or updated issues are included in the search results",
       optional: true,
     },
   },
@@ -117,6 +118,14 @@ export default {
       fieldsByKeys,
       reconcileIssues,
     } = this;
+
+    const reconcileIssueIds = reconcileIssues?.map((id) => {
+      const num = Number(id);
+      if (!Number.isSafeInteger(num) || num <= 0) {
+        throw new ConfigurationError(`Invalid reconcile issue ID \`${id}\`. Provide numeric issue IDs (e.g. \`10000\`), not issue keys, and no larger than ${Number.MAX_SAFE_INTEGER}.`);
+      }
+      return num;
+    });
 
     const fieldsWithKey = fields?.includes("key")
       ? fields
@@ -138,7 +147,7 @@ export default {
         expand: expand?.join(","),
         properties,
         fieldsByKeys,
-        reconcileIssues: reconcileIssues?.map(Number),
+        reconcileIssues: reconcileIssueIds,
       },
     });
 
