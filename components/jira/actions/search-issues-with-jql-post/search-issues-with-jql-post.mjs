@@ -4,7 +4,7 @@ export default {
   key: "jira-search-issues-with-jql-post",
   name: "Search Issues with JQL (POST)",
   description: "Searches for issues using JQL with enhanced search capabilities. [See the documentation](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/#api-rest-api-3-search-jql-post)",
-  version: "0.0.11",
+  version: "0.0.12",
   type: "action",
   annotations: {
     readOnlyHint: true,
@@ -100,7 +100,7 @@ export default {
     reconcileIssues: {
       type: "string[]",
       label: "Reconcile Issues",
-      description: "A list of issue IDs or keys to reconcile for read-after-write consistency. This ensures that recently created or updated issues are included in the search results",
+      description: "A list of numeric issue IDs (not issue keys like `PROJ-1`) to reconcile for read-after-write consistency, max 50. This ensures that recently created or updated issues are included in the search results",
       optional: true,
     },
   },
@@ -135,10 +135,10 @@ export default {
         maxResults,
         nextPageToken,
         fields: fieldsWithKey,
-        expand,
+        expand: expand?.join(","),
         properties,
         fieldsByKeys,
-        reconcileIssues,
+        reconcileIssues: reconcileIssues?.map(Number),
       },
     });
 
