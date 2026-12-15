@@ -120,8 +120,9 @@ export default {
     } = this;
 
     const reconcileIssueIds = reconcileIssues?.map((id) => {
-      const num = Number(id);
-      if (!Number.isSafeInteger(num) || num <= 0) {
+      const str = String(id).trim();
+      const num = Number(str);
+      if (!/^\d+$/.test(str) || !Number.isSafeInteger(num) || num <= 0) {
         throw new ConfigurationError(`Invalid reconcile issue ID \`${id}\`. Provide numeric issue IDs (e.g. \`10000\`), not issue keys, and no larger than ${Number.MAX_SAFE_INTEGER}.`);
       }
       return num;
