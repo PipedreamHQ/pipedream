@@ -1,10 +1,39 @@
 import servicenow from "@pipedream/servicenow";
 
-const { propDefinitions } = servicenow;
+const {
+  methods,
+  propDefinitions,
+} = servicenow;
 
 export default {
   ...servicenow,
   app: "servicenow_service_account",
+  methods: {
+    ...methods,
+    async uploadAttachment({
+      tableName,
+      tableSysId,
+      fileName,
+      contentType,
+      data,
+      ...args
+    }) {
+      return this._makeRequest({
+        method: "post",
+        url: "/attachment/file",
+        headers: {
+          "Content-Type": contentType,
+        },
+        params: {
+          table_name: tableName,
+          table_sys_id: tableSysId,
+          file_name: fileName,
+        },
+        data,
+        ...args,
+      });
+    },
+  },
   propDefinitions: {
     ...propDefinitions,
     table: {

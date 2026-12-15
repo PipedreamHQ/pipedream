@@ -1,4 +1,4 @@
-import action from "@pipedream/servicenow/actions/upload-attachment/upload-attachment.mjs";
+import action from "../../../servicenow/actions/upload-attachment/upload-attachment.mjs";
 import { wrapAction } from "../../common/utils.mjs";
 
 export default wrapAction(action, {
