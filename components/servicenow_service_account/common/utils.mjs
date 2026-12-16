@@ -1,9 +1,141 @@
+import { Readable } from "node:stream";
+import {
+  ConfigurationError, getFileStreamAndMetadata,
+} from "@pipedream/platform";
 import { assertSafeQueryValue } from "@pipedream/servicenow/common/utils.mjs";
 import app from "../servicenow_service_account.app.mjs";
 import {
   DESCRIPTION_REWRITES,
   DOCUMENTATION_LINK,
 } from "./constants.mjs";
+
+export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+
+const GOOGLE_STORAGE_HOSTS = new Set([
+  "storage.googleapis.com",
+]);
+const AWS_STORAGE_HOST_PATTERN = /^(?:s3(?:[.-][a-z0-9-]+)?|[a-z0-9.-]+\.s3(?:[.-][a-z0-9-]+)?)\.amazonaws\.com$/;
+
+function scalar(value) {
+  return value && typeof value === "object"
+    ? value.value ?? value.display_value ?? value.sys_id
+    : value;
+}
+
+function cartItem(node) {
+  if (!node || typeof node !== "object" || Array.isArray(node)) {
+    return null;
+  }
+  const cartItemId = scalar(node.cart_item_id ?? node.cartItemId ?? node.sys_id);
+  if (!cartItemId) {
+    return null;
+  }
+  return {
+    cartItemId: String(cartItemId),
+    catalogItemId: String(scalar(node.catalog_item_id ?? node.item_id ?? node.cat_item) ?? ""),
+  };
+}
+
+export function catalogCartItems(payload) {
+  const collections = Array.isArray(payload)
+    ? [
+      payload,
+    ]
+    : [
+      payload?.items,
+      payload?.cart_items,
+      payload?.cartItems,
+      ...(Array.isArray(payload?.result)
+        ? [
+          payload.result,
+        ]
+        : [
+          payload?.result?.items,
+          payload?.result?.cart_items,
+          payload?.result?.cartItems,
+        ]),
+    ];
+  return collections
+    .filter(Array.isArray)
+    .flatMap((items) => items.map(cartItem).filter(Boolean));
+}
+
+export function enrichedResponse(response, cartItemId) {
+  const body = response && typeof response === "object" && !Array.isArray(response)
+    ? response
+    : {
+      result: response,
+    };
+  return {
+    ...body,
+    cart_item_id: cartItemId,
+  };
+}
+
+export function validateTransferUrl(value) {
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new ConfigurationError("File Source must be a valid HTTPS attachment-transfer URL.");
+  }
+  const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
+  const isGoogleStorage = GOOGLE_STORAGE_HOSTS.has(host) || host.endsWith(".storage.googleapis.com");
+  const isAwsStorage = AWS_STORAGE_HOST_PATTERN.test(host);
+  const hasSignature = [
+    "X-Goog-Signature",
+    "X-Amz-Signature",
+    "Signature",
+  ].some((key) => parsed.searchParams.has(key));
+  if (
+    parsed.protocol !== "https:"
+    || parsed.username
+    || parsed.password
+    || parsed.port
+    || (!isGoogleStorage && !isAwsStorage)
+    || !hasSignature
+    || parsed.pathname === "/"
+  ) {
+    throw new ConfigurationError("File Source is not an approved Sana signed-storage URL.");
+  }
+  return parsed.toString();
+}
+
+export async function readBoundedSource(stream, expectedSize) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of stream) {
+    const buffer = Buffer.from(chunk);
+    size += buffer.length;
+    if (size > MAX_ATTACHMENT_BYTES || size > expectedSize) {
+      stream.destroy();
+      throw new ConfigurationError("File Source returned more bytes than expected.");
+    }
+    chunks.push(buffer);
+  }
+  if (size !== expectedSize) {
+    throw new ConfigurationError("File Source returned an incomplete file.");
+  }
+  return Buffer.concat(chunks, size);
+}
+
+export async function openSource(source, fetcher = getFileStreamAndMetadata) {
+  try {
+    return await fetcher(source);
+  } catch {
+    throw new ConfigurationError("Sana file transfer could not be fetched.");
+  }
+}
+
+export function normalizeContentType(value) {
+  return String(value ?? "").split(";", 1)[0].trim().toLowerCase();
+}
+
+export function attachmentBody(content) {
+  return Readable.from([
+    content,
+  ]);
+}
 
 function repointProps(props) {
   return Object.fromEntries(

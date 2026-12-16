@@ -1,5 +1,5 @@
 import servicenow from "../../servicenow.app.mjs";
-import { assertSysId } from "../../common/utils.mjs";
+import { sysId } from "../../common/utils.mjs";
 
 const ITEM_TABLES = new Set([
   "sc_cat_item",
@@ -206,7 +206,9 @@ export function normalizeAttachmentPolicy({
     supported: policy === "unknown"
       ? null
       : policy === "allowed",
-    required: mandatory.value === true,
+    required: mandatory.present
+      ? mandatory.value === true
+      : null,
     field_presence: {
       mandatory_attachment: mandatory.present,
       no_attachment: hidden.present,
@@ -262,15 +264,17 @@ export default {
     },
   },
   async run({ $ }) {
-    assertSysId(this.catalogItemSysId, "Catalog Item Sys ID");
+    sysId(this.catalogItemSysId, "Catalog Item Sys ID");
 
     const catalogRead = metadataRead("service_catalog", async () => catalogItem(
       await this.servicenow.getCatalogItem({
+        $,
         catalogItemSysId: this.catalogItemSysId,
       }),
     ));
     const portalRead = metadataRead("service_portal", async () => {
       const portalPage = await this.servicenow.getServicePortalCatalogItem({
+        $,
         catalogItemSysId: this.catalogItemSysId,
       });
       const record = servicePortalCatalogItem(portalPage);
@@ -293,6 +297,7 @@ export default {
       : null;
     const tableReadFor = (table) => metadataRead("concrete_table", async () => {
       const rows = await this.servicenow.getTableRecords({
+        $,
         table,
         params: {
           sysparm_query: `sys_id=${this.catalogItemSysId}`,

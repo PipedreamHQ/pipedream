@@ -15,6 +15,7 @@ export default {
       tableSysId,
       fileName,
       contentType,
+      sizeBytes,
       data,
       ...args
     }) {
@@ -23,6 +24,7 @@ export default {
         url: "/attachment/file",
         headers: {
           "Content-Type": contentType,
+          "Content-Length": sizeBytes,
         },
         params: {
           table_name: tableName,

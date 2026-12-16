@@ -238,6 +238,7 @@ test("preserves omitted metadata as unknown", () => {
 
   assert.equal(result.policy, "unknown");
   assert.equal(result.supported, null);
+  assert.equal(result.required, null);
   assert.deepEqual(result.field_presence, {
     mandatory_attachment: false,
     no_attachment: false,
@@ -328,6 +329,27 @@ test("starts all metadata reads immediately when the concrete class is supplied"
   assert.equal(result.policy, "allowed");
 });
 
+test("passes the step context to every metadata read", async () => {
+  const context = actionContext({
+    catalogRecord: {
+      sys_id: SYS_ID,
+    },
+    sysClassName: "sc_cat_item",
+  });
+  const $ = exportProbe();
+
+  await action.run.call(context, {
+    $,
+  });
+
+  assert.equal(context.calls.length, 3);
+  for (const [
+    , args,
+  ] of context.calls) {
+    assert.equal(args.$, $);
+  }
+});
+
 test("returns portal policy when other metadata sources fail", async () => {
   const context = actionContext({
     catalogError: Object.assign(new Error("catalog unavailable"), {
@@ -377,7 +399,7 @@ test("rejects malformed catalog sys_ids", async () => {
     action.run.call(context, {
       $: exportProbe(),
     }),
-    /32-character hexadecimal/,
+    /32-character ServiceNow/,
   );
   assert.deepEqual(context.calls, []);
 });

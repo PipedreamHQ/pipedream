@@ -1,4 +1,4 @@
-import action from "../../../servicenow/actions/get-catalog-attachment-policy/get-catalog-attachment-policy.mjs";
+import action from "@pipedream/servicenow/actions/get-catalog-attachment-policy/get-catalog-attachment-policy.mjs";
 import { wrapAction } from "../../common/utils.mjs";
 
 export default wrapAction(action, {

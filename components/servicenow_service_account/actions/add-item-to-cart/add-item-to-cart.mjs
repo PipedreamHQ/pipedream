@@ -1,12 +1,13 @@
 import { ConfigurationError } from "@pipedream/platform";
 import action from "@pipedream/servicenow/actions/add-item-to-cart/add-item-to-cart.mjs";
 import {
-  assertSysId,
-  catalogCartItems,
-  enrichedResponse,
-  parseObject,
+  parseObject, sysId,
 } from "@pipedream/servicenow/common/utils.mjs";
-import { wrapAction } from "../../common/utils.mjs";
+import {
+  catalogCartItems, enrichedResponse, wrapAction,
+} from "../../common/utils.mjs";
+
+const CART_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 const actionWithCartName = {
   ...action,
@@ -18,20 +19,38 @@ const actionWithCartName = {
       description: "Leave empty to use the integration user's default cart. Set it only when the named cart is checked out server-side, for example by a scripted REST API using `sn_sc.CartJS` that runs as the same integration user: **View Cart**, **Checkout Cart** and **Submit Cart Order** cannot view or submit a named cart. Example: `cart_plan_42`.",
       optional: true,
     },
+    itemGuid: {
+      type: "string",
+      label: "Reserved Item GUID",
+      description: "Optional caller-supplied `sys_id` reserved for this cart line and any staged attachments. ServiceNow must create the line with this exact ID. Example: `46a1c7d2e8f94b6c9a0d1e2f3a4b5c6d`.",
+      optional: true,
+    },
   },
   async run({ $ }) {
     const cartName = this.cartName?.trim();
-    const itemGuid = assertSysId(this.itemGuid, "Reserved Item GUID", {
-      optional: true,
-      trim: true,
-    });
-    const cartBefore = cartName
-      ? undefined
-      : await this.servicenow.getCart({
+    const itemGuid = this.itemGuid
+      ? sysId(this.itemGuid, "Reserved Item GUID")
+      : "";
+    if (cartName && !CART_NAME_PATTERN.test(cartName)) {
+      throw new ConfigurationError("Cart Name may contain only letters, numbers, underscores, and hyphens.");
+    }
+    const existingCartItems = itemGuid && cartName
+      ? await this.servicenow.getTableRecords({
         $,
-      });
+        table: "sc_cart_item",
+        params: {
+          sysparm_query: `sys_id=${itemGuid}`,
+          sysparm_fields: "sys_id,cat_item,cart",
+          sysparm_limit: 2,
+        },
+      })
+      : itemGuid
+        ? await this.servicenow.getCart({
+          $,
+        })
+        : [];
     const existingCartItemIds = new Set(
-      catalogCartItems(cartBefore).map(({ cartItemId }) => cartItemId),
+      catalogCartItems(existingCartItems).map(({ cartItemId }) => cartItemId),
     );
     if (itemGuid && existingCartItemIds.has(itemGuid)) {
       throw new ConfigurationError(
@@ -57,28 +76,28 @@ const actionWithCartName = {
     const cart = cartName
       ? `cart ${cartName}`
       : "cart";
-    const isNewMatchingItem = (item) => (
-      (!item.catalogItemId || item.catalogItemId === this.catalogItemSysId)
-      && !existingCartItemIds.has(item.cartItemId)
-    );
-    let matching = catalogCartItems(response).filter(isNewMatchingItem);
-    let cartItemId = itemGuid
-      ? matching.find((item) => item.cartItemId === itemGuid)?.cartItemId
-      : matching.length === 1
-        ? matching[0].cartItemId
-        : undefined;
-    if (!cartName && !cartItemId && matching.length === 0) {
-      const currentCart = await this.servicenow.getCart({
+    if (!itemGuid) {
+      $.export("$summary", `Successfully added catalog item ${this.catalogItemSysId} to ${cart}`);
+      return response;
+    }
+
+    const cartAfter = cartName
+      ? await this.servicenow.getTableRecords({
+        $,
+        table: "sc_cart_item",
+        params: {
+          sysparm_query: `sys_id=${itemGuid}^cart.name=${cartName}^cart.user=javascript:gs.getUserID()`,
+          sysparm_fields: "sys_id,cat_item,cart",
+          sysparm_limit: 2,
+        },
+      })
+      : await this.servicenow.getCart({
         $,
       });
-      matching = catalogCartItems(currentCart).filter(isNewMatchingItem);
-      cartItemId = itemGuid
-        ? matching.find((item) => item.cartItemId === itemGuid)?.cartItemId
-        : matching.length === 1
-          ? matching[0].cartItemId
-          : undefined;
-    }
-    if (itemGuid && cartItemId !== itemGuid) {
+    const exact = catalogCartItems(cartAfter).filter(
+      ({ cartItemId }) => cartItemId === itemGuid,
+    );
+    if (exact.length !== 1) {
       throw new ConfigurationError(
         "ServiceNow did not honor the reserved item GUID; staged attachments were not submitted.",
       );
@@ -86,12 +105,10 @@ const actionWithCartName = {
 
     $.export(
       "$summary",
-      `Successfully added catalog item ${this.catalogItemSysId} to ${cart}${cartItemId
-        ? ` as ${cartItemId}`
-        : ""}`,
+      `Successfully added catalog item ${this.catalogItemSysId} to ${cart} as ${itemGuid}`,
     );
 
-    return enrichedResponse(response, cartItemId);
+    return enrichedResponse(response, itemGuid);
   },
 };
 

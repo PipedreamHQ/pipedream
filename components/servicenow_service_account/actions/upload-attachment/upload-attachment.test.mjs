@@ -1,9 +1,16 @@
 import assert from "node:assert/strict";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { Readable } from "node:stream";
 import { test } from "node:test";
-import action, {
+import { axios } from "@pipedream/platform";
+import action from "./upload-attachment.mjs";
+import {
+  attachmentBody,
+  MAX_ATTACHMENT_BYTES,
+  normalizeContentType,
   openSource, readBoundedSource, validateTransferUrl,
-} from "./upload-attachment.mjs";
+} from "../../common/utils.mjs";
 
 test("exposes attachment upload through the service-account app", () => {
   assert.equal(action.key, "servicenow_service_account-upload-attachment");
@@ -12,6 +19,39 @@ test("exposes attachment upload through the service-account app", () => {
   assert.equal(action.props.fileSource.format, "file-ref");
   assert.equal(action.props.fileSource.secret, true);
   assert.equal(action.props.contentBase64, undefined);
+  assert.deepEqual(
+    [
+      "tableName",
+      "tableSysId",
+      "fileName",
+      "contentType",
+      "sizeBytes",
+      "fileSource",
+    ].filter((name) => !action.props[name]),
+    [],
+  );
+});
+
+test("sends a stream with an explicit content length to the ServiceNow API", async () => {
+  const data = Readable.from([
+    Buffer.from("test"),
+  ]);
+  const request = await action.props.servicenow.methods.uploadAttachment.call({
+    async _makeRequest(args) {
+      return args;
+    },
+  }, {
+    tableName: "sc_cart_item",
+    tableSysId: "a".repeat(32),
+    fileName: "request.txt",
+    contentType: "text/plain",
+    sizeBytes: 4,
+    data,
+  });
+
+  assert.equal(request.headers["Content-Length"], 4);
+  assert.equal(request.data, data);
+  assert.equal(Buffer.isBuffer(request.data), false);
 });
 
 test("accepts only signed Sana storage URLs", () => {
@@ -40,6 +80,77 @@ test("reads exactly the verified number of bytes", async () => {
     ]), 4),
     /more bytes than expected/,
   );
+  await assert.rejects(
+    readBoundedSource(Readable.from([
+      Buffer.from("short"),
+    ]), 6),
+    /incomplete file/,
+  );
+  await assert.rejects(
+    readBoundedSource(Readable.from([
+      Buffer.alloc(MAX_ATTACHMENT_BYTES + 1),
+    ]), MAX_ATTACHMENT_BYTES + 1),
+    /more bytes than expected/,
+  );
+});
+
+test("preserves a near-limit attachment byte-for-byte", async () => {
+  const expected = Buffer.alloc(MAX_ATTACHMENT_BYTES - 1, 0x61);
+  const content = await readBoundedSource(Readable.from([
+    expected,
+  ]), expected.length);
+  assert.equal(content.length, expected.length);
+  assert.deepEqual(content.subarray(-16), expected.subarray(-16));
+});
+
+test("sends a near-limit stream through the platform request wrapper", async () => {
+  let receivedBytes = 0;
+  const server = createServer((request, response) => {
+    request.on("data", (chunk) => {
+      receivedBytes += chunk.length;
+    });
+    request.on("end", () => {
+      response.writeHead(200, {
+        "Content-Type": "application/json",
+      });
+      response.end("{}");
+    });
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  assert.equal(typeof address, "object");
+  const expectedSize = MAX_ATTACHMENT_BYTES - 1;
+  try {
+    await axios({
+      export() {},
+    }, {
+      method: "post",
+      url: `http://127.0.0.1:${address.port}/attachment`,
+      headers: {
+        "Content-Length": expectedSize,
+        "Content-Type": "application/octet-stream",
+      },
+      data: attachmentBody(Buffer.alloc(expectedSize, 0x61)),
+    });
+  } finally {
+    server.close();
+    await once(server, "close");
+  }
+  assert.equal(receivedBytes, expectedSize);
+});
+
+test("normalizes MIME parameters on both sides", () => {
+  assert.equal(normalizeContentType(" Text/Plain; charset=utf-8 "), "text/plain");
+  assert.equal(normalizeContentType("text/plain; Charset=UTF-8"), "text/plain");
+});
+
+test("turns validated bytes into a stream", async () => {
+  const chunks = [];
+  for await (const chunk of attachmentBody(Buffer.from("test"))) {
+    chunks.push(chunk);
+  }
+  assert.deepEqual(Buffer.concat(chunks), Buffer.from("test"));
 });
 
 test("redacts signed URLs from source-fetch failures", async () => {
@@ -54,4 +165,92 @@ test("redacts signed URLs from source-fetch failures", async () => {
       return true;
     },
   );
+});
+
+test("uploads matching parameterized content types as a length-known stream", async () => {
+  const content = Buffer.from("test");
+  const summaries = [];
+  const context = {
+    ...action,
+    tableName: "sc_cart_item",
+    tableSysId: "a".repeat(32),
+    fileName: "request.txt",
+    contentType: "text/plain; charset=utf-8",
+    sizeBytes: content.length,
+    fileSource: "https://storage.googleapis.com/sana-files/request.txt?X-Goog-Signature=secret",
+    async _sourceFetcher() {
+      return {
+        stream: Readable.from([
+          content,
+        ]),
+        metadata: {
+          size: content.length,
+          contentType: "text/plain; Charset=UTF-8",
+        },
+      };
+    },
+    servicenow: {
+      async uploadAttachment(args) {
+        assert.equal(args.sizeBytes, content.length);
+        assert.equal(Buffer.isBuffer(args.data), false);
+        const chunks = [];
+        for await (const chunk of args.data) {
+          chunks.push(chunk);
+        }
+        assert.deepEqual(Buffer.concat(chunks), content);
+        return {
+          sys_id: "b".repeat(32),
+        };
+      },
+    },
+  };
+  const result = await action.run.call(context, {
+    $: {
+      export(...args) {
+        summaries.push(args);
+      },
+    },
+  });
+
+  assert.equal(result.sys_id, "b".repeat(32));
+  assert.equal(summaries.length, 1);
+});
+
+test("rejects genuinely different content types before ServiceNow", async () => {
+  let uploadCalled = false;
+  const context = {
+    ...action,
+    tableName: "sc_cart_item",
+    tableSysId: "a".repeat(32),
+    fileName: "request.txt",
+    contentType: "text/plain",
+    sizeBytes: 4,
+    fileSource: "https://storage.googleapis.com/sana-files/request.txt?X-Goog-Signature=secret",
+    async _sourceFetcher() {
+      return {
+        stream: Readable.from([
+          Buffer.from("test"),
+        ]),
+        metadata: {
+          size: 4,
+          contentType: "application/pdf",
+        },
+      };
+    },
+    servicenow: {
+      async uploadAttachment() {
+        uploadCalled = true;
+      },
+    },
+  };
+
+  await assert.rejects(
+    action.run.call(context, {
+      $: {
+        export() {},
+      },
+    }),
+    /content type/,
+  );
+  assert.equal(uploadCalled, false);
 });
