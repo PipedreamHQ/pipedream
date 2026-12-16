@@ -16,7 +16,8 @@ Every video starts as a plan: the script, the scenes, the voice and an exact pri
 1. Sign in to Zebracat and open the [Developers page](https://studio.zebracat.ai/developers).
 2. Create an API key. It starts with `sk-`. Add dollars to your API balance there too: API videos are paid from that balance.
 3. In Pipedream, connect the Zebracat app and paste the key.
-4. Add **Create Video** to a workflow, then **New Plan Ready (Instant)** and **Generate Video** to make it.
+4. Add **Create Video** to a workflow to plan a video.
+5. In a second workflow, start from **New Plan Ready (Instant)** and add **Generate Video** with the `task_id` from the event and a price limit. That workflow makes each video once its plan is ready.
 
 The full API reference is at [docs.zebracat.ai](https://docs.zebracat.ai).
 

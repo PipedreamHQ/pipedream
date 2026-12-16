@@ -39,7 +39,7 @@ export default {
     mediaType: {
       type: "string",
       label: "Video Type",
-      description: "The kind of footage, e.g. `ai_video`. The options list the types your plan can use. Leave empty to let Zebracat choose.",
+      description: "The kind of footage, e.g. `ai_video`. The options list the types your plan can use; **List Video Types** returns the full list. Leave empty to let Zebracat choose.",
       optional: true,
       async options() {
         const { types = [] } = await this.listVideoTypes();
