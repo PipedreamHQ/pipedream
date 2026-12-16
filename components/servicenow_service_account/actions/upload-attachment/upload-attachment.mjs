@@ -14,7 +14,7 @@ export default {
   key: "servicenow_service_account-upload-attachment",
   name: "Upload Attachment",
   description: "Transfers a remote HTTPS file to an existing ServiceNow record. [See the documentation](https://www.servicenow.com/docs/bundle/zurich-api-reference/page/integrate/inbound-rest/concept/c_AttachmentAPI.html)",
-  version: "0.0.2",
+  version: "0.0.1",
   type: "action",
   ai: "optimized",
   annotations: {
