@@ -11,7 +11,7 @@ export default {
     + " Filter to a specific network by passing a numeric `networkId` (e.g., `1` for Ethereum, `137` for Polygon)."
     + " Use **Get Networks** to find numeric network IDs."
     + " [See the documentation](https://docs.codex.io/api-reference/queries/filtertokens)",
-  version: "0.0.3",
+  version: "0.1.0",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -85,7 +85,7 @@ export default {
     useAggregatedStats: {
       type: "boolean",
       label: "Use Aggregated Stats",
-      description: "When `true`, volume, transaction counts, and buy/sell counts cover all of a token's pools, which can reorder results sorted by volume or trending score and lowers trending scores. When `false` (default), they cover only the token's top pair.",
+      description: "When `true`, volume, transaction counts, and buy/sell counts cover all of a token's pools, which can reorder results sorted by volume or trending score and lowers trending scores. When `false` (default), they cover only the token's top pair. Example: a token trading on three pools reports the combined volume of all three pools when `true`, but only its top pair's volume when `false`.",
       optional: true,
       default: false,
     },
