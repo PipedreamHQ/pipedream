@@ -131,6 +131,10 @@ test("preserves a near-limit attachment byte-for-byte", async () => {
 });
 
 test("sends a near-limit stream through the platform request wrapper", async () => {
+  const expectedSize = MAX_ATTACHMENT_BYTES - 1;
+  const staged = await spoolBoundedSource(Readable.from([
+    Buffer.alloc(expectedSize, 0x61),
+  ]), expectedSize);
   let receivedBytes = 0;
   const server = createServer((request, response) => {
     request.on("data", (chunk) => {
@@ -147,10 +151,6 @@ test("sends a near-limit stream through the platform request wrapper", async () 
   await once(server, "listening");
   const address = server.address();
   assert.equal(typeof address, "object");
-  const expectedSize = MAX_ATTACHMENT_BYTES - 1;
-  const staged = await spoolBoundedSource(Readable.from([
-    Buffer.alloc(expectedSize, 0x61),
-  ]), expectedSize);
   try {
     await axios({
       export() {},
@@ -251,15 +251,12 @@ test("rejects genuinely different content types before ServiceNow", async () => 
     sizeBytes: 4,
     fileSource: "https://storage.googleapis.com/sana-files/request.txt?X-Goog-Signature=secret",
     async _sourceFetcher() {
-      return {
-        stream: Readable.from([
-          Buffer.from("test"),
-        ]),
-        metadata: {
-          size: 4,
-          contentType: "application/pdf",
+      return new Response("test", {
+        headers: {
+          "Content-Length": "4",
+          "Content-Type": "application/pdf",
         },
-      };
+      });
     },
     servicenow: {
       async uploadAttachment() {

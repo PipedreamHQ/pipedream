@@ -4,12 +4,12 @@ import {
 import { unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Transform } from "node:stream";
+import {
+  Readable, Transform,
+} from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { randomUUID } from "node:crypto";
-import {
-  ConfigurationError, getFileStream,
-} from "@pipedream/platform";
+import { ConfigurationError } from "@pipedream/platform";
 import { assertSafeQueryValue } from "@pipedream/servicenow/common/utils.mjs";
 import app from "../servicenow_service_account.app.mjs";
 import {
@@ -139,15 +139,27 @@ export async function spoolBoundedSource(stream, expectedSize) {
   };
 }
 
-export async function openSource(source, fetcher = getFileStream) {
+export async function openSource(source, fetcher = fetch) {
   try {
-    const result = await fetcher(source);
-    return result?.stream
-      ? result
-      : {
-        stream: result,
-        metadata: {},
-      };
+    const result = await fetcher(validateTransferUrl(source), {
+      redirect: "error",
+    });
+    if (result?.stream) {
+      return result;
+    }
+    if (!result?.ok || !result.body) {
+      throw new Error("Attachment source returned an unsuccessful response.");
+    }
+    const contentLength = result.headers.get("content-length");
+    return {
+      stream: Readable.fromWeb(result.body),
+      metadata: {
+        contentType: result.headers.get("content-type") ?? undefined,
+        size: contentLength == null
+          ? undefined
+          : Number(contentLength),
+      },
+    };
   } catch {
     throw new ConfigurationError("Sana file transfer could not be fetched.");
   }
