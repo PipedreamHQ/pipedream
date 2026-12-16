@@ -12,13 +12,15 @@ export default {
     + " **Preferred format:** array of objects with column header"
     + " keys (e.g., `[{\"Name\": \"Alice\", \"Email\":"
     + " \"alice@example.com\"}]`)."
-    + " Use **Get Spreadsheet Info** first to discover the exact"
-    + " column header names — keys must match headers exactly"
-    + " (case-sensitive)."
+    + " Use **Get Spreadsheet Info** first to discover the"
+    + " column header names. Keys are matched to headers"
+    + " case-insensitively (an exact match wins). If any key"
+    + " matches no header, the action fails with the list of"
+    + " available headers and no rows are written."
     + " Alternatively, pass rows as arrays of positional values"
     + " matching column order."
     + " New rows are appended after the last row with data.",
-  version: "0.0.5",
+  version: "0.0.6",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -47,7 +49,9 @@ export default {
       description:
         "JSON array of rows to append. Each row can be an object"
         + " with column header keys or an array of positional"
-        + " values."
+        + " values. Object keys must match column headers"
+        + " (case-insensitive); an unknown key fails the whole"
+        + " batch."
         + " Example (objects): `[{\"Name\": \"Alice\", \"Email\":"
         + " \"alice@example.com\"}, {\"Name\": \"Bob\","
         + " \"Email\": \"bob@example.com\"}]`."
@@ -100,7 +104,15 @@ export default {
           + " rows as arrays.",
         );
       }
-      rowArrays = parsedRows.map((row) => parseRowInput(headers, row));
+      // Map every row before writing, so one bad key fails the
+      // whole batch instead of leaving earlier rows appended.
+      rowArrays = parsedRows.map((row, i) => parseRowInput(
+        headers,
+        row,
+        parsedRows.length > 1
+          ? `Row ${i + 1} of ${parsedRows.length}`
+          : undefined,
+      ));
     } else {
       const hasObjects = parsedRows.some(
         (r) => !Array.isArray(r) && typeof r === "object",
