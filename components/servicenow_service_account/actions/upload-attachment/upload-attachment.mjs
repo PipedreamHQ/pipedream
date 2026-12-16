@@ -3,7 +3,6 @@ import { sysId } from "@pipedream/servicenow/common/utils.mjs";
 import {
   MAX_ATTACHMENT_BYTES,
   normalizeContentType,
-  openSource,
   spoolBoundedSource,
   validateTransferUrl,
 } from "../../common/utils.mjs";
@@ -77,7 +76,7 @@ export default {
     const source = validateTransferUrl(this.fileSource);
     const {
       stream, metadata,
-    } = await openSource(source, this._sourceFetcher);
+    } = await this.servicenow.openAttachmentSource(source, this._sourceFetcher);
     if (metadata.size != null && metadata.size !== this.sizeBytes) {
       stream.destroy();
       throw new ConfigurationError("File Source metadata does not match the verified file size.");

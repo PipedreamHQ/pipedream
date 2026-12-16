@@ -8,7 +8,7 @@ import action from "./upload-attachment.mjs";
 import {
   MAX_ATTACHMENT_BYTES,
   normalizeContentType,
-  openSource, spoolBoundedSource, validateTransferUrl,
+  spoolBoundedSource, validateTransferUrl,
 } from "../../common/utils.mjs";
 
 test("exposes attachment upload through the service-account app", () => {
@@ -180,7 +180,7 @@ test("normalizes MIME parameters on both sides", () => {
 test("redacts signed URLs from source-fetch failures", async () => {
   const secretSource = "https://storage.googleapis.com/bucket/file?X-Goog-Signature=secret";
   await assert.rejects(
-    openSource(secretSource, async () => {
+    action.props.servicenow.methods.openAttachmentSource(secretSource, async () => {
       throw new Error(`Failed to fetch ${secretSource}: 403`);
     }),
     (error) => {
@@ -189,6 +189,18 @@ test("redacts signed URLs from source-fetch failures", async () => {
       return true;
     },
   );
+});
+
+test("loads with the published platform fallback before the unbuffered helper releases", async () => {
+  const {
+    stream, metadata,
+  } = await action.props.servicenow.methods.openAttachmentSource("data:text/plain;base64,dGVzdA==");
+  const chunks = [];
+  for await (const chunk of stream) {
+    chunks.push(chunk);
+  }
+  assert.equal(metadata.size, 4);
+  assert.deepEqual(Buffer.concat(chunks), Buffer.from("test"));
 });
 
 test("uploads matching content types from an unknown-length source", async () => {
@@ -213,6 +225,7 @@ test("uploads matching content types from an unknown-length source", async () =>
       };
     },
     servicenow: {
+      openAttachmentSource: action.props.servicenow.methods.openAttachmentSource,
       async uploadAttachment(args) {
         assert.equal(args.sizeBytes, content.length);
         assert.equal(Buffer.isBuffer(args.data), false);
@@ -261,6 +274,7 @@ test("rejects genuinely different content types before ServiceNow", async () => 
       };
     },
     servicenow: {
+      openAttachmentSource: action.props.servicenow.methods.openAttachmentSource,
       async uploadAttachment() {
         uploadCalled = true;
       },

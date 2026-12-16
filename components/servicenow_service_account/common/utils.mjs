@@ -7,9 +7,7 @@ import { join } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { randomUUID } from "node:crypto";
-import {
-  ConfigurationError, getFileStreamAndMetadataUnbuffered,
-} from "@pipedream/platform";
+import { ConfigurationError } from "@pipedream/platform";
 import { assertSafeQueryValue } from "@pipedream/servicenow/common/utils.mjs";
 import app from "../servicenow_service_account.app.mjs";
 import {
@@ -137,14 +135,6 @@ export async function spoolBoundedSource(stream, expectedSize) {
     cleanup: () => unlink(path).catch(() => {}),
     stream: createReadStream(path),
   };
-}
-
-export async function openSource(source, fetcher = getFileStreamAndMetadataUnbuffered) {
-  try {
-    return await fetcher(validateTransferUrl(source));
-  } catch {
-    throw new ConfigurationError("Sana file transfer could not be fetched.");
-  }
 }
 
 export function normalizeContentType(value) {
