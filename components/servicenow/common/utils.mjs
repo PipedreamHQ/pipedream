@@ -21,6 +21,80 @@ export function assertSafeQueryValue(value, label) {
   }
 }
 
+const SYS_ID = /^[0-9a-f]{32}$/i;
+
+function assertSysId(id, message) {
+  if (!SYS_ID.test(id)) {
+    throw new ConfigurationError(`${message}. Got: \`${id}\`.`);
+  }
+  return id.toLowerCase();
+}
+
+// One ServiceNow `sys_id`, trimmed and lowercased.
+export function sysId(value, label) {
+  const id = String(value ?? "").trim();
+  if (!id) {
+    throw new ConfigurationError(`\`${label}\` is required.`);
+  }
+  return assertSysId(id, `\`${label}\` must be a 32-character ServiceNow \`sys_id\``);
+}
+
+// 1 to `max` distinct ServiceNow `sys_id`s, trimmed and lowercased, in input order.
+export function sysIdList(value, label, max) {
+  const ids = [
+    ...new Set((Array.isArray(value)
+      ? value
+      : [
+        value,
+      ]).map((id) => String(id ?? "").trim()).filter(Boolean)
+      .map((id) => assertSysId(id, `\`${label}\` must hold 32-character ServiceNow \`sys_id\`s`))),
+  ];
+  if (!ids.length || ids.length > max) {
+    throw new ConfigurationError(`\`${label}\` must list 1-${max} \`sys_id\`s. Got ${ids.length}.`);
+  }
+  return ids;
+}
+
+// Runs `fn` on every item with at most `limit` calls in flight; returns results in input order.
+// After one call throws, no further calls start.
+export async function mapConcurrently(items, limit, fn) {
+  const results = new Array(items.length);
+  let next = 0;
+  let failed = false;
+  const worker = async () => {
+    while (!failed && next < items.length) {
+      const index = next++;
+      try {
+        results[index] = await fn(items[index], index);
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
+    }
+  };
+  await Promise.all(Array.from({
+    length: Math.min(limit, items.length),
+  }, worker));
+  return results;
+}
+
+// For a per-record check: rethrows a broken connection (401) or a non-request error, which fail
+// the whole action, and otherwise returns the HTTP status (undefined when there was no response).
+export function requestErrorStatus(error) {
+  const status = error?.response?.status;
+  if (!error?.isAxiosError || status === 401) {
+    throw error;
+  }
+  return status;
+}
+
+export function describeRequestError(error) {
+  const status = error?.response?.status;
+  return status
+    ? `HTTP ${status}`
+    : error?.code ?? "no response";
+}
+
 export function knowledgeArticleUrl(instanceBaseUrl, articleSysId) {
   return `${instanceBaseUrl}${constants.KNOWLEDGE_ARTICLE_VIEW_PATH}?sys_kb_id=${articleSysId}`;
 }
@@ -51,13 +125,20 @@ function assertVariableValue(name, value, label) {
   return variableName;
 }
 
-function collectGuideVariables(entries, variables, label) {
+function isEmptyValue(value) {
+  return value === null || value === undefined || value === "";
+}
+
+function collectGuideVariables(entries, variables, label, omitEmpty) {
   for (const entry of entries) {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
       throw new ConfigurationError(`${label} has a variable entry that is not an object.`);
     }
     if (Array.isArray(entry.children) && entry.children.length) {
-      collectGuideVariables(entry.children, variables, label);
+      collectGuideVariables(entry.children, variables, label, omitEmpty);
+      continue;
+    }
+    if (omitEmpty && isEmptyValue(entry.value)) {
       continue;
     }
     const variableName = assertVariableValue(
@@ -71,13 +152,13 @@ function collectGuideVariables(entries, variables, label) {
   }
 }
 
-function normalizeGuideVariables(variablesRaw, label) {
+function normalizeGuideVariables(variablesRaw, label, omitEmpty) {
   const variables = {};
   if (variablesRaw == null) {
     return variables;
   }
   if (Array.isArray(variablesRaw)) {
-    collectGuideVariables(variablesRaw, variables, label);
+    collectGuideVariables(variablesRaw, variables, label, omitEmpty);
     return variables;
   }
   if (typeof variablesRaw === "object") {
@@ -85,6 +166,9 @@ function normalizeGuideVariables(variablesRaw, label) {
       key,
       value,
     ] of Object.entries(variablesRaw)) {
+      if (omitEmpty && isEmptyValue(value)) {
+        continue;
+      }
       const variableName = assertVariableValue(key, value, label);
       variables[variableName] = value;
     }
@@ -268,9 +352,11 @@ export function describeCatalogVariables(variables) {
  * (containers nest further fields under `children`); checkout expects
  * `sysparm_quantity` and a flat variables object.
  * Throws on an empty `sys_id`, a quantity that is not greater than 0, or a
- * named variable with a missing or empty value.
+ * named variable with a missing or empty value. With `omitEmptyVariables`
+ * (Skip Mandatory Validation), empty variables are left out instead, so a
+ * mandatory variable hidden by a UI policy can stay unanswered.
  */
-export function normalizeGuideCheckoutItems(items) {
+export function normalizeGuideCheckoutItems(items, { omitEmptyVariables = false } = {}) {
   if (!Array.isArray(items) || !items.length) {
     throw new ConfigurationError("Items must be a non-empty JSON array from Submit Order Guide, not a JSON object.");
   }
@@ -289,7 +375,7 @@ export function normalizeGuideCheckoutItems(items) {
     return {
       sys_id: sysId,
       sysparm_quantity: assertPositiveQuantity(raw.sysparm_quantity ?? raw.quantity, label),
-      variables: normalizeGuideVariables(raw.variables, label),
+      variables: normalizeGuideVariables(raw.variables, label, omitEmptyVariables),
     };
   });
 }
