@@ -1,9 +1,7 @@
-import * as platform from "@pipedream/platform";
+import {
+  ConfigurationError, getFileStream,
+} from "@pipedream/platform";
 import servicenow from "@pipedream/servicenow";
-
-const {
-  ConfigurationError, getFileStreamAndMetadata,
-} = platform;
 
 const {
   methods,
@@ -17,10 +15,13 @@ export default {
     ...methods,
     async openAttachmentSource(source, fetcher) {
       try {
-        const openFile = fetcher
-          ?? platform.getFileStreamAndMetadataUnbuffered
-          ?? getFileStreamAndMetadata;
-        return await openFile(source);
+        const result = await (fetcher ?? getFileStream)(source);
+        return result?.stream
+          ? result
+          : {
+            stream: result,
+            metadata: {},
+          };
       } catch {
         throw new ConfigurationError("Sana file transfer could not be fetched.");
       }

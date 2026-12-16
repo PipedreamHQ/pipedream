@@ -12,11 +12,10 @@ export {
 
 export {
   getFileStreamAndMetadata,
-  getFileStreamAndMetadataUnbuffered,
   getFileStream,
 } from "./file-stream";
 export type {
-  FileMetadata, StreamingFileMetadata,
+  FileMetadata,
 } from "./file-stream";
 
 export {

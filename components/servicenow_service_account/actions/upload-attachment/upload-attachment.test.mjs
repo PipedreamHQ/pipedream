@@ -191,7 +191,7 @@ test("redacts signed URLs from source-fetch failures", async () => {
   );
 });
 
-test("loads with the published platform fallback before the unbuffered helper releases", async () => {
+test("opens a source with the published platform stream helper", async () => {
   const {
     stream, metadata,
   } = await action.props.servicenow.methods.openAttachmentSource("data:text/plain;base64,dGVzdA==");
@@ -199,7 +199,7 @@ test("loads with the published platform fallback before the unbuffered helper re
   for await (const chunk of stream) {
     chunks.push(chunk);
   }
-  assert.equal(metadata.size, 4);
+  assert.equal(metadata.size, undefined);
   assert.deepEqual(Buffer.concat(chunks), Buffer.from("test"));
 });
 
