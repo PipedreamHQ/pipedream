@@ -85,7 +85,7 @@ export default {
     useAggregatedStats: {
       type: "boolean",
       label: "Use Aggregated Stats",
-      description: "When `true`, volume, transaction counts, and buy/sell counts cover all of a token's pools, which can reorder results sorted by volume or trending score and lowers trending scores. When `false` (default), they cover only the token's top pair. Example: a token trading on three pools reports the combined volume of all three pools when `true`, but only its top pair's volume when `false`.",
+      description: "When `true`, volume, transaction counts, and buy/sell counts cover all of a token's pools, which can reorder results sorted by volume or trending score. When `false` (default), they cover only the token's top pair. In the results, `trendingScore` is a trending score when this is `true` and a relevance score when `false`. Example: `true` for a token trading on three pools reports the combined volume of all three pools, while `false` reports only its top pair's volume.",
       optional: true,
       default: false,
     },
