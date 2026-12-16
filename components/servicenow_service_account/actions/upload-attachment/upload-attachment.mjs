@@ -13,8 +13,8 @@ const TABLE_NAME_PATTERN = /^[A-Za-z0-9_]+$/;
 export default {
   key: "servicenow_service_account-upload-attachment",
   name: "Upload Attachment",
-  description: "Transfers one short-lived Sana file reference to an existing ServiceNow record without placing file bytes in MCP. [See the documentation](https://www.servicenow.com/docs/bundle/zurich-api-reference/page/integrate/inbound-rest/concept/c_AttachmentAPI.html)",
-  version: "0.0.1",
+  description: "Transfers a remote HTTPS file to an existing ServiceNow record. [See the documentation](https://www.servicenow.com/docs/bundle/zurich-api-reference/page/integrate/inbound-rest/concept/c_AttachmentAPI.html)",
+  version: "0.0.2",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -54,8 +54,7 @@ export default {
     fileSource: {
       type: "string",
       label: "File Source",
-      description: "A short-lived Sana signed-storage URL. Example: `https://storage.googleapis.com/sana-files/access-request.pdf?X-Goog-Signature=...`.",
-      format: "file-ref",
+      description: "The remote HTTPS URL of the file to upload. Example: `https://storage.googleapis.com/example-bucket/access-request.pdf`.",
       secret: true,
     },
     syncDir: {
@@ -76,7 +75,7 @@ export default {
     const source = validateTransferUrl(this.fileSource);
     const {
       stream, metadata,
-    } = await this.servicenow.openAttachmentSource(source, this._sourceFetcher);
+    } = await this.servicenow.openAttachmentSource(source);
     if (metadata.size != null && metadata.size !== this.sizeBytes) {
       stream.destroy();
       throw new ConfigurationError("File Source metadata does not match the verified file size.");

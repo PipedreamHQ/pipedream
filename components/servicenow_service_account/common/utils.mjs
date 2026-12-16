@@ -17,11 +17,6 @@ import {
 
 export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 
-const GOOGLE_STORAGE_HOSTS = new Set([
-  "storage.googleapis.com",
-]);
-const AWS_STORAGE_HOST_PATTERN = /^(?:s3(?:[.-][a-z0-9-]+)?|[a-z0-9.-]+\.s3(?:[.-][a-z0-9-]+)?)\.amazonaws\.com$/;
-
 function scalar(value) {
   return value && typeof value === "object"
     ? value.value ?? value.display_value ?? value.sys_id
@@ -43,25 +38,16 @@ function cartItem(node) {
 }
 
 export function catalogCartItems(payload) {
-  const collections = Array.isArray(payload)
-    ? [
-      payload,
-    ]
-    : [
-      payload?.items,
-      payload?.cart_items,
-      payload?.cartItems,
-      ...(Array.isArray(payload?.result)
-        ? [
-          payload.result,
-        ]
-        : [
-          payload?.result?.items,
-          payload?.result?.cart_items,
-          payload?.result?.cartItems,
-        ]),
-    ];
-  return collections
+  if (Array.isArray(payload)) {
+    return payload.map(cartItem).filter(Boolean);
+  }
+  const buckets = payload && typeof payload === "object"
+    ? Object.values(payload).filter((value) => value && typeof value === "object" && !Array.isArray(value))
+    : [];
+  return [
+    payload?.items,
+    ...buckets.map((bucket) => bucket.items),
+  ]
     .filter(Array.isArray)
     .flatMap((items) => items.map(cartItem).filter(Boolean));
 }
@@ -85,24 +71,14 @@ export function validateTransferUrl(value) {
   } catch {
     throw new ConfigurationError("File Source must be a valid HTTPS attachment-transfer URL.");
   }
-  const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
-  const isGoogleStorage = GOOGLE_STORAGE_HOSTS.has(host) || host.endsWith(".storage.googleapis.com");
-  const isAwsStorage = AWS_STORAGE_HOST_PATTERN.test(host);
-  const hasSignature = [
-    "X-Goog-Signature",
-    "X-Amz-Signature",
-    "Signature",
-  ].some((key) => parsed.searchParams.has(key));
   if (
     parsed.protocol !== "https:"
     || parsed.username
     || parsed.password
     || parsed.port
-    || (!isGoogleStorage && !isAwsStorage)
-    || !hasSignature
     || parsed.pathname === "/"
   ) {
-    throw new ConfigurationError("File Source is not an approved Sana signed-storage URL.");
+    throw new ConfigurationError("File Source must be a valid HTTPS file URL.");
   }
   return parsed.toString();
 }

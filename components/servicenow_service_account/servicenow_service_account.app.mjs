@@ -1,5 +1,5 @@
 import {
-  ConfigurationError, getFileStream,
+  ConfigurationError, getFileStreamAndMetadata,
 } from "@pipedream/platform";
 import servicenow from "@pipedream/servicenow";
 
@@ -13,17 +13,11 @@ export default {
   app: "servicenow_service_account",
   methods: {
     ...methods,
-    async openAttachmentSource(source, fetcher) {
+    async openAttachmentSource(source) {
       try {
-        const result = await (fetcher ?? getFileStream)(source);
-        return result?.stream
-          ? result
-          : {
-            stream: result,
-            metadata: {},
-          };
+        return await getFileStreamAndMetadata(source);
       } catch {
-        throw new ConfigurationError("Sana file transfer could not be fetched.");
+        throw new ConfigurationError("File Source could not be fetched.");
       }
     },
     async uploadAttachment({

@@ -240,7 +240,7 @@ export default {
   key: "servicenow-get-catalog-attachment-policy",
   name: "Get Catalog Attachment Policy",
   description: "Determines whether a ServiceNow catalog item or record producer allows, prohibits, or requires file attachments. Use before **Upload Attachment**. Missing metadata is returned as `unknown`, never as prohibited. [See the documentation](https://www.servicenow.com/docs/r/zurich/api-reference/rest-apis/c_ServiceCatalogAPI.html)",
-  version: "0.0.1",
+  version: "0.0.2",
   type: "action",
   ai: "optimized",
   annotations: {
