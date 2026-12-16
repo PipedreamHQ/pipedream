@@ -7,7 +7,7 @@ jest.mock("undici", () => {
 });
 
 const {
-  getFileStream, getFileStreamAndMetadata,
+  getFileStream, getFileStreamAndMetadata, getFileStreamAndMetadataUnbuffered,
 } = require("../dist");
 const fs = require("fs");
 const path = require("path");
@@ -180,6 +180,41 @@ describe("file-stream", () => {
 
       await expect(getFileStreamAndMetadata("https://example.com/error"))
         .rejects.toThrow("Failed to fetch");
+    });
+  });
+
+  describe("getFileStreamAndMetadataUnbuffered", () => {
+    it("returns an unknown-length remote stream without pre-downloading it", async () => {
+      mockRemoteResponse("streamed content", {
+        headers: {
+          "Content-Type": "text/plain",
+        },
+      });
+
+      const result = await getFileStreamAndMetadataUnbuffered("https://example.com/stream.txt");
+
+      expect(result.metadata).toMatchObject({
+        contentType: "text/plain",
+        name: "stream.txt",
+      });
+      expect(result.metadata.size).toBeUndefined();
+      expect(await readStreamContent(result.stream)).toBe("streamed content");
+    });
+
+    it("does not report compressed transfer length as decoded file size", async () => {
+      mockRemoteResponse("decoded content", {
+        headers: {
+          "Content-Encoding": "gzip",
+          "Content-Length": "7",
+          "Content-Type": "text/plain",
+        },
+      });
+
+      const result = await getFileStreamAndMetadataUnbuffered("https://example.com/compressed.txt");
+
+      expect(result.metadata.contentType).toBe("text/plain");
+      expect(result.metadata.size).toBeUndefined();
+      expect(await readStreamContent(result.stream)).toBe("decoded content");
     });
   });
 

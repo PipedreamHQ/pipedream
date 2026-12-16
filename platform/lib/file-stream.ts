@@ -26,6 +26,10 @@ export interface FileMetadata {
   etag?: string;
 }
 
+export interface StreamingFileMetadata extends Omit<FileMetadata, "size"> {
+  size?: number;
+}
+
 /**
  * @param pathOrUrl - a file path or a URL
  * @returns a Readable stream of the file content
@@ -54,6 +58,23 @@ export async function getFileStreamAndMetadata(pathOrUrl: string): Promise<{ str
     return getDataUrlStreamAndMetadata(pathOrUrl);
   } else if (isUrl(pathOrUrl)) {
     return await getRemoteFileStreamAndMetadata(pathOrUrl);
+  } else {
+    return await getLocalFileStreamAndMetadata(pathOrUrl);
+  }
+}
+
+/**
+ * Returns file metadata without downloading an unknown-length remote response
+ * before returning. Consumers must enforce their own streamed byte limit when
+ * `metadata.size` is absent.
+ */
+export async function getFileStreamAndMetadataUnbuffered(
+  pathOrUrl: string,
+): Promise<{ stream: Readable; metadata: StreamingFileMetadata }> {
+  if (isDataUrl(pathOrUrl)) {
+    return getDataUrlStreamAndMetadata(pathOrUrl);
+  } else if (isUrl(pathOrUrl)) {
+    return await getRemoteFileStreamAndMetadataUnbuffered(pathOrUrl);
   } else {
     return await getLocalFileStreamAndMetadata(pathOrUrl);
   }
@@ -445,6 +466,7 @@ async function getRemoteFileStreamAndMetadata(url: string): Promise<{ stream: Re
 
   const headers = response.headers;
   const contentLength = headers.get("content-length");
+  const contentEncoding = headers.get("content-encoding")?.toLowerCase();
   const lastModified = headers.get("last-modified")
     ? new Date(headers.get("last-modified")!)
     : undefined;
@@ -461,7 +483,7 @@ async function getRemoteFileStreamAndMetadata(url: string): Promise<{ stream: Re
   };
 
   // If we have content-length, we can stream directly
-  if (contentLength) {
+  if (contentLength && (!contentEncoding || contentEncoding === "identity")) {
     const metadata: FileMetadata = {
       ...baseMetadata,
       size: parseInt(contentLength, 10),
@@ -475,6 +497,36 @@ async function getRemoteFileStreamAndMetadata(url: string): Promise<{ stream: Re
 
   // No content-length header - need to download to temporary file to get size
   return await downloadToTemporaryFile(response, baseMetadata);
+}
+
+async function getRemoteFileStreamAndMetadataUnbuffered(
+  url: string,
+): Promise<{ stream: Readable; metadata: StreamingFileMetadata }> {
+  const response = await safeFetch(url);
+  if (!response.ok || !response.body) {
+    throw new Error(`Failed to fetch ${url}: ${response.status} ${response.statusText}`);
+  }
+
+  const headers = response.headers;
+  const contentLength = headers.get("content-length");
+  const contentEncoding = headers.get("content-encoding")?.toLowerCase();
+  const lastModified = headers.get("last-modified")
+    ? new Date(headers.get("last-modified")!)
+    : undefined;
+  const urlObj = new URL(url);
+  const metadata: StreamingFileMetadata = {
+    contentType: headers.get("content-type") || mime.lookup(urlObj.pathname) || undefined,
+    lastModified,
+    name: basename(urlObj.pathname),
+    etag: headers.get("etag") || undefined,
+    ...((!contentEncoding || contentEncoding === "identity") && contentLength && {
+      size: parseInt(contentLength, 10),
+    }),
+  };
+  return {
+    stream: Readable.fromWeb(response.body as ReadableStream<Uint8Array>),
+    metadata,
+  };
 }
 
 async function downloadToTemporaryFile(response: UndiciResponse, baseMetadata: Partial<FileMetadata>): Promise<{ stream: Readable; metadata: FileMetadata }> {

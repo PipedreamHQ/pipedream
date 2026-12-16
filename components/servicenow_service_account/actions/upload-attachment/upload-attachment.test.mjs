@@ -191,7 +191,7 @@ test("redacts signed URLs from source-fetch failures", async () => {
   );
 });
 
-test("uploads matching parameterized content types as a length-known stream", async () => {
+test("uploads matching content types from an unknown-length source", async () => {
   const content = Buffer.from("test");
   const summaries = [];
   const context = {
@@ -208,7 +208,6 @@ test("uploads matching parameterized content types as a length-known stream", as
           content,
         ]),
         metadata: {
-          size: content.length,
           contentType: "text/plain; Charset=UTF-8",
         },
       };
@@ -251,12 +250,15 @@ test("rejects genuinely different content types before ServiceNow", async () => 
     sizeBytes: 4,
     fileSource: "https://storage.googleapis.com/sana-files/request.txt?X-Goog-Signature=secret",
     async _sourceFetcher() {
-      return new Response("test", {
-        headers: {
-          "Content-Length": "4",
-          "Content-Type": "application/pdf",
+      return {
+        stream: Readable.from([
+          Buffer.from("test"),
+        ]),
+        metadata: {
+          size: 4,
+          contentType: "application/pdf",
         },
-      });
+      };
     },
     servicenow: {
       async uploadAttachment() {
