@@ -1,0 +1,18 @@
+{
+  "name": "@pipedream/sequenzy",
+  "version": "0.0.1",
+  "description": "Pipedream Sequenzy Components",
+  "main": "sequenzy.app.mjs",
+  "keywords": [
+    "pipedream",
+    "sequenzy"
+  ],
+  "homepage": "https://pipedream.com/apps/sequenzy",
+  "author": "Pipedream <support@pipedream.com> (https://pipedream.com/)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^3.1.1"
+  }
+}
