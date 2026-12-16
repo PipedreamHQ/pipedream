@@ -1,11 +1,10 @@
 import { ConfigurationError } from "@pipedream/platform";
 import { sysId } from "@pipedream/servicenow/common/utils.mjs";
 import {
-  attachmentBody,
   MAX_ATTACHMENT_BYTES,
   normalizeContentType,
   openSource,
-  readBoundedSource,
+  spoolBoundedSource,
   validateTransferUrl,
 } from "../../common/utils.mjs";
 import servicenow from "../../servicenow_service_account.app.mjs";
@@ -79,7 +78,7 @@ export default {
     const {
       stream, metadata,
     } = await openSource(source, this._sourceFetcher);
-    if (metadata.size !== this.sizeBytes) {
+    if (metadata.size != null && metadata.size !== this.sizeBytes) {
       stream.destroy();
       throw new ConfigurationError("File Source metadata does not match the verified file size.");
     }
@@ -89,16 +88,22 @@ export default {
       stream.destroy();
       throw new ConfigurationError("File Source metadata does not match the verified content type.");
     }
-    const content = await readBoundedSource(stream, this.sizeBytes);
-    const response = await this.servicenow.uploadAttachment({
-      $,
-      tableName: this.tableName,
-      tableSysId,
-      fileName: this.fileName,
-      contentType: this.contentType,
-      sizeBytes: this.sizeBytes,
-      data: attachmentBody(content),
-    });
+    const staged = await spoolBoundedSource(stream, this.sizeBytes);
+    let response;
+    try {
+      response = await this.servicenow.uploadAttachment({
+        $,
+        tableName: this.tableName,
+        tableSysId,
+        fileName: this.fileName,
+        contentType: this.contentType,
+        sizeBytes: this.sizeBytes,
+        data: staged.stream,
+      });
+    } finally {
+      staged.stream.destroy();
+      await staged.cleanup();
+    }
     if (!response?.sys_id) {
       throw new ConfigurationError("ServiceNow did not return attachment metadata.");
     }

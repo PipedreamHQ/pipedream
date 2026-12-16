@@ -6,10 +6,9 @@ import { test } from "node:test";
 import { axios } from "@pipedream/platform";
 import action from "./upload-attachment.mjs";
 import {
-  attachmentBody,
   MAX_ATTACHMENT_BYTES,
   normalizeContentType,
-  openSource, readBoundedSource, validateTransferUrl,
+  openSource, spoolBoundedSource, validateTransferUrl,
 } from "../../common/utils.mjs";
 
 test("exposes attachment upload through the service-account app", () => {
@@ -70,37 +69,65 @@ test("accepts only signed Sana storage URLs", () => {
 });
 
 test("reads exactly the verified number of bytes", async () => {
-  const content = await readBoundedSource(Readable.from([
+  const staged = await spoolBoundedSource(Readable.from([
     Buffer.from("test"),
   ]), 4);
-  assert.deepEqual(content, Buffer.from("test"));
+  const chunks = [];
+  for await (const chunk of staged.stream) {
+    chunks.push(chunk);
+  }
+  await staged.cleanup();
+  assert.deepEqual(Buffer.concat(chunks), Buffer.from("test"));
   await assert.rejects(
-    readBoundedSource(Readable.from([
+    spoolBoundedSource(Readable.from([
       Buffer.from("too long"),
     ]), 4),
     /more bytes than expected/,
   );
   await assert.rejects(
-    readBoundedSource(Readable.from([
+    spoolBoundedSource(Readable.from([
       Buffer.from("short"),
     ]), 6),
     /incomplete file/,
   );
   await assert.rejects(
-    readBoundedSource(Readable.from([
+    spoolBoundedSource(Readable.from([
       Buffer.alloc(MAX_ATTACHMENT_BYTES + 1),
     ]), MAX_ATTACHMENT_BYTES + 1),
     /more bytes than expected/,
   );
 });
 
+test("stops reading an unknown-length source when it exceeds the verified size", async () => {
+  let chunksProduced = 0;
+  const source = Readable.from((async function* () {
+    while (chunksProduced < 100) {
+      chunksProduced += 1;
+      yield Buffer.alloc(4);
+    }
+  })());
+
+  await assert.rejects(
+    spoolBoundedSource(source, 4),
+    /more bytes than expected/,
+  );
+  assert.ok(chunksProduced < 100);
+});
+
 test("preserves a near-limit attachment byte-for-byte", async () => {
   const expected = Buffer.alloc(MAX_ATTACHMENT_BYTES - 1, 0x61);
-  const content = await readBoundedSource(Readable.from([
+  const staged = await spoolBoundedSource(Readable.from([
     expected,
   ]), expected.length);
-  assert.equal(content.length, expected.length);
-  assert.deepEqual(content.subarray(-16), expected.subarray(-16));
+  let size = 0;
+  let lastChunk;
+  for await (const chunk of staged.stream) {
+    size += chunk.length;
+    lastChunk = chunk;
+  }
+  await staged.cleanup();
+  assert.equal(size, expected.length);
+  assert.deepEqual(lastChunk.subarray(-16), expected.subarray(-16));
 });
 
 test("sends a near-limit stream through the platform request wrapper", async () => {
@@ -121,6 +148,9 @@ test("sends a near-limit stream through the platform request wrapper", async () 
   const address = server.address();
   assert.equal(typeof address, "object");
   const expectedSize = MAX_ATTACHMENT_BYTES - 1;
+  const staged = await spoolBoundedSource(Readable.from([
+    Buffer.alloc(expectedSize, 0x61),
+  ]), expectedSize);
   try {
     await axios({
       export() {},
@@ -131,9 +161,11 @@ test("sends a near-limit stream through the platform request wrapper", async () 
         "Content-Length": expectedSize,
         "Content-Type": "application/octet-stream",
       },
-      data: attachmentBody(Buffer.alloc(expectedSize, 0x61)),
+      data: staged.stream,
     });
   } finally {
+    staged.stream.destroy();
+    await staged.cleanup();
     server.close();
     await once(server, "close");
   }
@@ -143,14 +175,6 @@ test("sends a near-limit stream through the platform request wrapper", async () 
 test("normalizes MIME parameters on both sides", () => {
   assert.equal(normalizeContentType(" Text/Plain; charset=utf-8 "), "text/plain");
   assert.equal(normalizeContentType("text/plain; Charset=UTF-8"), "text/plain");
-});
-
-test("turns validated bytes into a stream", async () => {
-  const chunks = [];
-  for await (const chunk of attachmentBody(Buffer.from("test"))) {
-    chunks.push(chunk);
-  }
-  assert.deepEqual(Buffer.concat(chunks), Buffer.from("test"));
 });
 
 test("redacts signed URLs from source-fetch failures", async () => {

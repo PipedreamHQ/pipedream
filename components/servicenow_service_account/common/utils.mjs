@@ -1,6 +1,14 @@
-import { Readable } from "node:stream";
 import {
-  ConfigurationError, getFileStreamAndMetadata,
+  createReadStream, createWriteStream,
+} from "node:fs";
+import { unlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { randomUUID } from "node:crypto";
+import {
+  ConfigurationError, getFileStream,
 } from "@pipedream/platform";
 import { assertSafeQueryValue } from "@pipedream/servicenow/common/utils.mjs";
 import app from "../servicenow_service_account.app.mjs";
@@ -101,27 +109,45 @@ export function validateTransferUrl(value) {
   return parsed.toString();
 }
 
-export async function readBoundedSource(stream, expectedSize) {
-  const chunks = [];
+export async function spoolBoundedSource(stream, expectedSize) {
+  const path = join(tmpdir(), `servicenow-attachment-${randomUUID()}`);
   let size = 0;
-  for await (const chunk of stream) {
-    const buffer = Buffer.from(chunk);
-    size += buffer.length;
-    if (size > MAX_ATTACHMENT_BYTES || size > expectedSize) {
-      stream.destroy();
-      throw new ConfigurationError("File Source returned more bytes than expected.");
+  const enforceLimit = new Transform({
+    transform(chunk, encoding, callback) {
+      size += Buffer.byteLength(chunk, encoding);
+      if (size > MAX_ATTACHMENT_BYTES || size > expectedSize) {
+        callback(new ConfigurationError("File Source returned more bytes than expected."));
+        return;
+      }
+      callback(null, chunk);
+    },
+  });
+  try {
+    await pipeline(stream, enforceLimit, createWriteStream(path, {
+      flags: "wx",
+    }));
+    if (size !== expectedSize) {
+      throw new ConfigurationError("File Source returned an incomplete file.");
     }
-    chunks.push(buffer);
+  } catch (error) {
+    await unlink(path).catch(() => {});
+    throw error;
   }
-  if (size !== expectedSize) {
-    throw new ConfigurationError("File Source returned an incomplete file.");
-  }
-  return Buffer.concat(chunks, size);
+  return {
+    cleanup: () => unlink(path).catch(() => {}),
+    stream: createReadStream(path),
+  };
 }
 
-export async function openSource(source, fetcher = getFileStreamAndMetadata) {
+export async function openSource(source, fetcher = getFileStream) {
   try {
-    return await fetcher(source);
+    const result = await fetcher(source);
+    return result?.stream
+      ? result
+      : {
+        stream: result,
+        metadata: {},
+      };
   } catch {
     throw new ConfigurationError("Sana file transfer could not be fetched.");
   }
@@ -129,12 +155,6 @@ export async function openSource(source, fetcher = getFileStreamAndMetadata) {
 
 export function normalizeContentType(value) {
   return String(value ?? "").split(";", 1)[0].trim().toLowerCase();
-}
-
-export function attachmentBody(content) {
-  return Readable.from([
-    content,
-  ]);
 }
 
 function repointProps(props) {
