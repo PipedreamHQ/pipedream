@@ -18392,6 +18392,12 @@ importers:
 
   components/zapr_link: {}
 
+  components/zebracat:
+    dependencies:
+      '@pipedream/platform':
+        specifier: ^3.4.0
+        version: 3.4.0
+
   components/zendesk:
     dependencies:
       '@pipedream/platform':
