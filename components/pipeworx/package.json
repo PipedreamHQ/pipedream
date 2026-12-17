@@ -1,0 +1,1 @@
+{"author":"Pipedream <support@pipedream.com> (https://pipedream.com/)", "dependencies":{"@pipedream/platform":"^3.4.0"}, "description":"Pipedream Pipeworx Components", "homepage":"https://pipedream.com/apps/pipeworx", "keywords":["pipedream", "pipeworx"], "main":"pipeworx.app.mjs", "name":"@pipedream/pipeworx", "publishConfig":{"access":"public"}, "version":"0.0.1"}
