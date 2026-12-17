@@ -5,8 +5,9 @@ import pipedriveApp from "../../pipedrive.app.mjs";
 export default {
   key: "pipedrive-add-person",
   name: "Add Person",
-  description: "Adds a new person. See the Pipedrive API docs for People [here](https://developers.pipedrive.com/docs/api/v1/Persons#addPerson)",
-  version: "0.1.25",
+  description: "Creates a new person (contact) in Pipedrive, optionally linked to an organization. Use it when the user wants to add a contact that does not exist yet; check **List Persons** first, because this action does not check for duplicates. Use **List Organizations** to get the organization ID to link, or **Add Organization** to create it first. Returns the created person, including its `id`, name, emails and phones. Example: name=\"Maria Lopez\", organizationId=42, emails=[{\"value\":\"maria@northwind.example\",\"primary\":true,\"label\":\"work\"}] (each email is an object, not a plain string) → creates the person under organization 42 and returns the record. [See the documentation](https://developers.pipedrive.com/docs/api/v1/Persons#addPerson)",
+  version: "1.0.0",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -18,22 +19,19 @@ export default {
     name: {
       type: "string",
       label: "Name",
-      description: "Person name",
+      description: "Full name of the person, e.g. `Maria Lopez`.",
     },
     ownerId: {
+      type: "integer",
       label: "Owner ID",
-      description: "ID of the user who will be marked as the owner of this person. When omitted, the authorized user ID will be used.",
-      propDefinition: [
-        pipedriveApp,
-        "userId",
-      ],
+      description: "Numeric ID of the Pipedrive user who will own this person, e.g. `12345678`. Use **List User ID Options** to get it. When omitted, the authorized user is the owner.",
+      optional: true,
     },
     organizationId: {
-      propDefinition: [
-        pipedriveApp,
-        "organizationId",
-      ],
-      description: "ID of the organization this person will belong to.",
+      type: "integer",
+      label: "Organization ID",
+      description: "Numeric ID of the organization this person belongs to, e.g. `42`. Use **List Organizations** to get it.",
+      optional: true,
     },
     emails: {
       propDefinition: [
@@ -52,7 +50,7 @@ export default {
         pipedriveApp,
         "visibleTo",
       ],
-      description: "Visibility of the person. If omitted, visibility will be set to the default visibility setting of this item type for the authorized user.",
+      description: "Visibility of the person, e.g. `3` for the entire company or `1` for owner only. If omitted, visibility will be set to the default visibility setting of this item type for the authorized user.",
     },
   },
   async run({ $ }) {

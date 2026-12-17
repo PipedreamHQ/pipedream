@@ -5,14 +5,15 @@ import { parseObject } from "../../common/utils.mjs";
 export default {
   key: "pipedrive-add-deal",
   name: "Add Deal",
-  description: "Adds a new deal. See the Pipedrive API docs for Deals [here](https://developers.pipedrive.com/docs/api/v1/Deals#addDeal)",
-  version: "0.1.26",
+  description: "Creates a new deal in Pipedrive, optionally linked to a person and organization, placed in a stage, and with a note attached. Use it when the user wants to open a new deal or opportunity; get the ids you need first with **List User ID Options** (owner), **List Persons** (person), **List Organizations** (organization), **List Stages** (stage) and **List Deal Label IDs Options** (labels). To change an existing deal use **Update Deal** instead. If `stageId` is omitted the deal goes in the first stage of the default pipeline, and the pipeline follows the stage, so pass `pipelineId` only when it is that stage's pipeline. Returns the created deal including its `id`. Example: title=`Q3 Renewal`, personId=`1042`, orgId=`77`, stageId=`7`, value=`25000`, currency=`USD` → the new deal with id, title, value and stage. [See the documentation](https://developers.pipedrive.com/docs/api/v1/Deals#addDeal)",
+  version: "0.1.27",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: false,
   },
   type: "action",
+  ai: "optimized",
   props: {
     pipedriveApp,
     title: {
@@ -20,55 +21,58 @@ export default {
         pipedriveApp,
         "dealTitle",
       ],
+      description: "The title of the deal, e.g. `Q3 Renewal`.",
     },
     ownerId: {
-      propDefinition: [
-        pipedriveApp,
-        "userId",
-      ],
+      type: "integer",
+      label: "Owner ID",
+      description: "The ID of the user who will own the deal. Use **List User ID Options** to get it, e.g. `12345678`. If omitted, the authorized user is the owner.",
+      optional: true,
     },
     personId: {
-      propDefinition: [
-        pipedriveApp,
-        "personId",
-      ],
+      type: "integer",
+      label: "Person ID",
+      description: "The ID of the person the deal is linked to. Use **List Persons** to get it, e.g. `1042`.",
+      optional: true,
     },
     orgId: {
-      propDefinition: [
-        pipedriveApp,
-        "organizationId",
-      ],
+      type: "integer",
+      label: "Organization ID",
+      description: "The ID of the organization the deal is linked to. Use **List Organizations** to get it, e.g. `77`.",
+      optional: true,
     },
     pipelineId: {
-      propDefinition: [
-        pipedriveApp,
-        "pipelineId",
-      ],
+      type: "integer",
+      label: "Pipeline ID",
+      description: "The ID of the pipeline for the deal. Use **List Pipelines** to get it, e.g. `2`. Normally omit it: the pipeline follows from `stageId`.",
       optional: true,
     },
     stageId: {
-      propDefinition: [
-        pipedriveApp,
-        "stageId",
-      ],
+      type: "integer",
+      label: "Stage ID",
+      description: "The ID of the stage to put the deal in. Use **List Stages** to get it, e.g. `7`. If omitted, the deal goes in the first stage of the default pipeline.",
+      optional: true,
     },
     value: {
       propDefinition: [
         pipedriveApp,
         "dealValue",
       ],
+      description: "The value of the deal as a number in the deal's currency, e.g. `25000`. If omitted, it is 0.",
     },
     currency: {
       propDefinition: [
         pipedriveApp,
         "dealCurrency",
       ],
+      description: "The 3-letter currency code of the deal, e.g. `USD`. If omitted, the authorized user's default currency is used.",
     },
     status: {
       propDefinition: [
         pipedriveApp,
         "status",
       ],
+      description: "The status of the deal: `open`, `won`, `lost` or `deleted`, e.g. `open`. If omitted, it is `open`.",
     },
     probability: {
       propDefinition: [
@@ -129,12 +133,13 @@ export default {
         pipedriveApp,
         "expectedCloseDate",
       ],
+      description: "The expected close date of the deal as `YYYY-MM-DD`, e.g. `2026-12-31`.",
     },
     labelIds: {
-      propDefinition: [
-        pipedriveApp,
-        "labelIds",
-      ],
+      type: "integer[]",
+      label: "Label IDs",
+      description: "The IDs of the labels to put on the deal. Use **List Deal Label IDs Options** to get them, e.g. `[5]`.",
+      optional: true,
     },
     customFields: {
       propDefinition: [
