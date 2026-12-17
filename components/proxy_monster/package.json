@@ -1,0 +1,18 @@
+{
+  "name": "@pipedream/proxy_monster",
+  "version": "0.1.0",
+  "description": "Pipedream proxy.monster Components",
+  "main": "proxy_monster.app.mjs",
+  "keywords": [
+    "pipedream",
+    "proxy_monster"
+  ],
+  "homepage": "https://pipedream.com/apps/proxy_monster",
+  "author": "Pipedream <support@pipedream.com> (https://pipedream.com/)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^3.4.0"
+  }
+}
