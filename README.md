@@ -21,7 +21,7 @@ This repo contains:
 
 - [The code for all pre-built integration components](https://github.com/PipedreamHQ/pipedream/tree/master/components)
 - [The product roadmap](https://github.com/PipedreamHQ/pipedream/issues)
-- [The Pipedream docs](https://github.com/PipedreamHQ/pipedream/tree/master/docs)
+- [The Pipedream docs](https://pipedream.com/docs)
 - And other source code related to Pipedream.
 
 This `README` explains the key features of the platform and how to get started.

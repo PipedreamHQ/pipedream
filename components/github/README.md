@@ -147,13 +147,13 @@ You can find the code for all pre-built actions in [the `components` directory](
 
 ## Other Popular API Integrations
 
-- [Airtable](https://github.com/PipedreamHQ/pipedream/tree/master/components/airtable) ([explore](https://pipedream.com/apps/airtable))
+- [Airtable](https://github.com/PipedreamHQ/pipedream/tree/master/components/airtable_oauth) ([explore](https://pipedream.com/apps/airtable-oauth))
 - [AWS](https://github.com/PipedreamHQ/pipedream/tree/master/components/aws) ([explore](https://pipedream.com/apps/aws))
 - [Dropbox](https://github.com/PipedreamHQ/pipedream/tree/master/components/dropbox) ([explore](https://pipedream.com/apps/dropbox))
-- [Google Sheets](https://github.com/PipedreamHQ/pipedream/tree/master/components/google-sheets) ([explore](https://pipedream.com/apps/google-sheets))
-- [Google Drive](https://github.com/PipedreamHQ/pipedream/tree/master/components/google-drive) ([explore](https://pipedream.com/apps/google-drive))
+- [Google Sheets](https://github.com/PipedreamHQ/pipedream/tree/master/components/google_sheets) ([explore](https://pipedream.com/apps/google-sheets))
+- [Google Drive](https://github.com/PipedreamHQ/pipedream/tree/master/components/google_drive) ([explore](https://pipedream.com/apps/google-drive))
 - [RSS](https://github.com/PipedreamHQ/pipedream/tree/master/components/rss) ([explore](https://pipedream.com/apps/rss))
-- [Twitter](https://github.com/PipedreamHQ/pipedream/tree/master/components/twitter) ([explore](https://pipedream.com/apps/twitter))
+- [Twitter](https://github.com/PipedreamHQ/pipedream/tree/master/components/twitter)
 
 ### Custom code
 
