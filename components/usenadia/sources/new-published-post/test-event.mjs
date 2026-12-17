@@ -1,0 +1,27 @@
+export default {
+  "id": "cm4post0001",
+  "group": "cm4grp0001",
+  "content": "<p>Three things nobody tells you about moving abroad.</p>",
+  "publishDate": "2027-01-15T10:00:00.000Z",
+  "state": "PUBLISHED",
+  "releaseURL": "https://www.instagram.com/reel/AbCdEfGhIjK/",
+  "releaseId": "17900000000000000",
+  "intervalInDays": null,
+  "creationMethod": "API",
+  "tags": [],
+  "integration": {
+    "id": "cm4chan0001",
+    "name": "Example Studio",
+    "providerIdentifier": "instagram-standalone",
+    "picture": "https://media.usenadia.com/avatar.jpg",
+  },
+  "link": "https://go.usenadia.com/s/k3x9",
+  "linkClicks": {
+    "total": 0,
+    "toPost": 0,
+    "toProfile": 0,
+    "sources": [],
+  },
+  "publication": "cm4pub0001",
+  "createdBy": null,
+};
