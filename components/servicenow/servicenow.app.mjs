@@ -146,6 +146,17 @@ export default {
       label: "Catalog Item Sys ID",
       description: "The `sys_id` of the catalog item. Run **Search Catalog Items** first to find this value. Example: `e8d3d2f1c0a8016400e6b9e0f6e6f6e6`.",
     },
+    itemSysId: {
+      type: "string",
+      label: "Item Sys ID",
+      description: "The `sys_id` of the catalog item or order guide. Run **Search Catalog Items** to find this value in the returned `sys_id` field. Example: `f4bf6e0ddb24c010b89d7e88f496192f`.",
+    },
+    asUser: {
+      type: "string",
+      label: "As User",
+      description: "Optional `sys_id` of the employee whose user context the scripts should use. Run **Find Users** to find this value in the returned `sys_id` field. Example: `df00f24ddb24c010b89d7e88f4961980`.",
+      optional: true,
+    },
     quantity: {
       type: "integer",
       label: "Quantity",
@@ -163,7 +174,7 @@ export default {
     requestedFor: {
       type: "string",
       label: "Requested For",
-      description: "Optional `sys_id` of the user this item is requested for (maps to `sysparm_requested_for`). Run **Find Users** to find it. ServiceNow only applies it when the connected user is allowed to request for others (instance properties `glide.sc.req_for.roles` and `glide.sc.req_for.roles.default`); otherwise the item is requested for the connected user. Example: `62826bf03710200044e0bfc8bcbe5df1`.",
+      description: "Optional `sys_id` of the user this item is requested for (maps to `sysparm_requested_for`). Run **Find Users** and use its returned `sys_id` field. ServiceNow only applies it when the connected user is allowed to request for others (instance properties `glide.sc.req_for.roles` and `glide.sc.req_for.roles.default`); otherwise the item is requested for the connected user. Example: `62826bf03710200044e0bfc8bcbe5df1`.",
       optional: true,
     },
     skipMandatoryValidation: {
@@ -176,7 +187,7 @@ export default {
     guideSysId: {
       type: "string",
       label: "Order Guide Sys ID",
-      description: "The `sys_id` of the order guide (`sc_cat_item_guide`). Run **Search Catalog Items** with Item Type Order Guide to find this value. Example: `e8d3d2f1c0a8016400e6b9e0f6e6f6e6`.",
+      description: "The `sys_id` of the order guide (`sc_cat_item_guide`). Run **Search Catalog Items** with Item Type Order Guide and use its returned `sys_id` field. Example: `e8d3d2f1c0a8016400e6b9e0f6e6f6e6`.",
     },
     guideItems: {
       type: "string",
@@ -310,6 +321,129 @@ export default {
         baseURL: `${this._instanceBaseUrl()}${SERVICE_CATALOG_BASE_PATH}`,
         url: `/items/${catalogItemSysId}/variables`,
         ...args,
+      });
+    },
+    async searchCatalogVariableOptions({
+      catalogItemSysId,
+      variableSysId,
+      table,
+      labelField,
+      term,
+      limit,
+      ...args
+    }) {
+      return this._makeRawRequest({
+        ...args,
+        baseURL: this._instanceBaseUrl(),
+        method: "post",
+        url: "/angular.do",
+        params: {
+          sysparm_type: "sp_ref_list_data",
+        },
+        data: {
+          table,
+          q: `${labelField}LIKE${term}^ORDERBY${labelField}^ORDERBYsys_id^EQ`,
+          start: 0,
+          count: limit,
+          sysparm_include_variables: true,
+          variable_ids: variableSysId,
+          sysparm_id: catalogItemSysId,
+        },
+        maxContentLength: 1_048_576,
+        maxBodyLength: 16_384,
+        maxRedirects: 0,
+        timeout: 30_000,
+      });
+    },
+    async getCatalogItemPortalPage({
+      catalogItemSysId, ...args
+    }) {
+      return this._makeRequest({
+        ...args,
+        baseURL: `${this._instanceBaseUrl()}/api/now`,
+        method: "get",
+        url: "/sp/page",
+        params: {
+          id: "sc_cat_item",
+          sys_id: catalogItemSysId,
+        },
+        maxContentLength: 1_048_576,
+        maxBodyLength: 1_048_576,
+        maxRedirects: 0,
+        timeout: 30_000,
+      });
+    },
+    async getGuideScriptInitialState({
+      itemSysId,
+      requestedFor,
+      seed,
+      guideSysId,
+      asUser,
+      ...args
+    }) {
+      return this._makeRawRequest({
+        ...args,
+        baseURL: this._instanceBaseUrl(),
+        method: "get",
+        url: "/api/work2/guide_script_context/initial_state",
+        params: {
+          item_sys_id: itemSysId,
+          ...(requestedFor && {
+            requested_for: requestedFor,
+          }),
+          ...(seed && {
+            seed,
+          }),
+          ...(guideSysId && {
+            guide_sys_id: guideSysId,
+          }),
+          ...(asUser && {
+            as_user: asUser,
+          }),
+          format: "list",
+          include_all_values: "true",
+        },
+        maxContentLength: 2_097_152,
+        maxBodyLength: 262_144,
+        maxRedirects: 0,
+        timeout: 30_000,
+      });
+    },
+    async evaluateGuideScriptChange({
+      itemSysId,
+      changedField,
+      changedValue,
+      currentFormValues,
+      guideSysId,
+      asUser,
+      ...args
+    }) {
+      return this._makeRawRequest({
+        ...args,
+        baseURL: this._instanceBaseUrl(),
+        method: "post",
+        url: "/api/work2/guide_script_context/evaluate_change",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        data: {
+          item_sys_id: itemSysId,
+          changed_field: changedField,
+          changed_value: changedValue,
+          current_form_values: currentFormValues,
+          ...(guideSysId && {
+            guide_sys_id: guideSysId,
+          }),
+          ...(asUser && {
+            as_user: asUser,
+          }),
+          format: "list",
+          include_all_values: true,
+        },
+        maxContentLength: 2_097_152,
+        maxBodyLength: 262_144,
+        maxRedirects: 0,
+        timeout: 30_000,
       });
     },
     async addItemToCart({
