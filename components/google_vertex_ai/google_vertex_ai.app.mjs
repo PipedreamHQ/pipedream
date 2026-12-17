@@ -1,4 +1,7 @@
-import { axios } from "@pipedream/platform";
+import {
+  axios, ConfigurationError,
+} from "@pipedream/platform";
+import utils from "./common/utils.mjs";
 
 export default {
   type: "app",
@@ -36,22 +39,8 @@ export default {
     model: {
       type: "string",
       label: "Model",
-      description: "The model to use for video generation",
-      options: [
-        {
-          label: "Veo 2.0 Generate 001 (Stable)",
-          value: "veo-2.0-generate-001",
-        },
-        {
-          label: "Veo 3.0 Generate Preview (Preview)",
-          value: "veo-3.0-generate-preview",
-        },
-        {
-          label: "Veo 3.0 Fast Generate Preview (Preview)",
-          value: "veo-3.0-fast-generate-preview",
-        },
-      ],
-      default: "veo-3.0-generate-preview",
+      description: "ID of a Veo video model, e.g. `veo-3.1-fast-generate-001`. Leave blank to use the newest standard Veo model. Use **List Video Models** to get valid IDs. A saved ID of a retired model fails at Google; pick a current one.",
+      optional: true,
     },
   },
   methods: {
@@ -71,6 +60,54 @@ export default {
         },
         ...otherOpts,
       });
+    },
+    listPublisherModels(opts = {}) {
+      return this._makeRequest({
+        url: "https://us-central1-aiplatform.googleapis.com/v1beta1/publishers/google/models",
+        ...opts,
+      });
+    },
+    async listVideoModels({ $ } = {}) {
+      const maxPages = 10;
+      const ids = [];
+      const entries = {};
+      let pageToken;
+      for (let page = 0; page < maxPages; page++) {
+        const {
+          publisherModels, nextPageToken,
+        } = await this.listPublisherModels({
+          $,
+          params: {
+            pageSize: 100,
+            ...(pageToken && {
+              pageToken,
+            }),
+          },
+        });
+        for (const entry of publisherModels || []) {
+          const id = entry.name?.split("/").pop();
+          if (utils.parseVeoModel(id) && !entries[id]) {
+            entries[id] = entry;
+            ids.push(id);
+          }
+        }
+        if (!nextPageToken) {
+          break;
+        }
+        pageToken = nextPageToken;
+      }
+      return utils.sortVideoModels(ids).map((id) => entries[id]);
+    },
+    async getLatestVideoModel({ $ } = {}) {
+      const models = await this.listVideoModels({
+        $,
+      });
+      const ids = models.map(({ name }) => name.split("/").pop());
+      const latest = utils.pickLatestVideoModel(ids);
+      if (!latest) {
+        throw new ConfigurationError("No Veo video model was found. Set the Model prop to a model ID, e.g. `veo-3.1-generate-001`.");
+      }
+      return latest;
     },
     listProjects(opts = {}) {
       return this._makeRequest({
@@ -92,7 +129,7 @@ export default {
     }) {
       return this._makeRequest({
         method: "POST",
-        path: `/projects/${projectId}/locations/us-central1/publishers/google/models/${model}:predictLongRunning`,
+        path: `/projects/${encodeURIComponent(projectId)}/locations/us-central1/publishers/google/models/${encodeURIComponent(model)}:predictLongRunning`,
         ...opts,
       });
     },
@@ -101,7 +138,7 @@ export default {
     }) {
       return this._makeRequest({
         method: "POST",
-        path: `/projects/${projectId}/locations/us-central1/publishers/google/models/${model}:fetchPredictOperation`,
+        path: `/projects/${encodeURIComponent(projectId)}/locations/us-central1/publishers/google/models/${encodeURIComponent(model)}:fetchPredictOperation`,
         ...opts,
       });
     },
