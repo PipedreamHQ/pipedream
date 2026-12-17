@@ -4,14 +4,15 @@ import constants from "../common/constants.mjs";
 export default {
   key: "google_chat-list-messages",
   name: "List Messages",
-  description: "Lists messages in a space that the caller is a member of, including messages from blocked members and spaces. [See the documentation](https://developers.google.com/chat/api/reference/rest/v1/spaces.messages/list)",
-  version: "0.0.3",
+  description: "Lists messages in a Google Chat space that the connected user is a member of, including messages from blocked members and spaces. Use it to read recent conversation in a space or to find a message ID for **Get Message**. To fetch one message whose ID you already have, use **Get Message** instead. Returns up to 25 messages by default, oldest first, plus a `nextPageToken` when there are more: pass it as **Page Token** to get the next page. Example: spaceId=`AAAAabc123`, orderBy=`createTime DESC` → the newest `messages` with `name`, `text`, `sender` and `createTime`. [See the documentation](https://developers.google.com/chat/api/reference/rest/v1/spaces.messages/list)",
+  version: "0.0.4",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: true,
   },
   type: "action",
+  ai: "optimized",
   props: {
     app,
     spaceId: {
@@ -21,16 +22,18 @@ export default {
       ],
     },
     pageSize: {
-      type: "integer",
-      label: "Page Size",
-      description: "The maximum number of messages returned. If unspecified, at most 25 are returned.",
-      optional: true,
+      propDefinition: [
+        app,
+        "pageSize",
+      ],
+      description: "The maximum number of messages returned. If unspecified, at most 25 are returned. Example: `50`.",
     },
     pageToken: {
-      type: "string",
-      label: "Page Token",
-      description: "A page token received from a previous list messages call. Provide this parameter to retrieve the subsequent page.",
-      optional: true,
+      propDefinition: [
+        app,
+        "pageToken",
+      ],
+      description: "Use the `nextPageToken` from the previous **List Messages** response to retrieve the subsequent page. Keep **Space ID**, **Filter**, **Order By**, **Show Deleted** and **Page Size** the same as in the call that returned the token; changing them can give unexpected results. Example: `CiAKGjBpNDd2Nmp2Zml2cXRwYjBpOXA`.",
     },
     orderBy: {
       type: "string",
@@ -64,7 +67,7 @@ export default {
         pageToken: this.pageToken,
       },
     });
-    $.export("$summary", `Successfully fetched ${response.messages.length} messages`);
+    $.export("$summary", `Successfully fetched ${response.messages?.length || 0} messages`);
     return response;
   },
 };
