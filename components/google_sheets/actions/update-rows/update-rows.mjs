@@ -1,6 +1,7 @@
+import { ConfigurationError } from "@pipedream/platform";
 import googleSheets from "../../google_sheets.app.mjs";
 import {
-  getHeaders, rowObjectToArray,
+  getHeaders, mapRowObjectToColumns,
 } from "../../common/ai-utils.mjs";
 
 function indexToColumnLetter(index) {
@@ -27,8 +28,13 @@ export default {
     + " Use **Get Spreadsheet Info** to discover column header"
     + " names."
     + " Only specified columns are updated when using object"
-    + " values — unspecified columns are left unchanged.",
-  version: "1.0.0",
+    + " values — unspecified columns are left unchanged."
+    + " Object keys are matched to headers case-insensitively"
+    + " (an exact match wins). If any key in any update matches"
+    + " no header, the action fails with the list of available"
+    + " headers and no rows are updated."
+    + " [See the documentation](https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets.values/batchUpdate)",
+  version: "2.0.0",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -57,7 +63,9 @@ export default {
       description:
         "JSON array of update objects. Each object has `row`"
         + " (1-indexed row number) and `values` (object with"
-        + " header keys or array of positional values)."
+        + " header keys or array of positional values). Object"
+        + " keys must match column headers (case-insensitive);"
+        + " an unknown key fails the whole batch."
         + " Example: `[{\"row\": 3, \"values\": {\"Status\":"
         + " \"Complete\"}}]`.",
     },
@@ -103,10 +111,13 @@ export default {
       );
     }
 
-    for (const update of parsedUpdates) {
-      if (!update.row || !Number.isInteger(update.row)
+    // Validate every update and build the writes first, so a bad
+    // row or key anywhere in the batch fails before anything is
+    // written.
+    const writes = parsedUpdates.map((update) => {
+      if (!update?.row || !Number.isInteger(update.row)
         || update.row < 1) {
-        throw new Error(
+        throw new ConfigurationError(
           "Each update must have a `row` integer >= 1.",
         );
       }
@@ -114,79 +125,101 @@ export default {
       const { values } = update;
       const rowNum = update.row;
 
-      if (!values || (typeof values !== "object"
-        && !Array.isArray(values))) {
-        throw new Error(
+      if (!values || typeof values !== "object") {
+        throw new ConfigurationError(
           `Update for row ${rowNum}: values must be an object`
           + " or array.",
         );
       }
 
       if (Array.isArray(values)) {
+        if (!values.length) {
+          throw new ConfigurationError(
+            `Update for row ${rowNum}: values must include at least`
+            + " one value.",
+          );
+        }
         // Positional update — overwrite the entire row
+        return {
+          rowNum,
+          fullRow: values.map((v) => (v !== undefined && v !== null
+            ? String(v)
+            : "")),
+        };
+      }
+
+      if (!headers.length) {
+        throw new ConfigurationError(
+          "Headers required to map object keys to columns."
+          + " Ensure row 1 has headers.",
+        );
+      }
+
+      const columns = mapRowObjectToColumns(
+        headers,
+        values,
+        `Update for row ${rowNum}`,
+      );
+      if (!columns.size) {
+        throw new ConfigurationError(
+          `Update for row ${rowNum}: values must include at least`
+          + " one column.",
+        );
+      }
+
+      if (columns.size === headers.length) {
+        // Every column specified — overwrite the entire row
+        return {
+          rowNum,
+          fullRow: headers.map((_, i) => columns.get(i)),
+        };
+      }
+
+      // Partial update — only specified columns.
+      // updateRowCells expects column letters as keys.
+      const cellUpdates = {};
+      for (const [
+        i,
+        value,
+      ] of columns) {
+        cellUpdates[indexToColumnLetter(i)] = value;
+      }
+      return {
+        rowNum,
+        cellUpdates,
+      };
+    });
+
+    for (const {
+      rowNum, fullRow, cellUpdates,
+    } of writes) {
+      if (fullRow) {
         await this.googleSheets.updateRow(
           this.spreadsheetId,
           this.sheetName,
           rowNum,
-          values.map((v) => (v !== undefined && v !== null
-            ? String(v)
-            : "")),
+          fullRow,
         );
-      } else if (typeof values === "object" && values !== null) {
-        if (!headers.length) {
-          throw new Error(
-            "Headers required to map object keys to columns."
-            + " Ensure row 1 has headers.",
-          );
-        }
-        // Find which columns were specified
-        const specifiedCount = headers.filter(
-          (h) => values[h] !== undefined,
-        ).length;
-
-        if (specifiedCount === headers.length) {
-          // Full row update — overwrite entire row
-          const fullRow = rowObjectToArray(headers, values);
-          await this.googleSheets.updateRow(
-            this.spreadsheetId,
-            this.sheetName,
-            rowNum,
-            fullRow,
-          );
-        } else {
-          // Partial update — only specified columns
-          // updateRowCells expects column letters as keys
-          const cellUpdates = {};
-          headers.forEach((header, i) => {
-            if (values[header] !== undefined) {
-              const colLetter = indexToColumnLetter(i);
-              cellUpdates[colLetter] = values[header] != null
-                ? String(values[header])
-                : "";
-            }
-          });
-          if (Object.keys(cellUpdates).length) {
-            await this.googleSheets.updateRowCells(
-              this.spreadsheetId,
-              this.sheetName,
-              rowNum,
-              cellUpdates,
-            );
-          }
-        }
+      } else {
+        await this.googleSheets.updateRowCells(
+          this.spreadsheetId,
+          this.sheetName,
+          rowNum,
+          cellUpdates,
+        );
       }
     }
 
     $.export(
       "$summary",
-      `Updated ${parsedUpdates.length} row${
-        parsedUpdates.length === 1
+      `Updated ${writes.length} row${
+        writes.length === 1
           ? ""
           : "s"} in "${this.sheetName}"`,
     );
 
     return {
-      rowsUpdated: parsedUpdates.length,
+      rowsUpdated: writes.length,
     };
   },
 };
