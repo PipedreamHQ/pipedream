@@ -23,6 +23,60 @@ export default {
         ...opts,
       });
     },
+    _lookupRequest({
+      $ = this, path, params = {}, ...opts
+    }) {
+      return axios($, {
+        url: `${this._baseUrl()}${path}`,
+        headers: {
+          "x-api-key": this.$auth.api_key,
+        },
+        params: {
+          ...params,
+          datasetId: this.$auth.dataset_id || undefined,
+        },
+        ...opts,
+      });
+    },
+    lookupIp(opts = {}) {
+      return this._lookupRequest({
+        path: "/ip-lookup",
+        ...opts,
+      });
+    },
+    lookupDomain(opts = {}) {
+      return this._lookupRequest({
+        path: "/domain-lookup",
+        ...opts,
+      });
+    },
+    lookupEmail(opts = {}) {
+      return this._lookupRequest({
+        method: "POST",
+        path: "/email-lookup",
+        ...opts,
+      });
+    },
+    lookupPersona(opts = {}) {
+      return this._lookupRequest({
+        method: "POST",
+        path: "/persona-lookup",
+        ...opts,
+      });
+    },
+    lookupPersonaEmail(opts = {}) {
+      return this._lookupRequest({
+        method: "POST",
+        path: "/persona-email-lookup",
+        ...opts,
+      });
+    },
+    getCreditBalance(opts = {}) {
+      return this._lookupRequest({
+        path: "/management/credits",
+        ...opts,
+      });
+    },
     listLeads(opts = {}) {
       return this._makeRequest({
         path: "/leads",
