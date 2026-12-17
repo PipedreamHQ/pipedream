@@ -7,7 +7,7 @@ export default {
   key: "snowflake-new-table",
   name: "New Table",
   description: "Emit new event when a table is created",
-  version: "0.1.6",
+  version: "0.1.7",
   methods: {
     ...common.methods,
     alwaysRunInSingleProcessMode() {
