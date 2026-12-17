@@ -15,6 +15,16 @@ export default {
       label: "Email",
       description: "The specific email to be verified.",
     },
+    firstname: {
+      type: "string",
+      label: "First Name",
+      description: "The first name of the person. Can be empty if a last name is set.",
+    },
+    lastname: {
+      type: "string",
+      label: "Last Name",
+      description: "The last name of the person. Can be empty if a first name is set.",
+    },
     _id: {
       type: "string",
       label: "Search Instance ID",
@@ -79,6 +89,48 @@ export default {
         path: "/email-verification",
         ...opts,
       });
+    },
+    emailSearch(opts = {}) {
+      return this._makeRequest({
+        method: "POST",
+        path: "/email-search",
+        ...opts,
+      });
+    },
+    phoneSearch(opts = {}) {
+      return this._makeRequest({
+        method: "POST",
+        path: "/sync/phone-search",
+        ...opts,
+      });
+    },
+    bulkPhoneSearch({
+      data, ...opts
+    }) {
+      return this._makeRequest({
+        method: "POST",
+        path: "/sync/bulk-search",
+        data: {
+          type: "phone-search",
+          ...data,
+        },
+        ...opts,
+      });
+    },
+    throwIfUnsuccessful(response) {
+      if (response?.success !== false) {
+        return;
+      }
+      const errors = response.validationErrors;
+      if (errors?.length) {
+        const details = errors
+          .map(({
+            field, humanReadableMessage, message,
+          }) => `${field}: ${humanReadableMessage || message}`)
+          .join("; ");
+        throw new Error(`Icypeas rejected the request: ${details}`);
+      }
+      throw new Error("Icypeas could not run the search. Nothing was charged, you can retry.");
     },
     getMe() {
       return this._makeRequest({

@@ -7,7 +7,7 @@ export default {
   key: "icypeas-new-single-result",
   name: "New Single Search Result",
   description: "Emit new event when a single search result comes in.",
-  version: "0.0.1",
+  version: "0.0.2",
   type: "source",
   dedupe: "unique",
   props: {
