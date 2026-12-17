@@ -57,12 +57,6 @@ export default {
       description: "The remote HTTPS URL of the file to upload. Example: `https://storage.googleapis.com/example-bucket/access-request.pdf`.",
       secret: true,
     },
-    syncDir: {
-      type: "dir",
-      accessMode: "read",
-      sync: true,
-      optional: true,
-    },
   },
   async run({ $ }) {
     if (!TABLE_NAME_PATTERN.test(this.tableName)) {
