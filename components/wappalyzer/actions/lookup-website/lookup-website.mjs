@@ -32,7 +32,13 @@ export default {
       website: this.website,
       idempotencyKey: this.idempotencyKey,
     });
-    $.export("$summary", `Found ${result?.items?.[0]?.technologies?.length ?? 0} technologies for ${this.website}.`);
+    const item = result?.items?.[0];
+    const reason = item?.reason
+      ? `: ${item.reason}`
+      : "";
+    $.export("$summary", item?.status === "ok"
+      ? `Found ${item.technologies?.length ?? 0} technologies for ${this.website}.`
+      : `Lookup for ${this.website}: ${item?.status ?? "unknown"}${reason}`);
     return result;
   },
 };
