@@ -17373,6 +17373,12 @@ importers:
         specifier: ^0.3.4
         version: 0.3.4
 
+  components/verdo:
+    dependencies:
+      '@pipedream/platform':
+        specifier: ^3.4.0
+        version: 3.4.0
+
   components/veremark:
     dependencies:
       '@pipedream/platform':
