@@ -1,4 +1,5 @@
 import { axios } from "@pipedream/platform";
+import { nextCursorFromLinks } from "./common/utils.mjs";
 
 export default {
   type: "app",
@@ -11,6 +12,12 @@ export default {
       min: 0,
       default: 0,
     },
+    cursor: {
+      type: "string",
+      label: "Cursor",
+      description: "Opaque pagination cursor. Pass the `nextCursor` returned by the previous call to **List Conversation ID Options** or **List Customer ID Options** to get the next page; leave empty for the first page. e.g. `eyJpZCI6MTIzNDV9`",
+      optional: true,
+    },
     agentId: {
       type: "string",
       label: "Agent ID",
@@ -20,38 +27,66 @@ export default {
       type: "string",
       label: "Conversation ID",
       description: "The unique identifier of the conversation.",
-      async options({ page }) {
-        const { _embedded: { conversations } } = await this.listConversations({
+      async options({ prevContext }) {
+        // A null cursor means the previous page had no `next` link
+        if (prevContext?.cursor === null) {
+          return [];
+        }
+        const response = await this.listConversations({
           params: {
-            page: page + 1,
+            cursor: prevContext?.cursor || undefined,
           },
         });
 
-        return conversations.map(({
-          id: value, subject, primaryCustomer: { email },
-        }) => ({
-          label: `${subject}(${value}) - ${email}`,
-          value,
-        }));
+        return {
+          options: (response._embedded?.conversations ?? []).map(({
+            id: value, subject, primaryCustomer,
+          }) => ({
+            label: `${subject}(${value}) - ${primaryCustomer?.email ?? ""}`,
+            value,
+          })),
+          context: {
+            cursor: nextCursorFromLinks(response),
+          },
+        };
       },
     },
     customerId: {
       type: "string",
       label: "Customer ID",
       description: "The unique identifier of the customer",
-      async options({ page }) {
-        const { _embedded: { customers } } = await this.listCustomers({
+      async options({ prevContext }) {
+        // A null cursor means the previous page had no `next` link
+        if (prevContext?.cursor === null) {
+          return [];
+        }
+        const response = await this.listCustomers({
           params: {
-            page: page + 1,
+            cursor: prevContext?.cursor || undefined,
           },
         });
 
-        return customers.map(({
-          id: value, firstName, lastName, _embedded: { emails },
-        }) => ({
-          label: `${firstName} ${lastName} - ${emails[0].id}`,
-          value,
-        }));
+        return {
+          options: (response._embedded?.customers ?? []).map(({
+            id: value, firstName, lastName, _embedded,
+          }) => {
+            // v3 returns only the primary email, and a customer may have none
+            const email = _embedded?.emails?.[0]?.value;
+            const name = [
+              firstName,
+              lastName,
+            ].filter(Boolean).join(" ");
+            return {
+              label: email
+                ? `${name} - ${email}`
+                : name || String(value),
+              value,
+            };
+          }),
+          context: {
+            cursor: nextCursorFromLinks(response),
+          },
+        };
       },
     },
     userId: {
@@ -98,8 +133,8 @@ export default {
     },
   },
   methods: {
-    _baseUrl() {
-      return "https://api.helpscout.net/v2";
+    _baseUrl(version = "v2") {
+      return `https://api.helpscout.net/${version}`;
     },
     _headers() {
       return {
@@ -107,10 +142,10 @@ export default {
       };
     },
     _makeRequest({
-      $ = this, path, ...opts
+      $ = this, path, version, ...opts
     }) {
       return axios($, {
-        url: this._baseUrl() + path,
+        url: this._baseUrl(version) + path,
         headers: this._headers(),
         ...opts,
       });
@@ -123,14 +158,17 @@ export default {
         ...opts,
       });
     },
+    // The v2 list endpoints are removed on 2027-03-01; the v3 ones page by cursor
     listConversations(opts = {}) {
       return this._makeRequest({
+        version: "v3",
         path: "/conversations",
         ...opts,
       });
     },
     listCustomers(opts = {}) {
       return this._makeRequest({
+        version: "v3",
         path: "/customers",
         ...opts,
       });
