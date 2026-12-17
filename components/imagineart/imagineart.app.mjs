@@ -32,7 +32,7 @@ export default {
     generationId: {
       type: "string",
       label: "Generation ID",
-      description: "The `id` returned when the generation was started, e.g. `9e9f558c-4b4e-40fd-b67e-8617906c2cd1`.",
+      description: "The `id` returned by **Generate Image**, **Edit Image** or **Generate Frame Video** when the generation was started, e.g. `9e9f558c-4b4e-40fd-b67e-8617906c2cd1`.",
     },
   },
   methods: {

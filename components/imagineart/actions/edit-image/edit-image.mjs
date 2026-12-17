@@ -25,7 +25,7 @@ export default {
     imageUrls: {
       type: "string[]",
       label: "Image URLs",
-      description: "One to three public https image URLs. The first is the photo to edit; the others are references, such as a product or a fabric swatch.",
+      description: "One to three public https image URLs, e.g. `[\"https://example.com/photo.png\", \"https://example.com/reference.png\"]`. The first is the photo to edit; the others are references, such as a product or a fabric swatch.",
     },
     aspectRatio: {
       propDefinition: [
