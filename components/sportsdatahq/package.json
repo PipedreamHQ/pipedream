@@ -1,0 +1,18 @@
+{
+  "name": "@pipedream/sportsdatahq",
+  "version": "0.0.1",
+  "description": "Pipedream SportsDataHQ Components",
+  "main": "sportsdatahq.app.mjs",
+  "keywords": [
+    "pipedream",
+    "sportsdatahq"
+  ],
+  "homepage": "https://pipedream.com/apps/sportsdatahq",
+  "author": "SportsDataHQ <support@sportsdatahq.com> (https://sportsdatahq.com)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^3.1.1"
+  }
+}
