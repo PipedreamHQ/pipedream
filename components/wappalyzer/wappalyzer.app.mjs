@@ -7,12 +7,48 @@ export default {
     idempotencyKey: {
       type: "string",
       label: "Idempotency Key",
-      description: "Use a unique key per operation. Reuse it only for retries of the same input.",
+      description: "Use 8–128 letters (A-Z, a-z), digits, underscores, periods, colons or hyphens, e.g. `order-12345`. Use a unique key per operation. Reuse it only for retries of the same input.",
       optional: true,
     },
   },
   methods: {
-    postV3({
+    lookupWebsite({
+      $, website, idempotencyKey,
+    }) {
+      return this._postV3({
+        $,
+        path: "lookups",
+        data: {
+          targets: [website],
+        },
+        idempotencyKey,
+      });
+    },
+    resolveCompany({
+      $, company, idempotencyKey,
+    }) {
+      return this._postV3({
+        $,
+        path: "companies/resolve",
+        data: {
+          name: company,
+        },
+        idempotencyKey,
+      });
+    },
+    verifyEmail({
+      $, email, idempotencyKey,
+    }) {
+      return this._postV3({
+        $,
+        path: "verify",
+        data: {
+          emails: [email],
+        },
+        idempotencyKey,
+      });
+    },
+    _postV3({
       $, path, data, idempotencyKey,
     }) {
       return axios($, {

@@ -17,7 +17,7 @@ export default {
     website: {
       type: "string",
       label: "Website",
-      description: "A domain or URL, such as store.example.",
+      description: "A domain or URL, e.g. `store.example`.",
     },
     idempotencyKey: {
       propDefinition: [
@@ -27,15 +27,12 @@ export default {
     },
   },
   async run({ $ }) {
-    const result = await this.wappalyzer.postV3({
+    const result = await this.wappalyzer.lookupWebsite({
       $,
-      path: "lookups",
-      data: {
-        targets: [this.website],
-      },
+      website: this.website,
       idempotencyKey: this.idempotencyKey,
     });
-    $.export("$summary", "Completed Wappalyzer look up website request.");
+    $.export("$summary", `Found ${result?.items?.[0]?.technologies?.length ?? 0} technologies for ${this.website}.`);
     return result;
   },
 };

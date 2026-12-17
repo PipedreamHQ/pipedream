@@ -17,7 +17,7 @@ export default {
     email: {
       type: "string",
       label: "Email Address",
-      description: "The email to verify, such as sales@store.example.",
+      description: "The email to verify, e.g. `sales@store.example`.",
     },
     idempotencyKey: {
       propDefinition: [
@@ -27,15 +27,12 @@ export default {
     },
   },
   async run({ $ }) {
-    const result = await this.wappalyzer.postV3({
+    const result = await this.wappalyzer.verifyEmail({
       $,
-      path: "verify",
-      data: {
-        emails: [this.email],
-      },
+      email: this.email,
       idempotencyKey: this.idempotencyKey,
     });
-    $.export("$summary", "Completed Wappalyzer verify email request.");
+    $.export("$summary", `Verification for ${this.email}: ${result?.items?.[0]?.status ?? "unknown"}.`);
     return result;
   },
 };

@@ -17,7 +17,7 @@ export default {
     company: {
       type: "string",
       label: "Company Name",
-      description: "The company name, such as Example Store.",
+      description: "The company name, e.g. `Example Store`.",
     },
     idempotencyKey: {
       propDefinition: [
@@ -27,15 +27,14 @@ export default {
     },
   },
   async run({ $ }) {
-    const result = await this.wappalyzer.postV3({
+    const result = await this.wappalyzer.resolveCompany({
       $,
-      path: "companies/resolve",
-      data: {
-        name: this.company,
-      },
+      company: this.company,
       idempotencyKey: this.idempotencyKey,
     });
-    $.export("$summary", "Completed Wappalyzer resolve company request.");
+    $.export("$summary", result?.match?.host
+      ? `Resolved ${this.company} to ${result.match.host}.`
+      : `No domain match for ${this.company}.`);
     return result;
   },
 };
