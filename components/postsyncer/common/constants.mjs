@@ -232,4 +232,16 @@ export const WEBHOOK_EVENTS = [
     label: "Team Member Joined",
     value: "team.member_joined",
   },
+  {
+    label: "Automation Paused",
+    value: "automation.paused",
+  },
+  {
+    label: "Automation Stopped",
+    value: "automation.stopped",
+  },
+  {
+    label: "Automation Email Collected",
+    value: "automation.email_collected",
+  },
 ];
