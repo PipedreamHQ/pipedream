@@ -4,8 +4,8 @@ export default {
   ...base,
   key: "nethunt_crm-new-record-created",
   name: "New Record Created",
-  description: "Emit new event for every created record. [See docs here](https://nethunt.com/integration-api#new-record)",
-  version: "0.0.1",
+  description: "Emit new event for every created record. [See legacy docs](https://nethunt.com/integration-api#new-record) and [v2 docs](https://nethunt.com/api/v2/docs#tag/records/GET/api/v2/folders/{folderId}/records)",
+  version: "0.0.2",
   type: "source",
   dedupe: "unique",
   methods: {
