@@ -1,3 +1,16 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/github/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: GET /users/{username}/gists
+//       requires: [[gist]]
+//   requires: [[gist]]
+//   conditions:
+//     - when: username is another user
+//       confidence: verified
+//   confidence: verified
+
 import { ConfigurationError } from "@pipedream/platform";
 import github from "../../github.app.mjs";
 

@@ -1,3 +1,13 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/github/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: GET /repos/{r}/milestones
+//       requires: [[repo]]
+//   requires: [[repo]]
+//   confidence: verified
+
 import github from "../../github.app.mjs";
 
 export default {

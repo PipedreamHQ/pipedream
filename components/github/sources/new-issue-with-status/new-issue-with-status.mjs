@@ -1,3 +1,18 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/github/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: GET /orgs/{org}/memberships/{user} (admin check)
+//       requires: [["read:org", repo]]
+//     - call: "POST /orgs/{org}/hooks (events: projects_v2_item) (webhook create)"
+//       requires: [["admin:org_hook"]]
+//     - call: DELETE /orgs/{org}/hooks/{id} (webhook delete)
+//       requires: [["admin:org_hook"]]
+//   option_props: [orgName, repoOrg, project, status]
+//   requires: [["read:org", repo], ["admin:org_hook"]]
+//   confidence: verified
+
 import queries from "../../common/queries.mjs";
 import common from "../common/common-webhook-orgs.mjs";
 import constants from "../common/constants.mjs";

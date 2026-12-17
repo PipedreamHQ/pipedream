@@ -1,3 +1,14 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/sharepoint/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: GET /drives/{driveId}/items/{fileId}
+//       requires: [[Files.Read.All, Sites.Read.All]]
+//   option_props: [siteId, driveId, fileId]
+//   requires: [[Files.Read.All, Sites.Read.All]]
+//   confidence: verified
+
 import sharepoint from "../../sharepoint.app.mjs";
 
 export default {

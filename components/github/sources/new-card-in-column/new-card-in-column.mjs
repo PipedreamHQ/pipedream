@@ -1,3 +1,19 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/github/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: Projects (classic) REST API calls for the dropdowns and history (API sunset
+//         2025-04-01, not tested)
+//       requires: [[repo]]
+//     - call: "POST /repos/{r}/hooks (events: project_card) (webhook create)"
+//       requires: [["admin:repo_hook", repo]]
+//     - call: DELETE /repos/{r}/hooks/{id} (webhook delete)
+//       requires: [["admin:repo_hook", repo]]
+//   option_props: [repoFullname, project, column]
+//   requires: [[repo], ["admin:repo_hook", repo]]
+//   confidence: undocumented
+
 import common from "../common/common-webhook.mjs";
 import constants from "../common/constants.mjs";
 import { getRelevantHeaders } from "../common/utils.mjs";

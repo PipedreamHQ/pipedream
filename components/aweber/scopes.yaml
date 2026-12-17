@@ -1,0 +1,138 @@
+schema: 1
+app: aweber
+mapped_at: eb96fb538eadecc5e467716bc97b52988c601952
+auth_type: oauth
+# Source: Retrieve App API (client.apps.retrieve("aweber"), 2026-12-02).
+scopes:
+  - account.read
+  - email.read
+  - email.write
+  - list.read
+  - list.write
+  - subscriber.read
+  - subscriber.read-extended
+  - subscriber.write
+additional_scopes: null
+# From the Retrieve App API. The read_only profile has no account.read. Connect's test request needs account.read (per the docs;
+# not tested without it), so connecting with that profile would probably fail, and the Account ID dropdown (used by every
+# other tool) would not work.
+scope_profiles:
+  - name: read_only
+    scopes: [email.read, list.read, subscriber.read, subscriber.read-extended]
+  - name: read_write
+    scopes: [email.read, email.write, list.read, list.write, subscriber.read, subscriber.read-extended, subscriber.write]
+connect:
+  allowed_domains:
+    - api.aweber.com
+test_request:
+  method: GET
+  url: https://api.aweber.com/1.0/accounts
+  headers:
+    Authorization: "Bearer {{oauth.access_token}}"
+minimum_connect:
+  - account.read
+# account.read alone connects and passes the test request (GET /accounts returned 200 on a connection granted only
+# account.read). That account.read is NEEDED rests on the AWeber docs, which list GET /accounts under it: every connection
+# tested had account.read, so a connection without it was not tried. This should become oauth_functional_scopes (R2).
+minimum_connect_confirmed: true
+normalization:
+  case: preserve
+  separator: " "   # AWeber's OAuth docs: "a list of space separated permissions". Connect returns authorizedScopes as a list
+  strip_prefixes: []
+  implicit_scopes: []
+  added_by_provider: []
+  granted_may_exceed_configured: false   # five connections checked (one on the Pipedream client with all eight scopes, four on custom clients): authorizedScopes was exactly the scopes configured each time
+scope_rules:
+  # The docs do not say that any scope includes another, and no scope here was seen to grant another's calls EXCEPT that
+  # subscriber.read-extended is accepted on the subscriber read calls (see the requires groups below). That is an
+  # alternative for those calls, not a general implication, so it is expressed in the groups and not here.
+  implies: {}
+
+# admin_consent: always | depends_on_tenant | never | undocumented. Source: AWeber API reference, Authentication section
+# (fetched 2026-12-02). The docs describe no admin or account-owner restriction on any scope, and they do not say there is none.
+scope_details:
+  account.read:
+    description: Access account information and associated integrations.
+    admin_consent: undocumented
+  email.read:
+    description: Retrieve email activity related to broadcasts and follow-ups.
+    admin_consent: undocumented
+  email.write:
+    description: Create and send email broadcasts.
+    admin_consent: undocumented
+  list.read:
+    description: Retrieve lists, custom fields, tags, and sign up forms.
+    admin_consent: undocumented
+  list.write:
+    description: Create, edit, and delete custom fields.
+    admin_consent: undocumented
+  subscriber.read:
+    description: Retrieve subscribers and their activity.
+    admin_consent: undocumented
+  subscriber.read-extended:
+    description: Previously required to retrieve subscriber PII such as name, email and IP address. The docs say this functionality was moved to subscriber.read. It is still accepted by the subscriber read calls (see the tools).
+    admin_consent: undocumented
+  subscriber.write:
+    description: Create, edit, delete, retrieve, search for, and move subscribers.
+    admin_consent: undocumented
+docs: https://api.aweber.com/#section/Authentication
+
+# Derived from the per-tool scope comments (the `// scopes:` block at the top of each action and source file).
+unused_configured_scopes:
+  - list.write                  # only creates, edits and deletes custom fields; no tool does that
+  - subscriber.read-extended    # redundant: accepted wherever subscriber.read is, but never required (subscriber.read alone works for every read)
+uncovered_required_scopes: []
+
+# Confidence: verified = the call succeeded on a connection with the mapped scope (plus account.read, which Connect needs for its
+# test request) and was refused, with an error naming the scope, on connections without it; documented = listed on an AWeber docs
+# page only; inferred = from related behavior; undocumented = no docs page.
+# How it was checked: four custom OAuth clients, each connection's authorizedScopes confirmed exactly equal to what was asked
+# (account.read; +subscriber.write; +list.read +subscriber.read +email.read; +email.write +list.write +subscriber.read-extended).
+# AWeber's 401/403 body reads "Missing required scopes: <scope>", which names the scope. Rounds 3 and 4 granted several scopes
+# at once, so those results rest on the named-scope errors from the earlier rounds (account.read only: list.read, subscriber.read,
+# email.read, subscriber.write, email.write were each named missing).
+#
+# Per-tool fields (calls, each with its own requires; option_props, requires, conditions, confidence) live in a
+# `// scopes:` comment at the top of each action and source file, not here. A field with no value (or an empty list) is omitted.
+# A tool's own `requires` is the union of its calls' requires groups. A trigger's webhook create, renew and delete calls are
+# listed in `calls`, so their scopes are included. Its total need also includes the options entries for its option_props
+# and its conditions. A call's requires is the tool's verified scopes, narrowed only where
+# a call is known to need less (a call with no requires needs no scope). Individual calls were
+# mostly not isolated.
+#
+# requires: a list of groups. Every group must be met; any one scope in a group works.
+# conditions: scopes needed only for some inputs, as a list of {when, requires, confidence}.
+#   A tool with no conditions has no conditions entry: every tool was reviewed and no other input changes the scopes.
+# option_props: props whose dropdown calls the API. Add the matching entry from `options` to the tool's requires.
+
+options:
+  accountId:
+    call: GET /1.0/accounts
+    requires: [["account.read"]]
+    confidence: verified
+    notes: 200 with only account.read.
+  listId:
+    call: GET /1.0/accounts/{accountId}/lists
+    requires: [["list.read"]]
+    confidence: verified
+    notes: 401 "Missing required scopes - list.read" with only account.read, only account.read + subscriber.write, and with email.write + list.write + subscriber.read-extended; 200 with list.read.
+  listSelfLink:
+    call: GET /1.0/accounts/{accountId}/lists
+    requires: [["list.read"]]
+    confidence: verified
+    notes: Same call as listId; used for the include and exclude lists of a broadcast.
+  integrations:
+    call: GET /1.0/accounts/{accountId}/integrations
+    requires: [["account.read"]]
+    confidence: verified
+    notes: 200 with only account.read (the test account has no integrations, so the list was empty and no integration fields were read).
+  segmentSelfLink:
+    call: GET /1.0/accounts/{accountId}/lists/{listId}/segments
+    requires: [["list.read"]]
+    confidence: verified
+    notes: The AWeber docs list this endpoint under no scope. It returned 401 "Missing required scopes - list.read" without list.read, and 200 with it.
+  email:
+    call: GET /1.0/accounts/{accountId}/lists/{listId}/subscribers
+    requires: [["subscriber.read", "subscriber.read-extended"]]
+    confidence: verified
+    notes: See aweber-get-subscribers.

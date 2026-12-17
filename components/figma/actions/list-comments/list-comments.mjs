@@ -1,3 +1,13 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/figma/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: GET /v1/files/{fileId}/comments
+//       requires: [["file_comments:read"]]
+//   requires: [["file_comments:read"]]
+//   confidence: verified
+
 import figmaApp from "../../figma.app.mjs";
 
 export default {

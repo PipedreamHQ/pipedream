@@ -1,3 +1,22 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/github/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: POST /graphql (status and project id queries)
+//       requires: [[project]]
+//     - call: POST /graphql (updateProjectV2ItemFieldValue)
+//       requires: [[project]]
+//     - call: POST /graphql (updateProjectV2ItemPosition, when moveToTop)
+//       requires: [[project]]
+//   option_props: [orgName, repoOrg, project, status]
+//   requires: [[project]]
+//   conditions:
+//     - when: repo is set and the repository is private
+//       requires: [[project], [repo]]
+//       confidence: verified
+//   confidence: verified
+
 import github from "../../github.app.mjs";
 
 export default {

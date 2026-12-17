@@ -1,0 +1,144 @@
+schema: 1
+app: sharepoint
+mapped_at: eb96fb538eadecc5e467716bc97b52988c601952
+auth_type: oauth
+scopes:
+  - Files.Read.All
+  - Sites.Manage.All
+  - Sites.Read.All
+  - Sites.ReadWrite.All
+  - User.Read
+  - email
+  - offline_access
+  - openid
+additional_scopes: null
+scope_profiles: []
+connect:
+  allowed_domains:
+    - graph.microsoft.com
+test_request:
+  method: GET
+  url: https://graph.microsoft.com/v1.0/me
+  headers:
+    User-Agent: pipedream/1
+    Authorization: "Bearer {{oauth.access_token}}"
+    Content-Type: application/json
+minimum_connect:
+  - User.Read
+  - email
+  - offline_access
+  - openid
+normalization:
+  case: preserve
+  separator: " "
+  strip_prefixes: ["https://graph.microsoft.com/"]   # Entra ID configures prefixed names; granted lists are bare
+  implicit_scopes: [offline_access]   # requested but never returned by Microsoft
+  added_by_provider: [profile]        # returned with openid, not requested
+scope_rules:
+  # A scope listed on the left also grants everything on its right.
+  implies:
+    Sites.Manage.All:
+      - Sites.ReadWrite.All
+      - Sites.Read.All
+    Sites.ReadWrite.All:
+      - Sites.Read.All
+    # Ordering follows the "least privileged / higher privileged" lists on the Graph docs pages.
+    Files.ReadWrite.All:
+      - Files.ReadWrite
+      - Files.Read.All
+      - Files.Read
+    Files.ReadWrite:
+      - Files.Read
+    Files.Read.All:
+      - Files.Read
+
+# admin_consent: always | depends_on_tenant | never | undocumented. Source: Microsoft permissions reference
+# (fetched 2026-11-30). The docs say "No" for every scope here, but Microsoft's default consent policy still bars
+# users from consenting to Files.*.All and Sites.Read/ReadWrite.All, so those are depends_on_tenant. never = docs
+# say no and not on that list; a tenant that blocks all user consent can still require an admin.
+scope_details:
+  Files.Read.All:
+    description: Read all files the signed-in user can access, including files in SharePoint sites.
+    admin_consent: depends_on_tenant
+  Files.ReadWrite.All:   # not configured; alternative in the drive write tools
+    description: Read, create, update and delete all files the signed-in user can access, including files in SharePoint sites.
+    admin_consent: depends_on_tenant   # on the default user-consent exclusion list
+  Sites.Read.All:
+    description: Read documents and list items in all SharePoint site collections on behalf of the signed-in user.
+    admin_consent: depends_on_tenant
+  Sites.ReadWrite.All:
+    description: Edit or delete documents and list items in all SharePoint site collections on behalf of the signed-in user.
+    admin_consent: depends_on_tenant
+  Sites.Manage.All:
+    description: Create or delete document libraries and lists in all SharePoint site collections on behalf of the signed-in user.
+    admin_consent: never
+  User.Read:
+    description: Sign users in and read the signed-in user's profile and basic company information.
+    admin_consent: never
+  openid:
+    description: Sign users in and see basic profile information.
+    admin_consent: never
+  email:
+    description: Read the signed-in user's primary email address.
+    admin_consent: never
+  profile:
+    description: Read the signed-in user's basic profile (name, picture, user name). Microsoft adds it with openid.
+    admin_consent: never
+  offline_access:
+    description: Keep access to the granted data when the user is not present (issues a refresh token). Gives no extra permissions.
+    admin_consent: never
+docs: https://learn.microsoft.com/en-us/graph/permissions-reference
+
+# Derived from the per-tool scope comments (the `// scopes:` block at the top of each action and source file).
+unused_configured_scopes: []          # Sites.Manage.All is kept by sharepoint-create-list
+uncovered_required_scopes: []
+
+# Per-tool fields (calls, each with its own requires; option_props, requires, conditions, confidence) live in a
+# `// scopes:` comment at the top of each component file, not here. Their meaning:
+# A tool's own `requires` is the union of its calls' requires groups. A trigger's webhook create, renew and delete calls are
+# listed in `calls`, so their scopes are included. Its total need also includes the options entries for its option_props
+# and its conditions. For a tool with several calls, each call's requires was copied from
+# the scopes verified for the whole tool (the tool ran end to end); individual calls were not isolated.
+# requires: a list of groups. Every group must be met; any one scope in a group works (scope_rules.implies applies).
+# confidence: verified = run on a clean connection with only the mapped scope plus identity scopes;
+#   documented = listed on the Graph docs page (fetched 2026-11-30); inferred = neither. In a group, verified
+#   means at least one alternative was tested alone (Sites.Read.All for reads). Write tools were verified with
+#   read scopes also granted; create-list by a 403 without, and a success with, Sites.Manage.All.
+# conditions: scopes needed only for some inputs. A field with no value (or an empty list) is omitted from a tool's comment.
+#   No conditions entry means every tool was reviewed and no input changes the scopes (folderId/root, convertToFormat,
+#   $expand only change the endpoint, paging or response shape).
+# Groups omit the docs' own-files scopes Files.Read and Files.ReadWrite (untested for site content).
+
+# options: scopes needed to load a prop's dropdown. Add them to a tool's requires for each prop in its option_props.
+options:
+  siteId:
+    call: GET /sites?search=*
+    requires: [[Sites.Read.All]]
+  driveId:
+    call: GET /sites/{siteId}/drives
+    requires: [[Files.Read.All, Sites.Read.All]]
+  folderId:
+    call: GET /sites/{siteId}/drives/{driveId}/root/children (or drive search)
+    requires: [[Files.Read.All, Sites.Read.All]]
+  fileId:
+    call: GET /sites/{siteId}/drives/{driveId}/root/children (or drive search)
+    requires: [[Files.Read.All, Sites.Read.All]]
+  fileIds:
+    call: GET /drives/{driveId}/items/{folderId}/children
+    requires: [[Files.Read.All, Sites.Read.All]]
+  fileOrFolderId:
+    call: GET /drives/{driveId}/items/{folderId}/children
+    requires: [[Files.Read.All, Sites.Read.All]]
+  listId:
+    call: GET /sites/{siteId}/lists
+    requires: [[Sites.Read.All]]
+  columnNames:
+    call: GET /sites/{siteId}/lists/{listId}/columns
+    requires: [[Sites.Read.All]]
+  excelFileId:
+    call: GET /sites/{siteId}/drive/root/search(q=...)
+    requires: [[Files.Read.All, Sites.Read.All]]
+  tableName:
+    call: GET /sites/{siteId}/drive/items/{itemId}/workbook/tables
+    requires: [[Files.Read]]
+    notes: Docs (workbook-list-tables) list only Files.Read. Files.Read.All implies it.

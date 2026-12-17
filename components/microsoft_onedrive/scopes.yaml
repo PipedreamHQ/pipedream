@@ -1,0 +1,153 @@
+schema: 1
+app: microsoft_onedrive
+mapped_at: eb96fb538eadecc5e467716bc97b52988c601952
+auth_type: oauth
+# Source: Retrieve App API (client.apps.retrieve("microsoft_onedrive"), 2026-12-01). The API returns bare names.
+scopes:
+  - Files.Read
+  - Files.Read.All
+  - Files.ReadWrite
+  - User.Read
+  - email
+  - offline_access
+  - openid
+  - profile
+additional_scopes: null
+scope_profiles: []
+connect:
+  allowed_domains:
+    - graph.microsoft.com
+test_request:
+  method: GET
+  url: https://graph.microsoft.com/v1.0/me
+  headers:
+    User-Agent: pipedream/1
+    Authorization: "Bearer {{oauth.access_token}}"
+    Content-Type: application/json
+minimum_connect:
+  - User.Read
+  - email
+  - offline_access
+  - openid
+# GET /me needs User.Read; openid and email are the identity scopes, offline_access the refresh scope. This should become
+# oauth_functional_scopes (R2). `profile` is configured and Microsoft returns it with openid, but nothing needs it to
+# connect, so it is left out.
+minimum_connect_confirmed: true
+normalization:
+  case: preserve
+  separator: " "
+  strip_prefixes: ["https://graph.microsoft.com/"]   # same rule as sharepoint; this app's configured list is already bare
+  implicit_scopes: [offline_access]   # requested but never returned by Microsoft
+  added_by_provider: []               # profile comes with openid but is configured here, so it is not "added"
+  granted_may_exceed_configured: true
+scope_rules:
+  # A scope listed on the left also grants everything on its right (order follows the "least privileged / higher
+  # privileged" lists on the Graph docs pages).
+  implies:
+    Files.ReadWrite.All:
+      - Files.ReadWrite
+      - Files.Read.All
+      - Files.Read
+    Files.ReadWrite:
+      - Files.Read
+    Files.Read.All:
+      - Files.Read
+
+# admin_consent: always | depends_on_tenant | never | undocumented. Source: Microsoft permissions reference
+# (fetched 2026-12-01). The docs say "No" for every scope here. depends_on_tenant on the Files.*.All scopes follows the
+# sharepoint mapping's reading of Microsoft's default user-consent policy, which bars users from consenting to them;
+# that policy page was NOT re-fetched for this file. never = docs say no and not on that list; a tenant that blocks all
+# user consent can still require an admin. Confirm Files.Read and Files.ReadWrite against the current default policy.
+scope_details:
+  Files.Read:
+    description: Read the signed-in user's files. On personal accounts it also covers files shared with the user.
+    admin_consent: never
+  Files.Read.All:
+    description: Read all files the signed-in user can access, including files shared with them.
+    admin_consent: depends_on_tenant
+  Files.ReadWrite:
+    description: Read, create, update and delete the signed-in user's files. On personal accounts it also covers files shared with the user.
+    admin_consent: never
+  Files.ReadWrite.All:   # not configured; probably needed to write into another user's shared folder (inferred, untested)
+    description: Read, create, update and delete all files the signed-in user can access, including files shared with them.
+    admin_consent: depends_on_tenant   # on the default user-consent exclusion list
+  User.Read:
+    description: Sign users in and read the signed-in user's profile and basic company information.
+    admin_consent: never
+  openid:
+    description: Sign users in and see basic profile information.
+    admin_consent: never
+  email:
+    description: Read the signed-in user's primary email address.
+    admin_consent: never
+  profile:
+    description: Read the signed-in user's basic profile (name, picture, user name).
+    admin_consent: never
+  offline_access:
+    description: Keep access to the granted data when the user is not present (issues a refresh token). Gives no extra permissions.
+    admin_consent: never
+docs: https://learn.microsoft.com/en-us/graph/permissions-reference
+
+# Derived from the per-tool scope comments (the `// scopes:` block at the top of each action and source file).
+unused_configured_scopes: []   # Files.Read.All is kept by the other-drive conditions; Files.ReadWrite by the write tools; Files.Read by the reads
+uncovered_required_scopes:
+  - Files.ReadWrite.All   # only the shared-folder write condition on create-folder (inferred, untested)
+
+# Confidence here: verified = run on a clean connection with only the mapped scope plus identity scopes (in a group,
+# at least one alternative tested alone; for Files.Read groups that is Files.Read itself, and for Files.ReadWrite
+# groups a 403 with Files.Read confirms nothing lower works); documented = listed on the Graph docs page (fetched 2026-12-01) but not run clean;
+# inferred = from related docs text or observed behavior, not a page that lists the scope for this exact call;
+# undocumented = no docs page.
+#
+# Per-tool fields (calls, each with its own requires; option_props, requires, conditions, confidence) live in a
+# `// scopes:` comment at the top of each action and source file, not here. A field with no value (or an empty list) is omitted.
+# A tool's own `requires` is the union of its calls' requires groups. A trigger's webhook create, renew and delete calls are
+# listed in `calls`, so their scopes are included. Its total need also includes the options entries for its option_props
+# and its conditions. A call's requires is the tool's verified scopes, narrowed only where
+# a call is known to need less (a call with no requires needs no scope). Individual calls were
+# mostly not isolated.
+#
+# requires: a list of groups. Every group must be met; any one scope in a group works (scope_rules.implies applies).
+# Groups name the least-privileged Files.* scope the docs list; higher Files.* scopes are covered by implies.
+# Alternatives the docs also list (Sites.Read.All, Sites.ReadWrite.All, Group.Read.All, Group.ReadWrite.All) are omitted:
+# they are not configured here and are not what OneDrive requests. Personal and work or school accounts differ in the
+# docs for webhooks only, and the clean test followed the more demanding work or school rows.
+#
+# conditions: scopes needed only for some inputs, as a list of {when, requires, confidence}.
+#   A tool with no conditions has no conditions entry: every tool was reviewed and no other input changes the scopes
+#   (excludeFolders, convertToFormat, removeHeaders, numberOfRows, fileTypes, includeLink and the link type/scope only
+#   change filtering, shape or the response).
+
+# options: scopes needed to load a prop's dropdown. Add them to a tool's requires for each prop in its option_props.
+# Keys are the app's propDefinition names (the tools alias some, e.g. driveItemId and uploadFolderId).
+options:
+  folder:
+    call: GET /me/drive/root/children or /me/drive/items/{folderId}/children (/drives/{driveId}/... when a drive is chosen)
+    requires: [[Files.Read]]
+    confidence: verified
+    notes: With a drive chosen (triggers) the path is /drives/{driveId}/...; for another user's drive that needs Files.Read.All (see the trigger conditions).
+  fileId:
+    call: GET /me/drive/root/children (no query) or GET /me/drive/search(q='{query}')
+    requires: [[Files.Read]]
+    confidence: verified
+    notes: The code calls /me/drive/search(q=...), a drive-level form the docs page does not list (it documents /root/search); it worked. Search can return items shared with the user.
+  excelFileId:
+    call: GET /me/drive/search(q='{query} .xlsx')
+    requires: [[Files.Read]]
+    confidence: verified
+    notes: Same drive-level search form as fileId.
+  tableName:
+    call: GET /me/drive/items/{itemId}/workbook/tables
+    requires: [[Files.Read]]
+    confidence: verified
+    notes: Returned the table name on the clean connection (on a workbook copy with a table added through the proxy). The docs list Files.Read for work or school accounts and "Not supported" for personal accounts; it worked on a personal account too.
+  drive:
+    call: GET /drives, then GET /me/drive/sharedWithMe (each in try/catch; a failure gives fewer or no options)
+    requires: [[Files.Read]]
+    confidence: undocumented
+    notes: GET /drives has no docs page and returned an empty list on configured scopes (finding 4). sharedWithMe returned data with only Files.Read (finding 3). The drives it lists can be opened only with Files.Read.All (finding 2).
+  sharedFolderReference:
+    call: GET /me/drive/sharedWithMe
+    requires: [[Files.Read]]
+    confidence: verified
+    notes: Deprecated; stops returning data after November 2026 (still returned data on 2026-12-01). The list works with only Files.Read (and with only Files.ReadWrite) and returned remoteItem.parentReference.driveId, but the docs say some properties may be missing, and the listed items cannot be opened without a *.All scope.

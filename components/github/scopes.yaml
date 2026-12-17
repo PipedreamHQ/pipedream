@@ -1,0 +1,181 @@
+schema: 1
+app: github
+mapped_at: eb96fb538eadecc5e467716bc97b52988c601952
+auth_type: oauth
+# Source: Retrieve App API (client.apps.retrieve("github"), 2026-12-01). Classic OAuth scopes.
+scopes:
+  - admin:org_hook
+  - admin:repo_hook
+  - gist
+  - notifications
+  - project
+  - read:org
+  - read:user
+  - repo
+  - write:discussion
+additional_scopes: null
+# From the Retrieve App API. Recorded for reference: the read_only profile (read:org, read:user) cannot run any tool
+# that touches a repository, project, gist or notification; it supports only get-current-user, the organization and
+# team listings and new-organization / new-team. read_write and admin add repo, gist, notifications and project.
+scope_profiles:
+  - name: admin
+    scopes: ["admin:org_hook", "admin:repo_hook", gist, notifications, project, "read:org", "read:user", repo, "write:discussion"]
+  - name: read_only
+    scopes: ["read:org", "read:user"]
+  - name: read_write
+    scopes: [gist, notifications, project, "read:org", "read:user", repo, "write:discussion"]
+connect:
+  allowed_domains:
+    - api.github.com
+    - api.githubcopilot.com
+test_request:
+  method: GET
+  url: https://api.github.com/user
+  headers:
+    X-GitHub-Api-Version: "2022-11-28"
+    Authorization: "Bearer {{oauth.access_token}}"
+minimum_connect: []
+# GET /user returned 200 on a connection granted no scopes at all (it returns the public profile; read:user only adds
+# private fields). GitHub issues no refresh token for this app, so there is no offline scope. This should become
+# oauth_functional_scopes (R2), and it is empty.
+minimum_connect_confirmed: true
+normalization:
+  case: preserve
+  separator: ","        # GitHub's X-OAuth-Scopes header is comma-separated; Connect returns authorizedScopes as a list
+  strip_prefixes: []
+  implicit_scopes: []
+  added_by_provider: []
+  granted_may_exceed_configured: true   # a re-authorization of the same OAuth app returns the union with earlier grants
+scope_rules:
+  # Only the one inclusion the docs state outright ("user" includes user:email and user:follow; read:user is part of user).
+  # The docs page does not state the other hierarchies (repo and public_repo, admin:repo_hook and write:repo_hook, ...), so
+  # they are not listed. GitHub normalizes a requested list by dropping scopes implied by another requested scope.
+  implies:
+    user: ["read:user", "user:email", "user:follow"]
+
+# admin_consent: always | depends_on_tenant | never | undocumented. GitHub has no per-scope admin consent. What it has is
+# organization OAuth app access restrictions: when on (the default for new organizations), "API access to private
+# organization resources is not available for unapproved OAuth apps" until an organization owner approves the app, whatever
+# the scope. depends_on_tenant marks scopes that can reach organization-owned data; never marks scopes that only touch the
+# user's own data. Source: the scopes and the OAuth app access restrictions pages (fetched 2026-12-01).
+scope_details:
+  repo:
+    description: Full access to public and private repositories, including code, commit statuses, webhooks, and organization-owned resources such as projects, invitations and team memberships.
+    admin_consent: depends_on_tenant
+  admin:repo_hook:
+    description: Read, write, ping and delete access to repository hooks in public or private repositories.
+    admin_consent: depends_on_tenant
+  admin:org_hook:
+    description: Read, write, ping and delete access to organization hooks. The token can act only on hooks this OAuth app created; the user must be an organization owner.
+    admin_consent: depends_on_tenant
+  gist:
+    description: Write access to gists (and read access to the user's secret gists).
+    admin_consent: never
+  notifications:
+    description: Read the user's notifications, mark threads as read, watch and unwatch repositories, and manage thread subscriptions.
+    admin_consent: undocumented
+  project:
+    description: Read and write access to user and organization projects.
+    admin_consent: depends_on_tenant
+  read:org:
+    description: Read-only access to organization membership, organization projects and team membership.
+    admin_consent: depends_on_tenant
+  read:user:
+    description: Read access to the user's profile data. Adds private profile fields to GET /user.
+    admin_consent: never
+  write:discussion:   # configured; the docs scopes page does not list it
+    description: Not on GitHub's scopes page. Intended for team discussions and GitHub Discussions.
+    admin_consent: undocumented
+  workflow:   # not configured
+    description: Add and update GitHub Actions workflow files.
+    admin_consent: depends_on_tenant
+docs: https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps
+
+# Derived from the per-tool scope comments (the `// scopes:` block at the top of each action and source file).
+unused_configured_scopes:
+  - write:discussion   # no tool needs it; createDiscussion with only write:discussion failed, and the discussions query needs repo
+  - read:user          # no tool needs it; it only adds private fields to GET /user
+  - admin:repo_hook    # works alone for a webhook, but every repo webhook source also needs repo for its admin check, so it is only an alternative
+uncovered_required_scopes:
+  - workflow   # create-or-update-file-contents under .github/workflows/, and sync-fork-branch-with-upstream when upstream touches workflows
+
+# Confidence: verified = run on a clean connection with only the mapped scope(s) (in a group, at least one alternative tested
+# alone; where the group lists several, each was tested alone in most cases); documented = listed on a
+# GitHub docs page but not run clean; inferred = from related observed behavior or docs text; undocumented = no docs page
+# and not testable.
+#
+# Per-tool fields (calls, each with its own requires; option_props, requires, conditions, confidence) live in a
+# `// scopes:` comment at the top of each action and source file, not here. A field with no value (or an empty list) is omitted.
+# A tool's own `requires` is the union of its calls' requires groups. A trigger's webhook create, renew and delete calls are
+# listed in `calls`, so their scopes are included. Its total need also includes the options entries for its option_props
+# and its conditions. A call's requires is the tool's verified scopes, narrowed only where
+# a call is known to need less (a call with no requires needs no scope). Individual calls were
+# mostly not isolated.
+#
+# requires: a list of groups. Every group must be met; any one scope in a group works. A call or tool that needs no scope
+#   (public data) has no requires field.
+# conditions: scopes needed only for some inputs, as a list of {when, requires, confidence}.
+#   A tool with no conditions has no conditions entry: every tool was reviewed and no other input changes the scopes.
+# For a trigger, the scopes to request are requires + conditions (the webhook create and delete calls are in calls; GitHub repo
+# and org webhooks are not renewed).
+
+
+# options: scopes needed to load a prop's dropdown. Add them to a tool's requires for each prop in its option_props.
+options:
+  repoFullname:
+    call: GET /user/repos
+    requires: [[repo]]
+    confidence: verified
+    notes: "Returns only public repos with none or read:user."
+  orgName:
+    call: GET /user/orgs
+    requires: [["read:org", repo]]
+    confidence: verified
+    notes: "403 with none or read:user."
+  repoOrg:
+    call: GET /orgs/{org}/repos
+    requires: [[repo]]
+    confidence: verified
+    notes: "Only public org repos without repo."
+  teamId:
+    call: GET /user/teams
+    requires: [["read:org", repo]]
+    confidence: verified
+    notes: "404 with none or read:user."
+  gistId:
+    call: GET /gists
+    requires: [[gist]]
+    confidence: verified
+    notes: "Secret gists appear only with gist."
+  workflowId:
+    call: GET /repos/{r}/actions/workflows
+    requires: [[repo]]
+    confidence: verified
+  branch:
+    call: GET /repos/{r}/branches
+    requires: [[repo]]
+    confidence: verified
+  issueNumber:
+    call: GET /repos/{r}/issues
+    requires: [[repo]]
+    confidence: verified
+  pullNumber:
+    call: GET /repos/{r}/pulls
+    requires: [[repo]]
+    confidence: verified
+    notes: "In get-reviewers this loader is declared as a module-level arrow function that uses this, so it may not run; not checked."
+  project:
+    call: GraphQL organization.projectsV2 or repository.projectsV2
+    requires: [[project]]
+    confidence: verified
+    notes: "Add repo for a private repo."
+  status:
+    call: GraphQL project Status field
+    requires: [[project]]
+    confidence: verified
+    notes: "Add repo for a private repo."
+  column:
+    call: GET /projects/{id}/columns (Projects classic)
+    requires: [[repo]]
+    confidence: undocumented
+    notes: "API sunset 2025-04-01; untested."

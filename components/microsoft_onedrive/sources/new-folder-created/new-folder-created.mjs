@@ -1,3 +1,26 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/microsoft_onedrive/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: GET {/me/drive | /drives/{drive}}/root|items/{folder}/delta (deploy, activate, and
+//         each webhook hit)
+//       requires: [[Files.Read]]
+//     - call: POST /subscriptions (resource {/me/drive | /drives/{drive}}/root) (webhook create)
+//       requires: [[Files.Read]]
+//     - call: PATCH /subscriptions/{id} (webhook renew)
+//       requires: [[Files.Read]]
+//     - call: DELETE /subscriptions/{id} (webhook delete)
+//       requires: [[Files.Read]]
+//   option_props: [drive, folder]
+//   requires: [[Files.Read]]
+//   conditions:
+//     - when: drive is a drive the user does not own (delta on /drives/{drive}/..., and a
+//         subscription on /drives/{drive}/root)
+//       requires: [[Files.Read.All]]
+//       confidence: verified
+//   confidence: verified
+
 import base from "../common/base.mjs";
 import onedrive from "../../microsoft_onedrive.app.mjs";
 import sampleEmit from "./test-event.mjs";

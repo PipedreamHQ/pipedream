@@ -1,3 +1,15 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/microsoft_onedrive/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: GET /me/drive (404 tolerated)
+//       requires: [[Files.Read]]
+//     - call: GET /me/drives (paged)
+//       requires: [[Files.Read]]
+//   requires: [[Files.Read]]
+//   confidence: verified
+
 import onedrive from "../../microsoft_onedrive.app.mjs";
 
 export default {

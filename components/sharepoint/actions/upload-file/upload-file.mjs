@@ -1,3 +1,16 @@
+// # Scopes (INTC-482). Strip the leading "// " to parse this block as YAML.
+// # App-level data and `options` (dropdown scopes) are in
+// # components/sharepoint/scopes.yaml.
+// scopes:
+//   calls:
+//     - call: PUT /sites/{siteId}/drives/{driveId}/root:/{name}:/content
+//       requires: [[Files.ReadWrite.All, Sites.ReadWrite.All]]
+//     - call: PUT /sites/{siteId}/drives/{driveId}/items/{folderId}:/{name}:/content
+//       requires: [[Files.ReadWrite.All, Sites.ReadWrite.All]]
+//   option_props: [siteId, driveId, folderId]
+//   requires: [[Files.ReadWrite.All, Sites.ReadWrite.All]]
+//   confidence: verified
+
 import sharepoint from "../../sharepoint.app.mjs";
 import { getFileStreamAndMetadata } from "@pipedream/platform";
 
