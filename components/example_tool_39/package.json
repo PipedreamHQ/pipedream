@@ -1,0 +1,19 @@
+{
+  "name": "@pipedream/example_tool_39",
+  "version": "0.0.1",
+  "description": "Pipedream Example Tool 39 Components",
+  "main": "example_tool_39.app.mjs",
+  "keywords": [
+    "pipedream",
+    "productivity",
+    "webhook"
+  ],
+  "homepage": "https://example.com/",
+  "author": "Example Tool 39",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^1.6.8"
+  }
+}
