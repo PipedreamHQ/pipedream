@@ -5,7 +5,7 @@ export default {
   key: "instagram_business-create-comment",
   name: "Create Comment",
   description: "Creates a comment on a media object. [See the documentation](https://developers.facebook.com/docs/instagram-api/reference/ig-media/comments#creating)",
-  version: "0.0.2",
+  version: "0.0.3",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
