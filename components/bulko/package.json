@@ -1,0 +1,18 @@
+{
+  "name": "@pipedream/bulko",
+  "version": "0.0.1",
+  "description": "Pipedream Bulko Components",
+  "main": "bulko.app.mjs",
+  "keywords": [
+    "pipedream",
+    "bulko"
+  ],
+  "homepage": "https://pipedream.com/apps/bulko",
+  "author": "Pipedream <support@pipedream.com> (https://pipedream.com/)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^3.1.1"
+  }
+}
