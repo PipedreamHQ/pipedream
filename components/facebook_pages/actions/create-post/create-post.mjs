@@ -6,7 +6,7 @@ export default {
   key: "facebook_pages-create-post",
   name: "Create Post",
   description: "Create a new post on a Facebook Page. [See the documentation](https://developers.facebook.com/docs/graph-api/reference/page/feed#publish)",
-  version: "0.0.4",
+  version: "0.0.5",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
