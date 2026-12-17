@@ -49,7 +49,7 @@ concurrency:
 jobs:
   check-registry-version-floor:
     name: Ensure component version exceeds registry floor
-    runs-on: ubuntu-latest
+    runs-on: Pipedream-Public
     steps:
       - name: Check proposed versions against the registry
         shell: bash {0} # don't fast-fail; aggregate every offender
