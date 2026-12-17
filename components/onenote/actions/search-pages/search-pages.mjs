@@ -11,7 +11,7 @@ export default {
     + " Set `sectionId` to list or search the pages of one section (find it with **Search Sections**); on accounts with many sections this is the reliable path, because without it the action must query each section in turn."
     + " Returns `{pages, nextLink}`; each page has its `id`, `title`, timestamps and links. A request returns at most `top` pages (default 20, max 100). If you get exactly that many, more may exist: call again with `skip` set to the number of pages already received. Example: `top` 20 then `skip` 20 returns pages 21-40."
     + " [See the documentation](https://learn.microsoft.com/en-us/graph/api/onenote-list-pages?view=graph-rest-1.0&tabs=http)",
-  version: "1.1.0",
+  version: "1.1.1",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -26,7 +26,7 @@ export default {
         app,
         "sectionId",
       ],
-      description: "Optional. Only list pages in this section, e.g. `1-a745a153-ea3f-4b6e-8f16-9163bfe64932` (use **Search Sections** to find the section ID in its `id` field). Recommended for accounts with many sections: Microsoft Graph rejects account-wide page queries there (error 20266), and this action then falls back to querying every section one at a time, which is slower. When set, use `skip` to page through the results.",
+      description: "Optional. Only list pages in this section, e.g. `1-a745a153-ea3f-4b6e-8f16-9163bfe64932` (use **Search Sections** to find the section ID in its `id` field). Recommended for accounts with many sections: Microsoft Graph rejects account-wide page queries there (error 20266), and this action then falls back to querying every section one at a time, which is slow and fails with an error above 100 sections or after about 60 seconds. When set, use `skip` to page through the results.",
       optional: true,
     },
     search: {
