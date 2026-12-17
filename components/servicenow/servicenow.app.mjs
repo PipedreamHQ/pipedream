@@ -303,6 +303,28 @@ export default {
         ...args,
       });
     },
+    async getCatalogItem({
+      catalogItemSysId, ...args
+    }) {
+      return this._makeRequest({
+        baseURL: `${this._instanceBaseUrl()}${SERVICE_CATALOG_BASE_PATH}`,
+        url: `/items/${catalogItemSysId}`,
+        ...args,
+      });
+    },
+    async getServicePortalCatalogItem({
+      catalogItemSysId, ...args
+    }) {
+      return this._makeRawRequest({
+        baseURL: `${this._instanceBaseUrl()}/api/now/sp`,
+        url: "/page",
+        params: {
+          id: "sc_cat_item",
+          sys_id: catalogItemSysId,
+        },
+        ...args,
+      });
+    },
     async getCatalogItemVariables({
       catalogItemSysId, ...args
     }) {

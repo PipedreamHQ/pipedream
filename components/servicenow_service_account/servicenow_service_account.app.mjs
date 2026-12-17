@@ -1,10 +1,51 @@
+import {
+  ConfigurationError, getFileStreamAndMetadata,
+} from "@pipedream/platform";
 import servicenow from "@pipedream/servicenow";
 
-const { propDefinitions } = servicenow;
+const {
+  methods,
+  propDefinitions,
+} = servicenow;
 
 export default {
   ...servicenow,
   app: "servicenow_service_account",
+  methods: {
+    ...methods,
+    async openAttachmentSource(source) {
+      try {
+        return await getFileStreamAndMetadata(source);
+      } catch {
+        throw new ConfigurationError("File Source could not be fetched.");
+      }
+    },
+    async uploadAttachment({
+      tableName,
+      tableSysId,
+      fileName,
+      contentType,
+      sizeBytes,
+      data,
+      ...args
+    }) {
+      return this._makeRequest({
+        method: "post",
+        url: "/attachment/file",
+        headers: {
+          "Content-Type": contentType,
+          "Content-Length": sizeBytes,
+        },
+        params: {
+          table_name: tableName,
+          table_sys_id: tableSysId,
+          file_name: fileName,
+        },
+        data,
+        ...args,
+      });
+    },
+  },
   propDefinitions: {
     ...propDefinitions,
     table: {

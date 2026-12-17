@@ -1,9 +1,121 @@
+import {
+  createReadStream, createWriteStream,
+} from "node:fs";
+import { unlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { randomUUID } from "node:crypto";
+import { ConfigurationError } from "@pipedream/platform";
 import { assertSafeQueryValue } from "@pipedream/servicenow/common/utils.mjs";
 import app from "../servicenow_service_account.app.mjs";
 import {
   DESCRIPTION_REWRITES,
   DOCUMENTATION_LINK,
 } from "./constants.mjs";
+
+export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+
+function scalar(value) {
+  return value && typeof value === "object"
+    ? value.value ?? value.display_value ?? value.sys_id
+    : value;
+}
+
+function cartItem(node) {
+  if (!node || typeof node !== "object" || Array.isArray(node)) {
+    return null;
+  }
+  const cartItemId = scalar(node.cart_item_id ?? node.cartItemId ?? node.sys_id);
+  if (!cartItemId) {
+    return null;
+  }
+  return {
+    cartItemId: String(cartItemId),
+    catalogItemId: String(scalar(node.catalog_item_id ?? node.item_id ?? node.cat_item) ?? ""),
+  };
+}
+
+export function catalogCartItems(payload) {
+  if (Array.isArray(payload)) {
+    return payload.map(cartItem).filter(Boolean);
+  }
+  const buckets = payload && typeof payload === "object"
+    ? Object.values(payload).filter((value) => value && typeof value === "object" && !Array.isArray(value))
+    : [];
+  return [
+    payload?.items,
+    ...buckets.map((bucket) => bucket.items),
+  ]
+    .filter(Array.isArray)
+    .flatMap((items) => items.map(cartItem).filter(Boolean));
+}
+
+export function enrichedResponse(response, cartItemId) {
+  const body = response && typeof response === "object" && !Array.isArray(response)
+    ? response
+    : {
+      result: response,
+    };
+  return {
+    ...body,
+    cart_item_id: cartItemId,
+  };
+}
+
+export function validateTransferUrl(value) {
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new ConfigurationError("File Source must be a valid HTTPS attachment-transfer URL.");
+  }
+  if (
+    parsed.protocol !== "https:"
+    || parsed.username
+    || parsed.password
+    || parsed.port
+    || parsed.pathname === "/"
+  ) {
+    throw new ConfigurationError("File Source must be a valid HTTPS file URL.");
+  }
+  return parsed.toString();
+}
+
+export async function spoolBoundedSource(stream, expectedSize) {
+  const path = join(tmpdir(), `servicenow-attachment-${randomUUID()}`);
+  let size = 0;
+  const enforceLimit = new Transform({
+    transform(chunk, encoding, callback) {
+      size += Buffer.byteLength(chunk, encoding);
+      if (size > MAX_ATTACHMENT_BYTES || size > expectedSize) {
+        callback(new ConfigurationError("File Source returned more bytes than expected."));
+        return;
+      }
+      callback(null, chunk);
+    },
+  });
+  try {
+    await pipeline(stream, enforceLimit, createWriteStream(path, {
+      flags: "wx",
+    }));
+    if (size !== expectedSize) {
+      throw new ConfigurationError("File Source returned an incomplete file.");
+    }
+  } catch (error) {
+    await unlink(path).catch(() => {});
+    throw error;
+  }
+  return {
+    cleanup: () => unlink(path).catch(() => {}),
+    stream: createReadStream(path),
+  };
+}
+
+export function normalizeContentType(value) {
+  return String(value ?? "").split(";", 1)[0].trim().toLowerCase();
+}
 
 function repointProps(props) {
   return Object.fromEntries(
