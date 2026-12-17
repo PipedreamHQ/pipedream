@@ -5,13 +5,14 @@ export default {
   key: "apify-get-kvs-record",
   name: "Get Key-Value Store Record",
   description: "Gets a record from a key-value store. If the record is a valid JSON object, the output includes all parsed attributes as individual fields. If the record is any other file type (such as PDFs, images, or plain text), the output is a file reference. [See the documentation](https://docs.apify.com/api/v2/key-value-store-record-get)",
-  version: "0.0.2",
+  version: "0.0.3",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: true,
   },
   type: "action",
+  ai: "optimized",
   props: {
     apify,
     keyValueStoreId: {
@@ -40,14 +41,21 @@ export default {
 
     // HEAD request to get size and content-type
     const recordUrl = `https://api.apify.com/v2/key-value-stores/${this.keyValueStoreId}/records/${encodeURIComponent(this.key)}`;
-    const headResp = await axios({
-      url: recordUrl,
-      method: "HEAD",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      validateStatus: () => true,
-    });
+    let headResp;
+    try {
+      headResp = await axios({
+        url: recordUrl,
+        method: "HEAD",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        validateStatus: () => true,
+      });
+    } catch (err) {
+      // Only network errors (timeout, DNS, connection) get here. Never rethrow the raw
+      // axios error: it holds the request config, including the Authorization header.
+      throw new Error(`Error retrieving record: ${err.code ?? err.message}`);
+    }
 
     if (headResp.status === 404) {
       $.export("$summary", "Record not found");
