@@ -9,7 +9,7 @@ export default {
       return this.$auth.api_token;
     },
     _apiUrl() {
-      return "https://api.fomo.com/api/v1";
+      return "https://api.usefomo.com/api/v1";
     },
     async _makeRequest({
       $ = this, path, ...args
