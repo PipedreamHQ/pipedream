@@ -44,7 +44,7 @@ export default {
     mediaUrls: {
       type: "string[]",
       label: "Media URLs",
-      description: "Public image or video URLs to attach, e.g. `[\"https://example.com/photo.jpg\"]`",
+      description: "Publicly accessible image or video URLs only (public http/https URLs; local file paths and Pipedream /tmp file references are not supported), e.g. `[\"https://example.com/photo.jpg\"]`",
       optional: true,
     },
     comments: {
