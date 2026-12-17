@@ -32,8 +32,9 @@ export default {
     + " Object keys are matched to headers case-insensitively"
     + " (an exact match wins). If any key in any update matches"
     + " no header, the action fails with the list of available"
-    + " headers and no rows are updated.",
-  version: "1.0.1",
+    + " headers and no rows are updated."
+    + " [See the documentation](https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets.values/batchUpdate)",
+  version: "2.0.0",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -132,6 +133,12 @@ export default {
       }
 
       if (Array.isArray(values)) {
+        if (!values.length) {
+          throw new ConfigurationError(
+            `Update for row ${rowNum}: values must include at least`
+            + " one value.",
+          );
+        }
         // Positional update — overwrite the entire row
         return {
           rowNum,

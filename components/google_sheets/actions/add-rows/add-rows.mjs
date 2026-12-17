@@ -19,8 +19,9 @@ export default {
     + " available headers and no rows are written."
     + " Alternatively, pass rows as arrays of positional values"
     + " matching column order."
-    + " New rows are appended after the last row with data.",
-  version: "0.0.6",
+    + " New rows are appended after the last row with data."
+    + " [See the documentation](https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets.values/append)",
+  version: "1.0.0",
   type: "action",
   ai: "optimized",
   annotations: {
