@@ -4,10 +4,9 @@ export default {
   props: {
     app,
     projectId: {
-      propDefinition: [
-        app,
-        "projectId",
-      ],
+      type: "string",
+      label: "Project ID",
+      description: "Google Cloud project ID that runs the generation, e.g. `my-project-123456`. Find it in the project picker of the Google Cloud console.",
     },
     model: {
       propDefinition: [
@@ -18,19 +17,19 @@ export default {
     prompt: {
       type: "string",
       label: "Prompt",
-      description: "The text prompt to guide video generation. For Veo 3, you can include audio cues like dialogue in quotes, sound effects, and ambient noise descriptions.",
+      description: "The text prompt to guide video generation. Veo 3.1 supports audio cues such as dialogue in quotes, sound effects and ambient noise. e.g. `A golden retriever runs along a beach at sunset, waves crashing`.",
     },
     aspectRatio: {
       type: "string",
       label: "Aspect Ratio",
-      description: "The aspect ratio of the generated video",
+      description: "The aspect ratio of the generated video, e.g. `16:9`",
       options: [
         {
           label: "16:9 (Landscape)",
           value: "16:9",
         },
         {
-          label: "9:16 (Portrait) - Veo 2 only",
+          label: "9:16 (Portrait)",
           value: "9:16",
         },
       ],
@@ -39,33 +38,36 @@ export default {
     durationSeconds: {
       type: "integer",
       label: "Duration (seconds)",
-      description: "The length of the video in seconds. Veo 2: 5-8 seconds, Veo 3: 8 seconds",
+      description: "The length of the video in seconds: 4, 6 or 8, e.g. `6`. Other values are rejected.",
+      options: [
+        4,
+        6,
+        8,
+      ],
       default: 8,
-      min: 5,
-      max: 8,
     },
     enhancePrompt: {
       type: "boolean",
       label: "Enhance Prompt",
-      description: "Use Gemini to enhance your prompts",
+      description: "Use Gemini to enhance your prompt, e.g. `true`",
       default: true,
     },
     generateAudio: {
       type: "boolean",
       label: "Generate Audio",
-      description: "Generate audio for the video (Veo 3 only)",
+      description: "Generate audio for the video, e.g. `true`",
       default: true,
     },
     negativePrompt: {
       type: "string",
       label: "Negative Prompt",
-      description: "A text string that describes anything you want to discourage the model from generating",
+      description: "A text string that describes anything you want to discourage the model from generating, e.g. `blurry, low quality`",
       optional: true,
     },
     personGeneration: {
       type: "string",
       label: "Person Generation",
-      description: "The safety setting that controls whether people or face generation is allowed",
+      description: "The safety setting that controls whether people or face generation is allowed, e.g. `allow_adult`",
       options: [
         {
           label: "Allow Adult",
@@ -82,7 +84,7 @@ export default {
     resolution: {
       type: "string",
       label: "Resolution",
-      description: "The resolution of the generated video (Veo 3 models only)",
+      description: "The resolution of the generated video, e.g. `720p`. 1080p only works with 8 second videos.",
       options: [
         {
           label: "720p",
@@ -99,7 +101,7 @@ export default {
     sampleCount: {
       type: "integer",
       label: "Sample Count",
-      description: "The number of output videos requested",
+      description: "The number of output videos requested, e.g. `1`",
       default: 1,
       min: 1,
       max: 4,
