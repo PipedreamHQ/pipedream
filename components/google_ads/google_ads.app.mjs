@@ -470,9 +470,12 @@ export default {
   methods: {
     getResourceOption,
     _baseUrl() {
-      return "https://googleads.m.pipedream.net";
+      return `https://googleads.googleapis.com/${API_VERSION}`;
     },
     _headers(accountId) {
+      // Google no longer requires a developer-token header (sunset 2026-09-09):
+      // access level comes from the Cloud project that owns the OAuth client.
+      // An undefined login-customer-id is stripped by @pipedream/platform's axios.
       return {
         "Authorization": `Bearer ${this.$auth.oauth_access_token}`,
         "login-customer-id": accountId,
@@ -481,15 +484,10 @@ export default {
     _makeRequest({
       $ = this, accountId, customerClientId, path, ...opts
     }) {
-      const data = {
-        headers: this._headers(accountId),
-        path: `/${API_VERSION}${path.replace("{customerClientId}", customerClientId ?? accountId)}`,
-        ...opts,
-      };
       return axios($, {
-        method: "post",
-        url: this._baseUrl(),
-        data,
+        url: `${this._baseUrl()}${path.replace("{customerClientId}", customerClientId ?? accountId)}`,
+        headers: this._headers(accountId),
+        ...opts,
       });
     },
     async search({
