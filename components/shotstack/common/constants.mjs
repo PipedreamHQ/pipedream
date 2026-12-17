@@ -3,9 +3,17 @@ const VERSION_PLACEHOLDER = "{version}";
 
 const API = {
   EDIT: `/edit/${VERSION_PLACEHOLDER}`,
-  SERVE: `/serve/${VERSION_PLACEHOLDER}`,
   INGEST: `/ingest/${VERSION_PLACEHOLDER}`,
 };
+
+const ORIGIN = "pipedream";
+const USER_AGENT = "shotstack-pipedream/0.1.0";
+
+const POLL_MS = 5000;
+// MCP clients on the official SDK give up on a tool call after 60 s by default:
+// 45 s of waiting plus one status check of at most 10 s stays under that.
+const MAX_WAIT_SECONDS = 45;
+const CHECK_TIMEOUT_MS = 10000;
 
 const SEP = "_";
 
@@ -87,6 +95,11 @@ export default {
   BASE_URL,
   VERSION_PLACEHOLDER,
   API,
+  ORIGIN,
+  USER_AGENT,
+  POLL_MS,
+  MAX_WAIT_SECONDS,
+  CHECK_TIMEOUT_MS,
   SEP,
   ASSET_TYPE,
   OUTPUT_FORMAT,
