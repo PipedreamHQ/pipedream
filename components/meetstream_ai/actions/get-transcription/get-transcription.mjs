@@ -1,10 +1,11 @@
+import { transcriptSkipped } from "../../common/summary.mjs";
 import meetstreamAi from "../../meetstream_ai.app.mjs";
 
 export default {
   key: "meetstream_ai-get-transcription",
   name: "Get Transcription",
-  description: "Retrieves the transcript file for a specific bot, if available. [See the documentation](https://vento.so/view/35d0142d-f91f-47f6-8175-d42e1953d6f1?utm_medium=share)",
-  version: "0.0.2",
+  description: "Retrieves the transcript file for a specific bot, if available. [See the documentation](https://docs.meetstream.ai/api-reference/api-endpoints/transcription/get-transcript-by-bot-id)",
+  version: "0.0.3",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -19,17 +20,29 @@ export default {
         "botId",
       ],
     },
+    transcriptId: {
+      propDefinition: [
+        meetstreamAi,
+        "transcriptId",
+      ],
+    },
   },
   async run({ $ }) {
-    try {
-      const response = await this.meetstreamAi.getTranscript({
-        $,
-        botId: this.botId,
-      });
-      $.export("$summary", `Successfully retrieved transcription for bot ID: ${this.botId}`);
-      return response;
-    } catch ({ response }) {
-      throw new Error(response.data);
+    const {
+      data, status,
+    } = await this.meetstreamAi.getTranscript({
+      $,
+      botId: this.botId,
+      transcriptId: this.transcriptId,
+      returnFullResponse: true,
+    });
+    let summary = `Retrieved Transcript for bot ${this.botId}`;
+    if (status === 202) {
+      summary = transcriptSkipped(data)
+        ? "MeetStream skipped transcription because no audio was recorded"
+        : "Transcript is still processing";
     }
+    $.export("$summary", summary);
+    return data;
   },
 };

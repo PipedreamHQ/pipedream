@@ -3,8 +3,8 @@ import meetstreamAi from "../../meetstream_ai.app.mjs";
 export default {
   key: "meetstream_ai-get-audio",
   name: "Get Recorded Audio",
-  description: "Retrieves the recorded audio file for a specific bot, if available. [See the documentation](https://vento.so/view/35d0142d-f91f-47f6-8175-d42e1953d6f1?utm_medium=share)",
-  version: "0.0.2",
+  description: "Retrieves the recorded audio file for a specific bot, if available. [See the documentation](https://docs.meetstream.ai/api-reference/api-endpoints/bot-endpoints/get-bot-audio)",
+  version: "0.0.3",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -21,12 +21,17 @@ export default {
     },
   },
   async run({ $ }) {
-    const response = await this.meetstreamAi.getRecordedAudio({
+    const {
+      data, status,
+    } = await this.meetstreamAi.getRecordedAudio({
       $,
       botId: this.botId,
+      returnFullResponse: true,
     });
-
-    $.export("$summary", `Successfully retrieved recorded audio for bot ID ${this.botId}`);
-    return response;
+    let summary = `Retrieved Audio for bot ${this.botId}`;
+    if (status === 202) summary = "Audio is still processing";
+    if (data?.audio_status === "no_audio") summary = "No audio was recorded for this bot";
+    $.export("$summary", summary);
+    return data;
   },
 };
