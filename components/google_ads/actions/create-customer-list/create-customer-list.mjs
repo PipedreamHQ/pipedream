@@ -13,7 +13,7 @@ export default {
   key: "google_ads-create-customer-list",
   name: "Create Customer List",
   description: "Create a new customer list in Google Ads. Use **List User Lists** to check existing lists or find seed list IDs for a Lookalike list. Set **List Type**, then fill in the props marked for that type; props marked for other types are ignored. Returns the new list ID and resource name. [See the documentation](https://developers.google.com/google-ads/api/reference/rpc/v25/UserList)",
-  version: "0.1.0",
+  version: "0.1.1",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

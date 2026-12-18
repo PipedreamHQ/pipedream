@@ -470,7 +470,7 @@ export default {
   methods: {
     getResourceOption,
     _baseUrl() {
-      return "https://googleads.m.pipedream.net";
+      return `https://googleads.googleapis.com/${API_VERSION}`;
     },
     _headers(accountId) {
       return {
@@ -481,15 +481,10 @@ export default {
     _makeRequest({
       $ = this, accountId, customerClientId, path, ...opts
     }) {
-      const data = {
-        headers: this._headers(accountId),
-        path: `/${API_VERSION}${path.replace("{customerClientId}", customerClientId ?? accountId)}`,
-        ...opts,
-      };
       return axios($, {
-        method: "post",
-        url: this._baseUrl(),
-        data,
+        url: `${this._baseUrl()}${path.replace("{customerClientId}", customerClientId ?? accountId)}`,
+        headers: this._headers(accountId),
+        ...opts,
       });
     },
     async search({
