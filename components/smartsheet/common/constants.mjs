@@ -86,3 +86,5 @@ export const EMAIL_FORMATS = [
   "EXCEL",
   "PDF_GANTT",
 ];
+
+export const MAX_SUMMARY_ROW_IDS = 10;
