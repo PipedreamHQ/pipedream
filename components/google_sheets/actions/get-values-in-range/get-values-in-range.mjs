@@ -1,4 +1,5 @@
 import common from "../common/worksheet.mjs";
+import { quoteSheetName } from "../../common/utils.mjs";
 
 const { googleSheets } = common.props;
 
@@ -7,7 +8,7 @@ export default {
   key: "google_sheets-get-values-in-range",
   name: "Get Values in Range",
   description: "Get all values or values from a range of cells using A1 notation. [See the documentation](https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets.values/get)",
-  version: "0.1.21",
+  version: "0.1.22",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -55,8 +56,8 @@ export default {
     const values = (await sheets.spreadsheets.values.get({
       spreadsheetId: this.sheetId,
       range: this.range
-        ? `${worksheet?.properties?.title}!${this.range}`
-        : `${worksheet?.properties?.title}`,
+        ? `${quoteSheetName(worksheet?.properties?.title)}!${this.range}`
+        : quoteSheetName(worksheet?.properties?.title),
     })).data.values ?? [];
     $.export("$summary", `Returned ${values.length} row(s) of values.`);
     return values;

@@ -28,7 +28,7 @@ export default {
     + " names."
     + " Only specified columns are updated when using object"
     + " values — unspecified columns are left unchanged.",
-  version: "1.0.0",
+  version: "1.0.1",
   type: "action",
   ai: "optimized",
   annotations: {

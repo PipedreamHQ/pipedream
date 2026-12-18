@@ -1,5 +1,6 @@
 import googleSheets from "../../google_sheets.app.mjs";
 import { rowsToObjects } from "../../common/ai-utils.mjs";
+import { quoteSheetName } from "../../common/utils.mjs";
 
 export default {
   key: "google_sheets-read-rows",
@@ -13,7 +14,7 @@ export default {
     + " Optionally specify a range in A1 notation (e.g.,"
     + " `A2:D10`) to read a subset."
     + " For searching rows by value, use **Find Rows** instead.",
-  version: "0.0.5",
+  version: "0.0.6",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -56,9 +57,10 @@ export default {
     },
   },
   async run({ $ }) {
+    const sheetRange = quoteSheetName(this.sheetName);
     const fullRange = this.range
-      ? `'${this.sheetName}'!${this.range}`
-      : `'${this.sheetName}'`;
+      ? `${sheetRange}!${this.range}`
+      : sheetRange;
 
     const { values = [] } = await this.googleSheets
       .getSpreadsheetValues(

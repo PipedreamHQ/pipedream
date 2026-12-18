@@ -13,6 +13,7 @@ import {
   RETRYABLE_SERVER_ERROR_CODES,
   VALUE_INPUT_OPTION,
 } from "./common/constants.mjs";
+import { quoteSheetName } from "./common/utils.mjs";
 
 export default {
   ...googleDrive,
@@ -129,13 +130,13 @@ export default {
      * { sheetName, startCol, endCol, startRow, endRow }.
      */
     _parseRangeString(rangeStr) {
-      // Remove any single quotes
-      const sanitizedRangeStr = rangeStr.replace(/'/g, "");
-
-      const [
-        sheetName,
-        range,
-      ] = sanitizedRangeStr.split("!");
+      // Split on the last "!" since a quoted sheet name may contain one
+      const separatorIndex = rangeStr.lastIndexOf("!");
+      let sheetName = rangeStr.slice(0, separatorIndex);
+      const range = rangeStr.slice(separatorIndex + 1);
+      if (sheetName.startsWith("'") && sheetName.endsWith("'")) {
+        sheetName = sheetName.slice(1, -1).replace(/''/g, "'");
+      }
       const [
         startCoord,
         endCoord,
@@ -287,7 +288,7 @@ export default {
       endColumn = column,
       searchType = 1,
     } = {}) {
-      return `=MATCH(${searchKey}, '${sheetName}'!${startColumn}${startRow}:${endColumn}${endRow}, ${searchType})`;
+      return `=MATCH(${searchKey}, ${quoteSheetName(sheetName)}!${startColumn}${startRow}:${endColumn}${endRow}, ${searchType})`;
     },
     /**
      * Converts column letter(s) (E.g. 'A', 'B', 'AA', etc.) into a numerical value representing
@@ -422,7 +423,7 @@ export default {
           }) => {
             const { values } = await this.getSpreadsheetValues(
               spreadsheetId,
-              title,
+              quoteSheetName(title),
             );
             return {
               spreadsheetId,
@@ -553,13 +554,13 @@ export default {
       return (await sheets.spreadsheets.values.clear(request)).data;
     },
     async addRowsToSheet({
-      spreadsheetId, range, rows, params,
+      spreadsheetId, sheetName, rows, params,
     }) {
       const sheets = this.sheets();
       try {
         const { data } = await sheets.spreadsheets.values.append({
           spreadsheetId,
-          range: `${range}!A:A`,
+          range: `${quoteSheetName(sheetName)}!A:A`,
           valueInputOption: VALUE_INPUT_OPTION.USER_ENTERED,
           insertDataOption: INSERT_DATA_OPTION.INSERT_ROWS,
           ...params,
@@ -652,7 +653,7 @@ export default {
     async updateRow(spreadsheetId, sheetName, row, values) {
       return await this.updateSpreadsheet({
         spreadsheetId,
-        range: `${sheetName}!${row}:${row}`,
+        range: `${quoteSheetName(sheetName)}!${row}:${row}`,
         valueInputOption: VALUE_INPUT_OPTION.USER_ENTERED,
         resource: {
           values: [
@@ -673,7 +674,7 @@ export default {
      */
     getValueRange(sheetName, row, column, value) {
       return {
-        range: `${sheetName}!${column}${row}:${column}${row}`,
+        range: `${quoteSheetName(sheetName)}!${column}${row}:${column}${row}`,
         values: [
           [
             value,

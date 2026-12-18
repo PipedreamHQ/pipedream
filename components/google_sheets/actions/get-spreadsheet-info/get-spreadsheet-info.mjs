@@ -1,5 +1,6 @@
 import googleSheets from "../../google_sheets.app.mjs";
 import { getHeaders } from "../../common/ai-utils.mjs";
+import { SHEET_TYPE } from "../../common/constants.mjs";
 
 export default {
   key: "google_sheets-get-spreadsheet-info",
@@ -12,11 +13,14 @@ export default {
     + " you know the worksheet names and column headers."
     + " The column headers are used as keys when writing data"
     + " with **Add Rows** or **Update Rows**."
+    + " Worksheets with `readable: false` (e.g. chart sheets) have"
+    + " no cell data and can't be read or written; skip them."
     + " The spreadsheet ID is the long string in the Google"
     + " Sheets URL:"
     + " `https://docs.google.com/spreadsheets/d/{spreadsheetId}"
-    + "/edit`.",
-  version: "0.0.5",
+    + "/edit`."
+    + " [See the documentation](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/get)",
+  version: "0.1.0",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -50,8 +54,21 @@ export default {
       const name = sheet.properties?.title;
       const sheetId = sheet.properties?.sheetId;
       const rowCount = sheet.properties?.gridProperties?.rowCount;
+      const sheetType = sheet.properties?.sheetType;
+
+      if (sheetType === SHEET_TYPE.OBJECT) {
+        results.push({
+          sheetName: name,
+          sheetId,
+          sheetType,
+          readable: false,
+          headers: [],
+        });
+        continue;
+      }
 
       let headers = [];
+      let error;
       try {
         headers = await getHeaders(
           this.googleSheets,
@@ -59,18 +76,22 @@ export default {
           name,
         );
       } catch (err) {
-        // Empty sheets return no values — that's expected.
-        // Rethrow unexpected errors (permissions, rate limits).
-        if (err?.response?.status && err.response.status !== 400) {
+        if (err?.response?.status !== 400) {
           throw err;
         }
+        error = err.response.data?.error?.message || err.message;
       }
 
       results.push({
         sheetName: name,
         sheetId,
+        sheetType,
+        readable: !error,
         rowCount,
         headers,
+        ...(error && {
+          error,
+        }),
       });
     }
 

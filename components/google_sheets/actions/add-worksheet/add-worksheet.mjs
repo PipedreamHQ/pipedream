@@ -8,7 +8,7 @@ export default {
     + " Optionally set column headers."
     + " Use **Get Spreadsheet Info** to see existing worksheets"
     + " before creating.",
-  version: "0.0.5",
+  version: "0.0.6",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -51,7 +51,7 @@ export default {
       await this.googleSheets.addRowsToSheet({
         $,
         spreadsheetId: this.spreadsheetId,
-        range: `'${this.title}'`,
+        sheetName: this.title,
         rows: [
           this.headers,
         ],

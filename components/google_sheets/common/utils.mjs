@@ -59,9 +59,18 @@ function parseArray(value) {
   }
 }
 
+/**
+ * Quotes a worksheet name for A1 notation, doubling any apostrophes.
+ * @param {string} sheetName - the worksheet (tab) name
+ * @returns {string} e.g. `'Team''s tasks'`
+ */
+function quoteSheetName(sheetName) {
+  return `'${String(sheetName).replace(/'/g, "''")}'`;
+}
+
 async function getWorksheetHeaders(ctx, sheetId, worksheetName) {
   const headers = [];
-  const { values } = await ctx.googleSheets.getSpreadsheetValues(sheetId, `${worksheetName}!1:1`);
+  const { values } = await ctx.googleSheets.getSpreadsheetValues(sheetId, `${quoteSheetName(worksheetName)}!1:1`);
   if (!values[0]?.length) {
     return headers;
   }
@@ -75,5 +84,6 @@ export {
   omitEmptyKey,
   toSingleLineString,
   parseArray,
+  quoteSheetName,
   getWorksheetHeaders,
 };

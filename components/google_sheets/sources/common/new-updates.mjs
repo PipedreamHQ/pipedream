@@ -1,4 +1,5 @@
 import base from "./http-based/base.mjs";
+import { quoteSheetName } from "../../common/utils.mjs";
 import zlib from "zlib";
 
 /**
@@ -198,7 +199,7 @@ export default {
       const oldValues = this._getBatchedSheetValues(baseId) || null;
       const currentValues = await this.googleSheets.getSpreadsheetValues(
         sheetId,
-        worksheet.properties.title,
+        quoteSheetName(worksheet.properties.title),
       );
       return {
         oldValues,

@@ -90,6 +90,13 @@ const INSERT_DATA_OPTION = {
   INSERT_ROWS: GOOGLE_SHEETS_DATA_INSERT_ROWS,
 };
 
+// https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/sheets#SheetType
+const SHEET_TYPE = {
+  GRID: "GRID",
+  OBJECT: "OBJECT",
+  DATA_SOURCE: "DATA_SOURCE",
+};
+
 const BORDER_STYLES = [
   "DOTTED",
   "DASHED",
@@ -142,6 +149,7 @@ export {
   VALUE_RENDER_OPTION,
   VALUE_INPUT_OPTION,
   INSERT_DATA_OPTION,
+  SHEET_TYPE,
   BORDER_STYLES,
   HORIZONTAL_ALIGNMENTS,
   RETRY_OPTIONS,

@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import base from "./http-based/base.mjs";
+import { quoteSheetName } from "../../common/utils.mjs";
 
 /**
  * This module implements logic common to the "New Row Added" sources. To create
@@ -53,7 +54,7 @@ export default {
         return [];
       }
 
-      const range = `${worksheetTitle}!${this.headerRow}:${this.headerRow}`;
+      const range = `${quoteSheetName(worksheetTitle)}!${this.headerRow}:${this.headerRow}`;
       const response = await this.googleSheets.getSpreadsheetValues(sheetId, range);
       return response.values?.[0] || [];
     },
@@ -199,7 +200,7 @@ export default {
         const range = `${worksheetTitle}!${lowerBound}:${upperBound}`;
         const newRowValues = await this.googleSheets.getSpreadsheetValues(
           sheetId,
-          range,
+          `${quoteSheetName(worksheetTitle)}!${lowerBound}:${upperBound}`,
         );
 
         const newRowCount = oldRowCount + newRowValues.values.length;

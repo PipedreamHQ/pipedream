@@ -9,7 +9,7 @@ export default {
     + " Returns the spreadsheet ID and URL."
     + " Use the spreadsheet ID with other tools to read/write"
     + " data.",
-  version: "0.0.18",
+  version: "0.0.19",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -72,7 +72,7 @@ export default {
       await this.googleSheets.addRowsToSheet({
         $,
         spreadsheetId,
-        range: `'${worksheetName}'`,
+        sheetName: worksheetName,
         rows: [
           this.headers,
         ],
