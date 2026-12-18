@@ -473,9 +473,6 @@ export default {
       return `https://googleads.googleapis.com/${API_VERSION}`;
     },
     _headers(accountId) {
-      // Google no longer requires a developer-token header (sunset 2026-09-09):
-      // access level comes from the Cloud project that owns the OAuth client.
-      // An undefined login-customer-id is stripped by @pipedream/platform's axios.
       return {
         "Authorization": `Bearer ${this.$auth.oauth_access_token}`,
         "login-customer-id": accountId,
