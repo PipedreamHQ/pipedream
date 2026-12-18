@@ -1,0 +1,46 @@
+export default {
+  id: "0b6f5a3e-2c1d-4e8f-9a7b-6c5d4e3f2a1b",
+  event: "reply.received",
+  created_at: "2026-07-08T14:32:01.204Z",
+  workspace_id: "5e2d9c7a-1b3f-4a6e-8d0c-9f8e7d6c5b4a",
+  api_version: "2026-08",
+  data: {
+    chat_id: "chat_abc123",
+    lead: {
+      id: "8d1f0a52-6c3e-4b9a-a7d4-2e5f6a7b8c9d",
+      name: "Jane Doe",
+      first_name: "Jane",
+      last_name: "Doe",
+      linkedin_url: "https://www.linkedin.com/in/janedoe",
+      job_title: "VP Sales",
+      company_name: "Acme Corp",
+      location: "Austin, TX",
+      email: null,
+      linkedin_public_identifier: "janedoe",
+      title: "VP Sales",
+      company: "Acme Corp",
+      custom_fields: {},
+      tags: [],
+      status: "active",
+    },
+    campaign: {
+      id: "3f2b8c1e-9a4d-4e7b-b1c2-5d6e7f8a9b0c",
+      name: "Q3 Founders Outreach",
+    },
+    linkedin_account: {
+      id: "c4a1e7d2-5b8f-4c3a-9e6d-1f2a3b4c5d6e",
+      name: "Growth Outreach",
+    },
+    message: {
+      text: "Hey, I'm interested, can we chat this week?",
+      received_at: "2026-07-08T14:32:00.000Z",
+    },
+    classification: null,
+    agent: {
+      enabled: true,
+      action: "queued",
+      draft_text: null,
+      job_id: "job_55",
+    },
+  },
+};
