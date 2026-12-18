@@ -162,6 +162,17 @@ export default {
         }
         throw err;
       }
+      // If another activation stored a registration in the meantime, keep its
+      // ID for cleanup instead of overwriting it.
+      const existingId = this._getWebhookId();
+      if (existingId && existingId !== data.id) {
+        this._setPendingDeleteIds([
+          ...new Set([
+            ...this._getPendingDeleteIds(),
+            existingId,
+          ]),
+        ]);
+      }
       this._setWebhookId(data.id);
       this._setSecret(data.secret);
       this._setIdempotencyKey(null);
