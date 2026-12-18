@@ -1,5 +1,7 @@
 import { LIMIT } from "./common/constants.mjs";
-import { ApifyClient } from "apify-client";
+// Pinned: Pipedream loads the latest apify-client regardless of package.json, and
+// apify-client 3.x removed `requestInterceptors` (used below for the tracking header).
+import { ApifyClient } from "apify-client@2.26.1";
 
 export default {
   type: "app",
