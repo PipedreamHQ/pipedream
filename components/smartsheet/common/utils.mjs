@@ -1,8 +1,8 @@
 import { ConfigurationError } from "@pipedream/platform";
 import { MAX_CONCURRENT_REQUESTS } from "./constants.mjs";
 
-const ROW_IDS_TOKENS = /^[1-9]\d*(\s*,\s*[1-9]\d*)*$/;
-const ROW_IDS_ERROR = "`Row IDs` must be a comma-separated list of positive integer row IDs or a JSON array of positive integers.";
+const ROW_ID_TOKEN = /^(?:"([1-9]\d*)"|([1-9]\d*))$/;
+const ROW_IDS_ERROR = "`Row IDs` must be a comma-separated list of positive integer row IDs or a JSON array of them (quoted or unquoted).";
 
 // IDs are 16 digits and never converted to numbers, so none can round. The spec types them
 // `number`, but the API accepts strings.
@@ -144,13 +144,18 @@ export function buildCell(columnId, columnType, value, columnName, rowIndex) {
 
 export function parseRowIds(raw) {
   const trimmed = String(raw ?? "").trim();
-  // Not JSON.parse: it would round a 16-digit ID before it could be checked. Validate the
-  // whole input, then split.
+  // Not JSON.parse: it would round a 16-digit ID before it could be checked.
   const inner = trimmed.startsWith("[") && trimmed.endsWith("]")
     ? trimmed.slice(1, -1).trim()
     : trimmed;
-  if (!ROW_IDS_TOKENS.test(inner)) {
-    throw new ConfigurationError(ROW_IDS_ERROR);
-  }
-  return inner.split(",").map((id) => id.trim());
+  const ids = inner.split(",").map((token) => {
+    const match = ROW_ID_TOKEN.exec(token.trim());
+    if (!match) {
+      throw new ConfigurationError(ROW_IDS_ERROR);
+    }
+    return match[1] || match[2];
+  });
+  return [
+    ...new Set(ids),
+  ];
 }
