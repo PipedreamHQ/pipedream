@@ -7,7 +7,7 @@ export default {
   key: "snowflake-new-schema",
   name: "New Schema",
   description: "Emit new event when a schema is created",
-  version: "0.1.6",
+  version: "0.1.7",
   methods: {
     ...common.methods,
     alwaysRunInSingleProcessMode() {
