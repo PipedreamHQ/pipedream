@@ -7,6 +7,7 @@ import {
   indexToColumn,
   parseA1Range,
 } from "../../common/format-utils.mjs";
+import { quoteSheetName } from "../../common/utils.mjs";
 
 /**
  * Google resolves every cell's `effectiveFormat`, so an unstyled cell still reports a
@@ -120,7 +121,7 @@ export default {
     + " horizontalAlignment: \"CENTER\"}` alongside"
     + " `{frozenRowCount: 1, mergedRanges: []}`."
     + " [See the documentation](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/cells)",
-  version: "0.0.2",
+  version: "0.0.3",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -183,9 +184,8 @@ export default {
       truncated,
     } = clampRange(parseA1Range(rangeInput), sheetProps, MAX_CELLS);
 
-    const escaped = sheetName.replace(/'/g, "''");
     const a1 = gridRangeToA1(gridRange);
-    const fullRange = `'${escaped}'!${a1}`;
+    const fullRange = `${quoteSheetName(sheetName)}!${a1}`;
 
     const spreadsheet = await this.googleSheets.getSpreadsheet(
       spreadsheetId,

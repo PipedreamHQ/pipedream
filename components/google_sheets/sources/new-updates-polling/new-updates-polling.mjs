@@ -1,6 +1,7 @@
 import googleSheets from "../../google_sheets.app.mjs";
 import common from "../common/new-updates.mjs";
 import base from "../common/http-based/base.mjs";
+import { quoteSheetName } from "../../common/utils.mjs";
 import { DEFAULT_POLLING_SOURCE_TIMER_INTERVAL } from "@pipedream/platform";
 
 export default {
@@ -8,7 +9,7 @@ export default {
   key: "google_sheets-new-updates-polling",
   name: "New Updates",
   description: "Emit new event each time a row or cell is updated in a spreadsheet.",
-  version: "0.0.7",
+  version: "0.0.8",
   dedupe: "unique",
   type: "source",
   props: {
@@ -144,7 +145,7 @@ export default {
       // Use monitoring range if specified, otherwise use worksheet title
       const range = this.monitoringRange
         ? this.monitoringRange
-        : worksheet.properties.title;
+        : quoteSheetName(worksheet.properties.title);
 
       const currentValues = await this.googleSheets.getSpreadsheetValues(
         sheetId,

@@ -1,3 +1,5 @@
+import { quoteSheetName } from "./utils.mjs";
+
 /**
  * Utilities for AI-optimized Google Sheets tools.
  * Handles header-to-object and object-to-array conversions
@@ -12,11 +14,9 @@
  * @returns {string[]} array of header values
  */
 export async function getHeaders(app, spreadsheetId, sheetName) {
-  const escaped = sheetName.replace(/'/g, "''");
-  const range = `'${escaped}'!1:1`;
   const { values } = await app.getSpreadsheetValues(
     spreadsheetId,
-    range,
+    `${quoteSheetName(sheetName)}!1:1`,
   );
   return values?.[0] || [];
 }

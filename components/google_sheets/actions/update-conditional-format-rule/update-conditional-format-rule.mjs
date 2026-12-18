@@ -5,7 +5,7 @@ export default {
   key: "google_sheets-update-conditional-format-rule",
   name: "Update Conditional Format Rule",
   description: "Modify existing conditional formatting rule. [See the documentation](https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets/request#UpdateConditionalFormatRuleRequest)",
-  version: "0.0.5",
+  version: "0.0.6",
   type: "action",
   annotations: {
     destructiveHint: false,

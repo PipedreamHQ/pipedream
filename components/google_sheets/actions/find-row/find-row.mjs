@@ -1,4 +1,5 @@
 import common from "../common/worksheet.mjs";
+import { quoteSheetName } from "../../common/utils.mjs";
 
 const { googleSheets } = common.props;
 
@@ -7,7 +8,7 @@ export default {
   key: "google_sheets-find-row",
   name: "Find Row",
   description: "Find one or more rows by a column and value. [See the documentation](https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets.values/get)",
-  version: "0.2.21",
+  version: "0.2.22",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -64,7 +65,7 @@ export default {
 
     const colValues = (await sheets.spreadsheets.values.get({
       spreadsheetId: this.sheetId,
-      range: `${worksheet?.properties?.title}!${this.column}:${this.column}`,
+      range: `${quoteSheetName(worksheet?.properties?.title)}!${this.column}:${this.column}`,
     })).data.values;
 
     if (!colValues?.length) {
@@ -91,7 +92,7 @@ export default {
     const { data: { values } } =
       await sheets.spreadsheets.values.get({
         spreadsheetId: this.sheetId,
-        range: `${worksheet?.properties?.title}`,
+        range: quoteSheetName(worksheet?.properties?.title),
       });
     return values.reduce((acc, row, index) => {
       if (indexes.includes(index)) {

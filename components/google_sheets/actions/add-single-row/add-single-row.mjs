@@ -1,6 +1,8 @@
 import common from "../common/worksheet.mjs";
 import { ConfigurationError } from "@pipedream/platform";
-import { parseArray } from "../../common/utils.mjs";
+import {
+  parseArray, quoteSheetName,
+} from "../../common/utils.mjs";
 import { isDynamicExpression } from "../common/worksheet.mjs";
 
 const { googleSheets } = common.props;
@@ -10,7 +12,7 @@ export default {
   key: "google_sheets-add-single-row",
   name: "Add Single Row",
   description: "Add a single row to a Google Sheet. By default the row is appended to the end. To INSERT the row at a specific position instead — pushing the rows at and below that position DOWN without overwriting them — set Row Index (e.g. Row Index 2 inserts directly below a header row). Use this tool (not Update Row or Update Multiple Rows) whenever the goal is to insert a row between existing rows or add a row while keeping every current row: the Update tools overwrite cells in place and do NOT shift rows down. [See the documentation](https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets.values/append)",
-  version: "3.0.2",
+  version: "3.0.3",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -128,11 +130,11 @@ export default {
         rowIndex,
         sanitizedCells,
       );
-      updatedRange = `${worksheet?.properties?.title}!${rowIndex}:${rowIndex}`;
+      updatedRange = `${quoteSheetName(worksheet?.properties?.title)}!${rowIndex}:${rowIndex}`;
     } else {
       data = await this.googleSheets.addRowsToSheet({
         spreadsheetId: sheetId,
-        range: worksheet?.properties?.title,
+        sheetName: worksheet?.properties?.title,
         rows: [
           sanitizedCells,
         ],

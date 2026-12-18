@@ -1,5 +1,6 @@
 import googleSheets from "../../google_sheets.app.mjs";
 import { rowsToObjects } from "../../common/ai-utils.mjs";
+import { quoteSheetName } from "../../common/utils.mjs";
 
 export default {
   key: "google_sheets-find-rows",
@@ -12,7 +13,7 @@ export default {
     + " for subsequent **Update Rows** calls)."
     + " For simple reads without filtering, use **Read Rows**"
     + " instead.",
-  version: "0.0.6",
+  version: "0.0.7",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -67,7 +68,7 @@ export default {
     const { values = [] } = await this.googleSheets
       .getSpreadsheetValues(
         this.spreadsheetId,
-        `'${this.sheetName}'`,
+        quoteSheetName(this.sheetName),
       );
 
     if (!values.length) {

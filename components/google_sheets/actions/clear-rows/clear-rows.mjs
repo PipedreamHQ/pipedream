@@ -1,4 +1,5 @@
 import common from "../common/worksheet.mjs";
+import { quoteSheetName } from "../../common/utils.mjs";
 
 const { googleSheets } = common.props;
 
@@ -7,7 +8,7 @@ export default {
   key: "google_sheets-clear-rows",
   name: "Clear Rows",
   description: "Delete the content of a row or rows in a spreadsheet. Deleted rows will appear as blank rows. [See the documentation](https://developers.google.com/sheets/api/reference/rest/v4/spreadsheets.values/clear)",
-  version: "0.1.20",
+  version: "0.1.21",
   annotations: {
     destructiveHint: true,
     openWorldHint: true,
@@ -57,7 +58,7 @@ export default {
     const worksheet = await this.getWorksheetById(this.sheetId, this.worksheetId);
     const request = {
       spreadsheetId: this.sheetId,
-      range: `${worksheet?.properties?.title}!${this.startIndex}:${this.endIndex || this.startIndex}`,
+      range: `${quoteSheetName(worksheet?.properties?.title)}!${this.startIndex}:${this.endIndex || this.startIndex}`,
     };
     return await this.googleSheets.clearSheetValues(request);
   },
