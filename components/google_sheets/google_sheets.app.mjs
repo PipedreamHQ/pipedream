@@ -130,7 +130,6 @@ export default {
      * { sheetName, startCol, endCol, startRow, endRow }.
      */
     _parseRangeString(rangeStr) {
-      // Split on the last "!" since a quoted sheet name may contain one
       const separatorIndex = rangeStr.lastIndexOf("!");
       let sheetName = rangeStr.slice(0, separatorIndex);
       const range = rangeStr.slice(separatorIndex + 1);

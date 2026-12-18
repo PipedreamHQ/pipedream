@@ -90,7 +90,6 @@ const INSERT_DATA_OPTION = {
   INSERT_ROWS: GOOGLE_SHEETS_DATA_INSERT_ROWS,
 };
 
-// https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/sheets#SheetType
 const SHEET_TYPE = {
   GRID: "GRID",
   OBJECT: "OBJECT",

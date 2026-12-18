@@ -59,11 +59,6 @@ function parseArray(value) {
   }
 }
 
-/**
- * Quotes a worksheet name for A1 notation, doubling any apostrophes.
- * @param {string} sheetName - the worksheet (tab) name
- * @returns {string} e.g. `'Team''s tasks'`
- */
 function quoteSheetName(sheetName) {
   return `'${String(sheetName).replace(/'/g, "''")}'`;
 }
