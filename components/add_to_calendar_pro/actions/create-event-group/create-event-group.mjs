@@ -5,7 +5,7 @@ export default {
   key: "add_to_calendar_pro-create-event-group",
   name: "Create Event Group",
   description: "Create an event group. [See the documentation](https://docs.add-to-calendar-pro.com/api/groups#add-a-group)",
-  version: "0.0.4",
+  version: "0.1.0",
   ai: "optimized",
   annotations: {
     destructiveHint: false,
@@ -83,7 +83,7 @@ export default {
         internal_note: this.internalNote,
         subscription,
         public_event_overview: this.publicEventOverview,
-        subscription_cal_url: subscription === "children"
+        subscription_cal_url: this.subscription === "children" || this.subscription === "no"
           ? undefined
           : this.subscriptionCalUrl,
         cta: this.cta,

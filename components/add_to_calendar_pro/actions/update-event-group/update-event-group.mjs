@@ -5,7 +5,7 @@ export default {
   key: "add_to_calendar_pro-update-event-group",
   name: "Update Event Group",
   description: "Update an event group. [See the documentation](https://docs.add-to-calendar-pro.com/api/groups#update-a-group)",
-  version: "0.0.5",
+  version: "0.1.0",
   annotations: {
     destructiveHint: true,
     openWorldHint: true,
@@ -43,7 +43,7 @@ export default {
         "no",
         "children",
       ],
-      description: "Existing no and children groups can switch between those modes. External groups cannot change mode.",
+      description: "Switch between `no` and `children`, e.g. `children`. Switching to `children` requires linked events to use YYYY-MM-DD dates and no RSVP, status, organizer, or attendee fields. External groups stay external.",
     },
     publicEventOverview: {
       propDefinition: [
@@ -56,7 +56,7 @@ export default {
         addToCalendarPro,
         "subscriptionCalUrl",
       ],
-      description: "URL to an external calendar. Needs to start with \"http\"! Usually ends with \".ics\". You can only change the subscription setting as long as there are no events linked to the group.",
+      description: "HTTP(S) calendar URL for an existing external group, e.g. `https://example.com/calendar.ics`. Leave Subscription unset to update the URL.",
     },
     cta: {
       propDefinition: [
@@ -92,7 +92,7 @@ export default {
         internal_note: this.internalNote,
         subscription,
         public_event_overview: this.publicEventOverview,
-        subscription_cal_url: subscription === "children"
+        subscription_cal_url: this.subscription === "children" || this.subscription === "no"
           ? undefined
           : this.subscriptionCalUrl,
         cta: this.cta,

@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
 
-const root = new URL("..", import.meta.url);
+const ROOT = new URL("..", import.meta.url);
 
 async function loadAction(path, app) {
   const context = vm.createContext({});
@@ -11,14 +11,14 @@ async function loadAction(path, app) {
     this.setExport("default", app);
   }, { context });
   const utils = new vm.SourceTextModule(
-    await readFile(new URL("common/utils.mjs", root), "utf8"),
+    await readFile(new URL("common/utils.mjs", ROOT), "utf8"),
     { context },
   );
   await utils.link(() => {
     throw new Error("utils has no imports");
   });
   await utils.evaluate();
-  const source = await readFile(new URL(path, root), "utf8");
+  const source = await readFile(new URL(path, ROOT), "utf8");
   const module = new vm.SourceTextModule(source, { context });
   await module.link((specifier) => specifier.endsWith("add_to_calendar_pro.app.mjs")
     ? appModule
@@ -32,14 +32,14 @@ async function loadApp(axios) {
   const platform = new vm.SyntheticModule(["axios"], function () {
     this.setExport("axios", axios);
   }, { context });
-  const source = await readFile(new URL("add_to_calendar_pro.app.mjs", root), "utf8");
+  const source = await readFile(new URL("add_to_calendar_pro.app.mjs", ROOT), "utf8");
   const module = new vm.SourceTextModule(source, { context });
   await module.link(() => platform);
   await module.evaluate();
   return module.namespace.default;
 }
 
-const app = {
+const MOCK_APP = {
   propDefinitions: {},
   async createGroup(request) {
     this.request = request;
@@ -54,12 +54,12 @@ const app = {
 function runner(action, props) {
   return action.run.call({
     ...props,
-    addToCalendarPro: app,
+    addToCalendarPro: MOCK_APP,
   }, { $: { export() {} } });
 }
 
 test("create maps children and preserves public overview values", async () => {
-  const action = await loadAction("actions/create-event-group/create-event-group.mjs", app);
+  const action = await loadAction("actions/create-event-group/create-event-group.mjs", MOCK_APP);
   assert.ok(action.props.subscription);
   assert.ok(action.props.publicEventOverview);
 
@@ -69,7 +69,7 @@ test("create maps children and preserves public overview values", async () => {
     publicEventOverview: true,
   });
 
-  assert.deepEqual({ ...app.request.data }, {
+  assert.deepEqual({ ...MOCK_APP.request.data }, {
     name: "Synthetic",
     subscription: "children",
     public_event_overview: true,
@@ -80,21 +80,21 @@ test("create maps children and preserves public overview values", async () => {
     subscription: "children",
     publicEventOverview: false,
   });
-  assert.equal(app.request.data.public_event_overview, false);
+  assert.equal(MOCK_APP.request.data.public_event_overview, false);
 });
 
 test("create keeps the existing external URL behavior", async () => {
-  const action = await loadAction("actions/create-event-group/create-event-group.mjs", app);
+  const action = await loadAction("actions/create-event-group/create-event-group.mjs", MOCK_APP);
   await runner(action, {
     eventGroupName: "Synthetic",
     subscriptionCalUrl: "https://example.test/calendar.ics",
   });
-  assert.equal(app.request.data.subscription, "external");
-  assert.equal(app.request.data.subscription_cal_url, "https://example.test/calendar.ics");
+  assert.equal(MOCK_APP.request.data.subscription, "external");
+  assert.equal(MOCK_APP.request.data.subscription_cal_url, "https://example.test/calendar.ics");
 });
 
 test("update omits untouched fields but preserves false and empty values", async () => {
-  const action = await loadAction("actions/update-event-group/update-event-group.mjs", app);
+  const action = await loadAction("actions/update-event-group/update-event-group.mjs", MOCK_APP);
   assert.ok(action.props.subscription);
   assert.ok(action.props.publicEventOverview);
 
@@ -104,25 +104,40 @@ test("update omits untouched fields but preserves false and empty values", async
     internalNote: "",
   });
 
-  assert.equal(app.request.groupProKey, "group-key");
-  assert.deepEqual({ ...app.request.data }, {
+  assert.equal(MOCK_APP.request.groupProKey, "group-key");
+  assert.deepEqual({ ...MOCK_APP.request.data }, {
     internal_note: "",
     public_event_overview: false,
   });
 });
 
 test("update maps supported children subscription fields", async () => {
-  const action = await loadAction("actions/update-event-group/update-event-group.mjs", app);
+  const action = await loadAction("actions/update-event-group/update-event-group.mjs", MOCK_APP);
   await runner(action, {
     groupProKey: "group-key",
     subscription: "children",
     publicEventOverview: true,
   });
 
-  assert.equal(app.request.data.subscription, "children");
-  assert.equal(app.request.data.public_event_overview, true);
-  assert.equal(app.request.data.subscription_cal_url, undefined);
+  assert.equal(MOCK_APP.request.data.subscription, "children");
+  assert.equal(MOCK_APP.request.data.public_event_overview, true);
+  assert.equal(MOCK_APP.request.data.subscription_cal_url, undefined);
 });
+
+for (const operation of ["create", "update"]) {
+  test(`${operation} ignores a retained calendar URL for non-external modes`, async () => {
+    const action = await loadAction(`actions/${operation}-event-group/${operation}-event-group.mjs`, MOCK_APP);
+    for (const subscription of ["no", "children"]) {
+      const props = { eventGroupName: "Synthetic", groupProKey: "group-key", subscription };
+      await runner(action, props);
+      const expected = { ...MOCK_APP.request.data };
+      assert.equal(expected.subscription, subscription);
+      assert.ok(!Object.hasOwn(expected, "subscription_cal_url"));
+      await runner(action, { ...props, subscriptionCalUrl: "https://example.test/stale.ics" });
+      assert.deepEqual({ ...MOCK_APP.request.data }, expected);
+    }
+  });
+}
 
 test("non-JSON 404 keeps the original HTTP error", async () => {
   const error = { status: 404, message: "not JSON" };
