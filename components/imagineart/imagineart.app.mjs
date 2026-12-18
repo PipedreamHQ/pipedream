@@ -115,12 +115,65 @@ export default {
       }
       if (ascii(4, 8) === "ftyp") {
         const brand = ascii(8, 12);
+        if (brand === "avif" || brand === "avis") {
+          return "image/avif";
+        }
+        if (
+          [
+            "heic",
+            "heix",
+            "hevc",
+            "hevx",
+            "heim",
+            "heis",
+            "hevm",
+            "hevs",
+          ].includes(brand)
+        ) {
+          return "image/heic";
+        }
+        if (brand === "mif1" || brand === "mif2" || brand === "msf1") {
+          return "image/heif";
+        }
         return brand.startsWith("M4A") || brand.startsWith("M4B")
           ? "audio/mp4"
           : "video/mp4";
       }
       if (bytes(0x1a, 0x45, 0xdf, 0xa3)) {
-        return "video/webm";
+        // WebM and Matroska share the EBML signature; the DocType
+        // element (0x4282) in the header says which one this is.
+        const header = data.subarray(0, 4096);
+        for (let i = 0; i + 2 < header.length; i++) {
+          if (header[i] !== 0x42 || header[i + 1] !== 0x82) {
+            continue;
+          }
+          let size = header[i + 2];
+          let extra = 0;
+          while (extra < 8 && !(size & (0x80 >> extra))) {
+            extra++;
+          }
+          if (extra === 8) {
+            continue;
+          }
+          size &= 0xff >> (extra + 1);
+          for (let j = 0; j < extra; j++) {
+            size = (size << 8) | header[i + 3 + j];
+          }
+          const docType = header
+            .subarray(i + 3 + extra, i + 3 + extra + size)
+            .toString("latin1");
+          if (docType === "webm") {
+            return "video/webm";
+          }
+          if (docType === "matroska") {
+            return "video/x-matroska";
+          }
+        }
+        throw new Error(
+          "Could not tell whether this EBML file is WebM or Matroska. " +
+            "Rename it with its real extension, e.g. `/tmp/clip.webm`, " +
+            "and try again.",
+        );
       }
       if (
         ascii(0, 3) === "ID3" ||
