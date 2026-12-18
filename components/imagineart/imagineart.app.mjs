@@ -84,6 +84,63 @@ export default {
         ...args,
       });
     },
+    // Extensionless files arrive with no contentType (the platform
+    // derives it from the filename) and ImagineArt only accepts
+    // image/*, video/* or audio/*, so sniff the magic bytes.
+    _contentType(declared, data) {
+      if (/^(image|video|audio)\//.test(declared || "")) {
+        return declared;
+      }
+      const head = data.subarray(0, 16);
+      const ascii = (start, end) => head.subarray(start, end).toString("latin1");
+      const bytes = (...values) =>
+        values.every((value, i) => head[i] === value);
+      if (bytes(0x89, 0x50, 0x4e, 0x47)) {
+        return "image/png";
+      }
+      if (bytes(0xff, 0xd8, 0xff)) {
+        return "image/jpeg";
+      }
+      if (ascii(0, 4) === "GIF8") {
+        return "image/gif";
+      }
+      if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") {
+        return "image/webp";
+      }
+      if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WAVE") {
+        return "audio/wav";
+      }
+      if (ascii(0, 2) === "BM") {
+        return "image/bmp";
+      }
+      if (ascii(4, 8) === "ftyp") {
+        const brand = ascii(8, 12);
+        return brand.startsWith("M4A") || brand.startsWith("M4B")
+          ? "audio/mp4"
+          : "video/mp4";
+      }
+      if (bytes(0x1a, 0x45, 0xdf, 0xa3)) {
+        return "video/webm";
+      }
+      if (
+        ascii(0, 3) === "ID3" ||
+        bytes(0xff, 0xfb) ||
+        bytes(0xff, 0xf3) ||
+        bytes(0xff, 0xf2)
+      ) {
+        return "audio/mpeg";
+      }
+      if (ascii(0, 4) === "OggS") {
+        return "audio/ogg";
+      }
+      if (ascii(0, 4) === "fLaC") {
+        return "audio/flac";
+      }
+      throw new Error(
+        "Could not tell the file type from its contents. Rename it with " +
+          "its real extension, e.g. `/tmp/reference.png`, and try again.",
+      );
+    },
     // ImagineArt inputs take public https URLs. A file reference (a path
     // in /tmp, a data URL, or a plain http URL) is uploaded as an asset
     // first and replaced with its public URL; https URLs pass through.
@@ -102,7 +159,7 @@ export default {
         chunks.push(chunk);
       }
       const data = Buffer.concat(chunks);
-      const contentType = metadata?.contentType || "application/octet-stream";
+      const contentType = this._contentType(metadata?.contentType, data);
       const created = await this._makeRequest({
         $,
         path: "/assets/files/uploads",
@@ -127,16 +184,26 @@ export default {
       });
       const deadline = Date.now() + 60_000;
       for (;;) {
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) {
+          throw new Error("ImagineArt asset upload timed out while processing");
+        }
         let asset;
         try {
           const status = await this._makeRequest({
             $,
             path: `/assets/files/${encodeURIComponent(upload.id)}/status`,
+            // Bound each poll by the time left, so a stalled response
+            // cannot outlive the deadline.
+            timeout: remaining,
           });
           asset = status?.data;
         } catch (err) {
           // A still-processing upload can briefly answer 500; keep polling.
           if (err?.response?.status !== 500) {
+            if (Date.now() >= deadline) {
+              throw new Error("ImagineArt asset upload timed out while processing");
+            }
             throw err;
           }
         }
@@ -146,10 +213,9 @@ export default {
         if (asset?.status === "error") {
           throw new Error("ImagineArt could not process the uploaded file");
         }
-        if (Date.now() > deadline) {
-          throw new Error("ImagineArt asset upload timed out while processing");
-        }
-        await new Promise((resolve) => setTimeout(resolve, 2000));
+        await new Promise((resolve) => {
+          setTimeout(resolve, Math.min(2000, Math.max(0, deadline - Date.now())));
+        });
       }
     },
     getGenerationStatus({

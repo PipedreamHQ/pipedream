@@ -1,4 +1,3 @@
-import { ConfigurationError } from "@pipedream/platform";
 import app from "../../imagineart.app.mjs";
 
 export default {
@@ -22,10 +21,25 @@ export default {
       ],
       description: "The change to make and what to keep, up to 2,000 characters, e.g. `Change the sofa upholstery to deep green velvet. Keep the room, light and legs the same.`",
     },
-    imageUrls: {
-      type: "string[]",
-      label: "Image URLs",
-      description: "One to three images, each a public https URL or a path to a file in the `/tmp` directory, e.g. `[\"https://example.com/photo.png\", \"/tmp/reference.png\"]`. Local files are uploaded first. The first image is the photo to edit; the others are references, such as a product or a fabric swatch.",
+    image: {
+      type: "string",
+      label: "Image File or URL",
+      description: "The photo to edit: a public https URL, e.g. `https://example.com/photo.png`, or a path to a file in the `/tmp` directory, e.g. `/tmp/photo.png`. Local files are uploaded first.",
+      format: "file-ref",
+    },
+    referenceImage1: {
+      type: "string",
+      label: "Reference Image 1 File or URL",
+      description: "Optional reference image, such as a product or a fabric swatch: a public https URL, e.g. `https://example.com/reference.png`, or a path to a file in the `/tmp` directory, e.g. `/tmp/reference.png`. Local files are uploaded first.",
+      format: "file-ref",
+      optional: true,
+    },
+    referenceImage2: {
+      type: "string",
+      label: "Reference Image 2 File or URL",
+      description: "Optional second reference image: a public https URL, e.g. `https://example.com/reference-2.png`, or a path to a file in the `/tmp` directory, e.g. `/tmp/reference-2.png`. Local files are uploaded first.",
+      format: "file-ref",
+      optional: true,
     },
     syncDir: {
       type: "dir",
@@ -55,11 +69,12 @@ export default {
     },
   },
   async run({ $ }) {
-    if (!this.imageUrls?.length || this.imageUrls.length > 3) {
-      throw new ConfigurationError("Pass between one and three image URLs.");
-    }
     const imageUrls = [];
-    for (const value of this.imageUrls) {
+    for (const value of [
+      this.image,
+      this.referenceImage1,
+      this.referenceImage2,
+    ].filter(Boolean)) {
       imageUrls.push(await this.app.resolveMediaUrl({
         $,
         value,
