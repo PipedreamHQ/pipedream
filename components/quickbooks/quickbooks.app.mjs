@@ -548,7 +548,7 @@ export default {
   },
   methods: {
     _companyId() {
-      return this.$auth.company_id;
+      return this.$auth.custom_company_id || this.$auth.company_id;
     },
     _accessToken() {
       return this.$auth.oauth_access_token;

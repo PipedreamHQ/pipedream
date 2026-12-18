@@ -1,5 +1,5 @@
 import { createPrivateKey } from "crypto";
-import snowflake from "snowflake-sdk";
+import snowflake from "snowflake-sdk@2.1.0";
 import { promisify } from "util";
 import {
   sqlProxy, sqlProp, ConfigurationError,
@@ -137,16 +137,28 @@ export default {
       // Snowflake docs:
       // https://docs.snowflake.com/en/developer-guide/node-js/nodejs-driver-options#authentication-options
       const {
+        account,
+        username,
+        password,
+        database,
+        schema,
+        warehouse,
+        role,
         private_key: originalPrivateKey,
         private_key_pass: privateKeyPass,
-        ...auth
       } = this.$auth;
       const privateKey = this._extractPrivateKey(originalPrivateKey, privateKeyPass);
       const authenticator = privateKey
         ? "SNOWFLAKE_JWT"
         : "SNOWFLAKE";
       return {
-        ...auth,
+        account,
+        username,
+        password,
+        database,
+        schema,
+        warehouse,
+        role,
         application: "PIPEDREAM_PIPEDREAM",
         authenticator,
         privateKey,
@@ -232,7 +244,27 @@ export default {
         throw new ConfigurationError(`Could not restore session: ${err.message}. Re-run the Start SQL Session action to create a new session.`);
       }
     },
+    /**
+     * Tells if `snowflake-sdk` does a file transfer for a statement. In a file
+     * transfer, the driver reads or writes local files. The test is the same
+     * as `isPutCommand` and `isGetCommand` in the `util` module of the driver.
+     */
+    _isFileTransfer(sqlText) {
+      const command = sqlText.trim()
+        .substring(0, 3)
+        .toUpperCase();
+      return command === "PUT" || command === "GET";
+    },
+    _validateStatement({ sqlText }) {
+      if (typeof sqlText !== "string") {
+        throw new ConfigurationError("The Snowflake query must be a string");
+      }
+      if (this._isFileTransfer(sqlText)) {
+        throw new ConfigurationError("Snowflake PUT and GET statements are not supported");
+      }
+    },
     async executeQuery(statement) {
+      this._validateStatement(statement);
       const connection = await this._getConnection();
       const executedStatement = connection.execute(statement);
 
@@ -261,6 +293,7 @@ export default {
      * the stateless proxy cannot provide.
      */
     async executeQueryDirect(statement) {
+      this._validateStatement(statement);
       const connection = await this._getConnection();
       try {
         const executedStatement = connection.execute(statement);

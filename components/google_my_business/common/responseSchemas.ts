@@ -31,7 +31,23 @@ export interface ListReviewsResponse {
 }
 
 export interface BatchGetReviewsResponse {
-  locationReviews: {
+  locationReviews?: {
+    name?: string;
     review: Review
   }[];
+  nextPageToken?: string;
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  nextPageToken?: string;
+  firstPage?: Record<string, unknown>;
+}
+
+export interface SearchKeywordCount {
+  searchKeyword: string;
+  insightsValue?: {
+    value?: string;
+    threshold?: string;
+  };
 }

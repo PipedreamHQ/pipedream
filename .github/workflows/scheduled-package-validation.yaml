@@ -9,7 +9,7 @@ on:
 jobs:
   validate-packages:
     name: Generate Package Validation Report
-    runs-on: ubuntu-latest
+    runs-on: Pipedream-Public
     
     steps:
       - name: Checkout code
