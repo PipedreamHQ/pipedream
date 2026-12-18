@@ -1,7 +1,6 @@
 import reachium from "../../reachium.app.mjs";
 import {
   DEFAULT_MAX_RESULTS,
-  LEAD_TAGS,
   MAX_CONVERSATIONS_PAGE_SIZE,
   MAX_CONVERSATION_PAGES,
   MAX_CONVERSATION_RESULTS,
@@ -47,13 +46,13 @@ export default {
       optional: true,
     },
     tags: {
-      type: "string[]",
-      label: "Tags",
+      propDefinition: [
+        reachium,
+        "leadTags",
+      ],
       description: "Only return conversations whose lead has at least one of these tags, e.g. `[\"positive_reply\"]`."
         + " Valid values: `positive_reply`, `not_a_fit`, `booked_in`, `no_engagement`, `off_platform_activity`,"
         + " `follow_up_later`, `do_not_contact`, `customer`.",
-      options: LEAD_TAGS,
-      optional: true,
     },
     maxResults: {
       propDefinition: [

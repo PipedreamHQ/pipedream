@@ -65,10 +65,11 @@ export default {
      * failure is thrown.
      */
     async _deleteWebhook({ ignoreErrors = false } = {}) {
+      const currentId = this._getWebhookId();
       const webhookIds = [
         ...new Set([
           ...this._getPendingDeleteIds(),
-          this._getWebhookId(),
+          currentId,
         ].filter(Boolean)),
       ];
       const pending = [];
@@ -92,9 +93,20 @@ export default {
           }
         }
       }
-      this._setPendingDeleteIds(pending);
-      this._setWebhookId(null);
-      this._setSecret(null);
+      // IDs another run queued while these deletes were in flight are kept.
+      const handled = new Set(webhookIds);
+      this._setPendingDeleteIds([
+        ...new Set([
+          ...pending,
+          ...this._getPendingDeleteIds().filter((id) => !handled.has(id)),
+        ]),
+      ]);
+      // Clear the stored registration only if it is still the one handled
+      // here; a newer registration made in the meantime keeps its credentials.
+      if (this._getWebhookId() === currentId) {
+        this._setWebhookId(null);
+        this._setSecret(null);
+      }
       if (failure) {
         throw failure;
       }

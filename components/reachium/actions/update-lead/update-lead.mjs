@@ -1,9 +1,6 @@
 import { ConfigurationError } from "@pipedream/platform";
 import reachium from "../../reachium.app.mjs";
-import {
-  LEAD_STATUSES,
-  LEAD_TAGS,
-} from "../../common/constants.mjs";
+import { LEAD_STATUSES } from "../../common/constants.mjs";
 import { parseArray } from "../../common/utils.mjs";
 
 export default {
@@ -51,21 +48,23 @@ export default {
       optional: true,
     },
     addTags: {
-      type: "string[]",
+      propDefinition: [
+        reachium,
+        "leadTags",
+      ],
       label: "Add Tags",
       description: "Tags to add to the lead, e.g. `[\"positive_reply\"]`. Valid values: `positive_reply`, `not_a_fit`,"
         + " `booked_in`, `no_engagement`, `off_platform_activity`, `follow_up_later`, `do_not_contact`, `customer`."
         + " Every tag except `follow_up_later` permanently ends the lead's active campaign sequences.",
-      options: LEAD_TAGS,
-      optional: true,
     },
     removeTags: {
-      type: "string[]",
+      propDefinition: [
+        reachium,
+        "leadTags",
+      ],
       label: "Remove Tags",
       description: "Tags to remove from the lead, e.g. `[\"follow_up_later\"]`. Same valid values as `addTags`."
         + " Removing a tag does not restart sequences that the tag ended.",
-      options: LEAD_TAGS,
-      optional: true,
     },
   },
   async run({ $ }) {

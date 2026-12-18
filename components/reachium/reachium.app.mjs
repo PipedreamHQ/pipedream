@@ -1,6 +1,7 @@
 import { axios } from "@pipedream/platform";
 import {
   DEFAULT_MAX_RESULTS,
+  LEAD_TAGS,
   MAX_PAGE_SIZE,
 } from "./common/constants.mjs";
 
@@ -38,6 +39,14 @@ export default {
       label: "Lead ID",
       description: "The ID of the lead (a UUID), e.g. `8d1f0a52-6c3e-4b9a-a7d4-2e5f6a7b8c9d`."
         + " Use **Find Lead** (the `lead.id` field) or **List Campaign Leads** (the `lead_id` field) to find it.",
+    },
+    leadTags: {
+      type: "string[]",
+      label: "Tags",
+      description: "One or more lead tags, e.g. `[\"positive_reply\"]`. Valid values: `positive_reply`, `not_a_fit`,"
+        + " `booked_in`, `no_engagement`, `off_platform_activity`, `follow_up_later`, `do_not_contact`, `customer`.",
+      options: LEAD_TAGS,
+      optional: true,
     },
     maxResults: {
       type: "integer",
@@ -136,7 +145,8 @@ export default {
       let cursor;
       let count = 0;
       do {
-        const { data } = await fn({
+        // `fn` is an app method passed without its receiver, so call it on the app.
+        const { data } = await fn.call(this, {
           ...args,
           params: {
             ...args.params,
