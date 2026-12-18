@@ -53,7 +53,7 @@ export default {
     const changes = [
       this.quantity && "quantity",
       this.requestedFor && "requestedFor",
-      variables && "variables",
+      Object.keys(variables ?? {}).length && "variables",
     ].filter(Boolean);
 
     if (!changes.length) {

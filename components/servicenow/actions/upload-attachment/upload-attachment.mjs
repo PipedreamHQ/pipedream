@@ -3,7 +3,9 @@ import {
 } from "@pipedream/platform";
 import servicenow from "../../servicenow.app.mjs";
 import constants from "../../common/constants.mjs";
-import { sysId } from "../../common/utils.mjs";
+import {
+  defaultFileName, sysId,
+} from "../../common/utils.mjs";
 
 export default {
   key: "servicenow-upload-attachment",
@@ -59,7 +61,7 @@ export default {
       throw new ConfigurationError(`The file is ${metadata.size} bytes, but this action uploads at most ${constants.MAX_ATTACHMENT_BYTES} bytes (25 MiB). Split or compress the file.`);
     }
 
-    const fileName = this.fileName?.trim() || metadata?.name;
+    const fileName = this.fileName?.trim() || defaultFileName(metadata?.name, this.filePath);
     if (!fileName) {
       stream.destroy();
       throw new ConfigurationError("`fileName` is required when the file source has no name.");
