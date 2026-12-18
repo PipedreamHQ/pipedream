@@ -3,8 +3,13 @@ import esignly from '../../esignly.app.mjs';
 export default {
   key: 'esignly-list-signing-requests',
   name: 'List Signing Requests',
-  description: 'List recent eSignly electronic signature requests and their completion statuses.',
+  description: 'List recent eSignly electronic signature requests and their completion statuses. [See the documentation](https://www.esignly.com/api-documentation)',
   version: '0.0.1',
+  annotations: {
+    destructiveHint: false,
+    openWorldHint: true,
+    readOnlyHint: true,
+  },
   type: 'action',
   props: {
     esignly,
