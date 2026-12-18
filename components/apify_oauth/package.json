@@ -1,6 +1,6 @@
 {
   "name": "@pipedream/apify_oauth",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Pipedream Apify (OAuth) Components",
   "main": "apify_oauth.app.mjs",
   "keywords": [
@@ -14,6 +14,6 @@
   },
   "dependencies": {
     "@pipedream/apify": "^2.0.1",
-    "apify-client": "^2.17.0"
+    "apify-client": "2.26.1"
   }
 }

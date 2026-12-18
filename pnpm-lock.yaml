@@ -1091,8 +1091,8 @@ importers:
         specifier: ^3.1.1
         version: 3.1.1
       apify-client:
-        specifier: ^2.12.6
-        version: 2.19.0
+        specifier: 2.26.1
+        version: 2.26.1
 
   components/apify_oauth:
     dependencies:
@@ -1100,8 +1100,8 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
       apify-client:
-        specifier: ^2.17.0
-        version: 2.19.0
+        specifier: 2.26.1
+        version: 2.26.1
 
   components/apilio: {}
 
@@ -19109,11 +19109,14 @@ packages:
   '@apify/consts@2.47.0':
     resolution: {integrity: sha512-VFVrNn/S3bLPrS3v9x7Td5b8YtxPbrepuXLWu27n06T34qQeogysbnAWIBNnTQ59qRKlxrAeFR4ezI+fRXTMNQ==}
 
-  '@apify/log@2.5.26':
-    resolution: {integrity: sha512-o/Ciki7UwaXwdJ+tvTg7WG8Q3C+hZXYUpo2FrTG7Upr1PQW45PGfwLDuJxteIBsEXjIHtWitlLi4AZwG7mtRMQ==}
+  '@apify/consts@2.58.1':
+    resolution: {integrity: sha512-pKnoPincN2eqiSANmX2u19FihJATX3f1ucMhxss7t2epUmB/UhSjGM7G4immjC7Q/CXrNmbETBbOGmR0/EH4/Q==}
 
-  '@apify/utilities@2.23.0':
-    resolution: {integrity: sha512-WAyenlKvtXtvd6V8D2fYwbsmc3dMn3z02JaOhZNx/p8u0NuacNgoLk/+PW4IPWrNxhqgDQZqde4cpNfZOktvsQ==}
+  '@apify/log@2.5.54':
+    resolution: {integrity: sha512-EZRHrKCWnet0+6WaTx14Mpjxrn/PRudmRk6/N1dCTz+jtHN+Pbdvw5FFtIrCUngPhm4+bdI+kKVYUBmvTwrjvg==}
+
+  '@apify/utilities@2.35.11':
+    resolution: {integrity: sha512-od9Axa/+OSZB5JO8aljAnN7lS8vDb5KqUEAkUiZZh95K5xIrC0GzN45DNcK8oItnJ3QT/oqtHdaa22TipinDvQ==}
 
   '@apimatic/schema@0.6.0':
     resolution: {integrity: sha512-JgG32LQRLphHRWsn64vIt7wD2m+JH46swM6ZrY7g1rdiGiKV5m+A+TBrJKoUUQRmS14azMgePNZY30NauWqzLg==}
@@ -20461,8 +20464,8 @@ packages:
     peerDependencies:
       '@bufbuild/protobuf': ^2.2.0
 
-  '@crawlee/types@3.15.3':
-    resolution: {integrity: sha512-RvgVPXrsQw4GQIUXrC1z1aNOedUPJnZ/U/8n+jZ0fu1Iw9moJVMuiuIxSI8q1P6BA84aWZdalyfDWBZ3FMjsiw==}
+  '@crawlee/types@3.18.3':
+    resolution: {integrity: sha512-iZyulPAVZLWJ5QQUjcWBWn/V06z4pb1etVUzqetX8PNwPuTB68XJqn/9ZyZ+yx0yKPIVNmDYQNxgmpn2ebbvkg==}
     engines: {node: '>=16.0.0'}
 
   '@cspotcode/source-map-support@0.8.1':
@@ -25688,8 +25691,8 @@ packages:
     resolution: {integrity: sha512-RbqDVdRVBd3Y/M+iAkFj4IqHhBR86FoyfcRkRs77qYQW9nL+tBC+aPkgKtlhirMHjoCmNrxnh0CNhCTqFq4PSg==}
     engines: {node: ^12 || ^14 || ^16}
 
-  apify-client@2.19.0:
-    resolution: {integrity: sha512-cDYwbygx/OplyF9MXTeb70nKwZHQQIp5OodsPeikWrh8sHmfeKWUu9jUUzeiWpHIPcwroYrP7KxA6UDSBGY3kQ==}
+  apify-client@2.26.1:
+    resolution: {integrity: sha512-2BolcYmSkYKqMuJpJNORc955DieesU6zOpEN31DBtb6MxK0Luvgkm8hk/htm9g0ti89fev5Se7y/ZVQn6R+p3g==}
 
   archiver-utils@5.0.2:
     resolution: {integrity: sha512-wuLJMmIBQYCsGZgYLTy5FIB2pF6Lfb6cXMSF8Qywwk3t20zWnAi7zLcQFdKQmIB8wyZpY5ER38x08GbwtR2cLA==}
@@ -35727,15 +35730,17 @@ snapshots:
 
   '@apify/consts@2.47.0': {}
 
-  '@apify/log@2.5.26':
+  '@apify/consts@2.58.1': {}
+
+  '@apify/log@2.5.54':
     dependencies:
-      '@apify/consts': 2.47.0
+      '@apify/consts': 2.58.1
       ansi-colors: 4.1.3
 
-  '@apify/utilities@2.23.0':
+  '@apify/utilities@2.35.11':
     dependencies:
-      '@apify/consts': 2.47.0
-      '@apify/log': 2.5.26
+      '@apify/consts': 2.58.1
+      '@apify/log': 2.5.54
 
   '@apimatic/schema@0.6.0':
     dependencies:
@@ -39119,7 +39124,7 @@ snapshots:
     dependencies:
       '@bufbuild/protobuf': 2.10.1
 
-  '@crawlee/types@3.15.3':
+  '@crawlee/types@3.18.3':
     dependencies:
       tslib: 2.8.1
 
@@ -41579,7 +41584,7 @@ snapshots:
     dependencies:
       '@apify/consts': 2.47.0
       '@pipedream/platform': 3.4.0
-      apify-client: 2.19.0
+      apify-client: 2.26.1
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -45962,17 +45967,18 @@ snapshots:
       - encoding
       - openapi-types
 
-  apify-client@2.19.0:
+  apify-client@2.26.1:
     dependencies:
-      '@apify/consts': 2.47.0
-      '@apify/log': 2.5.26
-      '@apify/utilities': 2.23.0
-      '@crawlee/types': 3.15.3
-      agentkeepalive: 4.6.0
+      '@apify/consts': 2.58.1
+      '@apify/log': 2.5.54
+      '@apify/utilities': 2.35.11
+      '@crawlee/types': 3.18.3
+      ansi-colors: 4.1.3
       async-retry: 1.3.3
       axios: 1.21.0(debug@3.2.7)
       content-type: 1.0.5
       ow: 0.28.2
+      proxy-agent: 6.5.0
       tslib: 2.8.1
       type-fest: 4.41.0
     transitivePeerDependencies:
