@@ -49,31 +49,54 @@ export default {
     _setIdempotencyKey(idempotencyKey) {
       this.db.set("idempotencyKey", idempotencyKey);
     },
+    _getPendingDeleteIds() {
+      return this.db.get("pendingDeleteIds") ?? [];
+    },
+    _setPendingDeleteIds(webhookIds) {
+      this.db.set("pendingDeleteIds", webhookIds);
+    },
     /**
-     * Deletes the registered webhook endpoint and always clears the stored
-     * state. A delete Reachium refuses for a reason a retry cannot fix (key
-     * revoked, billing blocked, not an Admin key, already gone) is logged,
-     * not thrown. With `ignoreErrors`, no delete failure is thrown.
+     * Deletes the registered webhook endpoint, plus any endpoint an earlier
+     * delete could not remove. An ID is forgotten only once Reachium confirms
+     * the endpoint is gone (deleted, or 404); otherwise it is kept and retried
+     * on the next activate or deactivate. A delete Reachium refuses for a
+     * reason a retry right now cannot fix (key revoked, billing blocked, not
+     * an Admin key) is logged, not thrown. With `ignoreErrors`, no delete
+     * failure is thrown.
      */
     async _deleteWebhook({ ignoreErrors = false } = {}) {
-      const webhookId = this._getWebhookId();
-      if (!webhookId) {
-        return;
-      }
-      try {
-        await this.reachium.deleteWebhook({
-          webhookId,
-        });
-      } catch (err) {
-        const status = err.response?.status;
-        if (!ignoreErrors && !IGNORABLE_WEBHOOK_DELETE_STATUSES.includes(status)) {
-          throw err;
+      const webhookIds = [
+        ...new Set([
+          ...this._getPendingDeleteIds(),
+          this._getWebhookId(),
+        ].filter(Boolean)),
+      ];
+      const pending = [];
+      let failure;
+      for (const webhookId of webhookIds) {
+        try {
+          await this.reachium.deleteWebhook({
+            webhookId,
+          });
+        } catch (err) {
+          const status = err.response?.status;
+          if (status === 404) {
+            continue;
+          }
+          pending.push(webhookId);
+          console.log(`Could not delete Reachium webhook endpoint ${webhookId} (status ${status ?? "unknown"}).`
+            + " It will be retried the next time this source is enabled or disabled."
+            + " You can also delete it in Reachium under Settings → Developer → Webhooks.");
+          if (!ignoreErrors && !IGNORABLE_WEBHOOK_DELETE_STATUSES.includes(status)) {
+            failure = failure ?? err;
+          }
         }
-        console.log(`Could not delete Reachium webhook endpoint ${webhookId} (status ${status ?? "unknown"}).`
-          + " If it still exists, delete it in Reachium under Settings → Developer → Webhooks.");
-      } finally {
-        this._setWebhookId(null);
-        this._setSecret(null);
+      }
+      this._setPendingDeleteIds(pending);
+      this._setWebhookId(null);
+      this._setSecret(null);
+      if (failure) {
+        throw failure;
       }
     },
     getEventType() {
