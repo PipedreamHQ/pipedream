@@ -78,6 +78,25 @@ export async function mapConcurrently(items, limit, fn) {
   return results;
 }
 
+// The cart response returns line items either as a flat `items` array or grouped
+// under recurring-frequency buckets (e.g. `one_time.items`, `monthly.items`,
+// `yearly.items`). Collect items from every bucket that exposes an `items` array.
+export function collectCartItems(cart) {
+  if (!cart || typeof cart !== "object") {
+    return [];
+  }
+  const items = [];
+  if (Array.isArray(cart.items)) {
+    items.push(...cart.items);
+  }
+  for (const value of Object.values(cart)) {
+    if (value && typeof value === "object" && !Array.isArray(value) && Array.isArray(value.items)) {
+      items.push(...value.items);
+    }
+  }
+  return items;
+}
+
 // For a per-record check: rethrows a broken connection (401) or a non-request error, which fail
 // the whole action, and otherwise returns the HTTP status (undefined when there was no response).
 export function requestErrorStatus(error) {

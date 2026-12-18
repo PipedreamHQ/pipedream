@@ -13,6 +13,8 @@ const {
   CATALOG_UI_POLICY_TABLE,
   CATALOG_UI_POLICY_ACTION_TABLE,
   IO_SET_ITEM_TABLE,
+  ITEM_OPTION_TABLE,
+  MASKED_VARIABLE_TYPE,
   KNOWLEDGE_BASE_TABLE,
   MAX_LIMIT,
   MAX_ATTACHMENT_BYTES,
@@ -369,6 +371,28 @@ export default {
         url: `/cart/${cartItemId}`,
         ...args,
       });
+    },
+    // The line's stored variable values by name. Read from the table because the cart
+    // response doesn't document whether it returns stored or display values. Masked
+    // variables are left out: their stored value is encrypted and can't be sent back.
+    async getCartItemVariables({
+      cartItemId, ...args
+    }) {
+      const rows = await this.getTableRecords({
+        table: ITEM_OPTION_TABLE,
+        params: {
+          sysparm_query: `cart_item=${cartItemId}^item_option_new.type!=${MASKED_VARIABLE_TYPE}`,
+          sysparm_fields: "item_option_new.name,value",
+          sysparm_limit: MAX_LIMIT,
+        },
+        ...args,
+      });
+      return Object.fromEntries((rows ?? [])
+        .filter((row) => row["item_option_new.name"] && row.value)
+        .map((row) => [
+          row["item_option_new.name"],
+          row.value,
+        ]));
     },
     async updateCartItem({
       cartItemId, ...args

@@ -37,10 +37,15 @@ const INCIDENT_TABLE = "incident";
 const CATALOG_UI_POLICY_TABLE = "catalog_ui_policy";
 const CATALOG_UI_POLICY_ACTION_TABLE = "catalog_ui_policy_action";
 const IO_SET_ITEM_TABLE = "io_set_item";
+// Variable values of a cart line, one row per variable (linked by `cart_item`).
+const ITEM_OPTION_TABLE = "sc_item_option";
+// `item_option_new.type` of a masked variable, whose stored value is encrypted.
+const MASKED_VARIABLE_TYPE = "25";
 const KNOWLEDGE_BASE_TABLE = "kb_knowledge_base";
 const MAX_LIMIT = 1000;
 
-// ServiceNow's default `glide.attachment.max_size` (25 MiB).
+// Upload Attachment's own limit (25 MiB). ServiceNow's is set per instance by
+// `com.glide.attachment.max_size` (1024 MB by default).
 const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 
 // Requested item (RITM) fields returned after an order. Approvals and stage
@@ -80,6 +85,8 @@ export default {
   CATALOG_UI_POLICY_TABLE,
   CATALOG_UI_POLICY_ACTION_TABLE,
   IO_SET_ITEM_TABLE,
+  ITEM_OPTION_TABLE,
+  MASKED_VARIABLE_TYPE,
   KNOWLEDGE_BASE_TABLE,
   MAX_LIMIT,
   MAX_ATTACHMENT_BYTES,

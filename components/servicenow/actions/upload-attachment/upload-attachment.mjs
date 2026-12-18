@@ -55,11 +55,13 @@ export default {
     } = await getFileStreamAndMetadata(this.filePath);
 
     if (metadata?.size > constants.MAX_ATTACHMENT_BYTES) {
-      throw new ConfigurationError(`The file is ${metadata.size} bytes, but ServiceNow caps attachments at ${constants.MAX_ATTACHMENT_BYTES} bytes (25 MiB). Split or compress the file.`);
+      stream.destroy();
+      throw new ConfigurationError(`The file is ${metadata.size} bytes, but this action uploads at most ${constants.MAX_ATTACHMENT_BYTES} bytes (25 MiB). Split or compress the file.`);
     }
 
     const fileName = this.fileName?.trim() || metadata?.name;
     if (!fileName) {
+      stream.destroy();
       throw new ConfigurationError("`fileName` is required when the file source has no name.");
     }
 
