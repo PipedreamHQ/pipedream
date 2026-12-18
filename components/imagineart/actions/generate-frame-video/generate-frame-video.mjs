@@ -16,13 +16,21 @@ export default {
     app,
     imageUrl: {
       type: "string",
-      label: "Image URL",
-      description: "A public https URL of the image to animate, e.g. `https://example.com/portrait.png`.",
+      label: "Image File or URL",
+      description: "The image to animate: a public https URL, e.g. `https://example.com/portrait.png`, or a path to a file in the `/tmp` directory, e.g. `/tmp/portrait.png`. Local files are uploaded first.",
+      format: "file-ref",
     },
     audioUrl: {
       type: "string",
-      label: "Audio URL",
-      description: "A public https URL of the audio clip, 1 to 60 seconds long, e.g. `https://example.com/voice.mp3`.",
+      label: "Audio File or URL",
+      description: "The audio clip, 1 to 60 seconds long: a public https URL, e.g. `https://example.com/voice.mp3`, or a path to a file in the `/tmp` directory, e.g. `/tmp/voice.mp3`. Local files are uploaded first.",
+      format: "file-ref",
+    },
+    syncDir: {
+      type: "dir",
+      accessMode: "read",
+      sync: true,
+      optional: true,
     },
     resolution: {
       type: "string",
@@ -48,8 +56,14 @@ export default {
       $,
       model: "imagineart-frame-1.0",
       input: {
-        image_url: this.imageUrl,
-        audio_url: this.audioUrl,
+        image_url: await this.app.resolveMediaUrl({
+          $,
+          value: this.imageUrl,
+        }),
+        audio_url: await this.app.resolveMediaUrl({
+          $,
+          value: this.audioUrl,
+        }),
         resolution: this.resolution,
         prompt: this.prompt,
       },

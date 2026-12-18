@@ -1,4 +1,4 @@
-import { axios } from "@pipedream/platform";
+import { axios, getFileStreamAndMetadata } from "@pipedream/platform";
 
 export default {
   type: "app",
@@ -60,7 +60,7 @@ export default {
       const definedInput = Object.fromEntries(
         Object.entries(input).filter(([
           , value,
-        ]) => value !== undefined),
+        ]) => value !== undefined && value !== ""),
       );
       return this._makeRequest({
         path,
@@ -83,6 +83,74 @@ export default {
         path: "/video/generate",
         ...args,
       });
+    },
+    // ImagineArt inputs take public https URLs. A file reference (a path
+    // in /tmp, a data URL, or a plain http URL) is uploaded as an asset
+    // first and replaced with its public URL; https URLs pass through.
+    async resolveMediaUrl({
+      $, value,
+    }) {
+      const raw = String(value || "").trim();
+      if (/^https:\/\//i.test(raw)) {
+        return raw;
+      }
+      const {
+        stream, metadata,
+      } = await getFileStreamAndMetadata(raw);
+      const chunks = [];
+      for await (const chunk of stream) {
+        chunks.push(chunk);
+      }
+      const data = Buffer.concat(chunks);
+      const contentType = metadata?.contentType || "application/octet-stream";
+      const created = await this._makeRequest({
+        $,
+        path: "/assets/files/uploads",
+        method: "POST",
+        data: {
+          content_type: contentType,
+          content_length: data.length,
+        },
+      });
+      const upload = created?.data;
+      if (!upload?.id || !upload?.upload_url) {
+        throw new Error("ImagineArt asset upload did not return an upload URL");
+      }
+      // The upload URL is signed storage; the API key must not be sent to it.
+      await axios($, {
+        url: upload.upload_url,
+        method: "PUT",
+        headers: {
+          "Content-Type": contentType,
+        },
+        data,
+      });
+      const deadline = Date.now() + 60_000;
+      for (;;) {
+        let asset;
+        try {
+          const status = await this._makeRequest({
+            $,
+            path: `/assets/files/${encodeURIComponent(upload.id)}/status`,
+          });
+          asset = status?.data;
+        } catch (err) {
+          // A still-processing upload can briefly answer 500; keep polling.
+          if (err?.response?.status !== 500) {
+            throw err;
+          }
+        }
+        if (asset?.status === "finished") {
+          return `https://asset.imagine.art/processed/${upload.id}`;
+        }
+        if (asset?.status === "error") {
+          throw new Error("ImagineArt could not process the uploaded file");
+        }
+        if (Date.now() > deadline) {
+          throw new Error("ImagineArt asset upload timed out while processing");
+        }
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
     },
     getGenerationStatus({
       generationId, ...opts

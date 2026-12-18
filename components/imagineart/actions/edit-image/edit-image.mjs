@@ -25,7 +25,13 @@ export default {
     imageUrls: {
       type: "string[]",
       label: "Image URLs",
-      description: "One to three public https image URLs, e.g. `[\"https://example.com/photo.png\", \"https://example.com/reference.png\"]`. The first is the photo to edit; the others are references, such as a product or a fabric swatch.",
+      description: "One to three images, each a public https URL or a path to a file in the `/tmp` directory, e.g. `[\"https://example.com/photo.png\", \"/tmp/reference.png\"]`. Local files are uploaded first. The first image is the photo to edit; the others are references, such as a product or a fabric swatch.",
+    },
+    syncDir: {
+      type: "dir",
+      accessMode: "read",
+      sync: true,
+      optional: true,
     },
     aspectRatio: {
       propDefinition: [
@@ -52,12 +58,19 @@ export default {
     if (!this.imageUrls?.length || this.imageUrls.length > 3) {
       throw new ConfigurationError("Pass between one and three image URLs.");
     }
+    const imageUrls = [];
+    for (const value of this.imageUrls) {
+      imageUrls.push(await this.app.resolveMediaUrl({
+        $,
+        value,
+      }));
+    }
     const response = await this.app.generateImage({
       $,
       model: "imagineart-2.0-edit",
       input: {
         prompt: this.prompt,
-        image_urls: this.imageUrls,
+        image_urls: imageUrls,
         aspect_ratio: this.aspectRatio,
       },
     });
