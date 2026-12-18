@@ -40,6 +40,9 @@ const IO_SET_ITEM_TABLE = "io_set_item";
 const KNOWLEDGE_BASE_TABLE = "kb_knowledge_base";
 const MAX_LIMIT = 1000;
 
+// ServiceNow's default `glide.attachment.max_size` (25 MiB).
+const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+
 // Requested item (RITM) fields returned after an order. Approvals and stage
 // live on the RITM, not on the parent request (REQ). `request.requested_for`
 // covers instances whose RITMs have no `requested_for` of their own.
@@ -79,6 +82,7 @@ export default {
   IO_SET_ITEM_TABLE,
   KNOWLEDGE_BASE_TABLE,
   MAX_LIMIT,
+  MAX_ATTACHMENT_BYTES,
   REQUESTED_ITEM_FIELDS,
   DESCRIBED_TEXT_FIELDS,
 };

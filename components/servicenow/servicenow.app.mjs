@@ -15,6 +15,7 @@ const {
   IO_SET_ITEM_TABLE,
   KNOWLEDGE_BASE_TABLE,
   MAX_LIMIT,
+  MAX_ATTACHMENT_BYTES,
   REQUESTED_ITEM_FIELDS,
 } = constants;
 
@@ -209,6 +210,11 @@ export default {
       label: "Request Number",
       description: "The catalog request number (`sc_request.number`) from **Checkout Cart**, **Submit Cart Order**, **Order Catalog Item**, or **Checkout Order Guide** (`number` or `request_number`). Example: `REQ0010001`.",
     },
+    cartItemId: {
+      type: "string",
+      label: "Cart Item ID",
+      description: "The `cart_item` id of a line in the cart. Run **View Cart** first to find this value. Example: `0f3b2e2e1b223010d3f5a6c1cd4bcb12`.",
+    },
     incidentNumber: {
       type: "string",
       label: "Incident Number",
@@ -361,6 +367,36 @@ export default {
         method: "delete",
         baseURL: `${this._instanceBaseUrl()}${SERVICE_CATALOG_BASE_PATH}`,
         url: `/cart/${cartItemId}`,
+        ...args,
+      });
+    },
+    async updateCartItem({
+      cartItemId, ...args
+    }) {
+      return this._makeRequest({
+        method: "put",
+        baseURL: `${this._instanceBaseUrl()}${SERVICE_CATALOG_BASE_PATH}`,
+        url: `/cart/${encodeURIComponent(cartItemId)}`,
+        headers: {
+          "Content-Type": "application/json",
+        },
+        ...args,
+      });
+    },
+    async uploadAttachment({
+      contentType, contentLength, ...args
+    }) {
+      return this._makeRequest({
+        method: "post",
+        url: "/attachment/file",
+        headers: {
+          "Content-Type": contentType || "application/octet-stream",
+          ...(contentLength && {
+            "Content-Length": contentLength,
+          }),
+        },
+        maxBodyLength: MAX_ATTACHMENT_BYTES,
+        maxContentLength: MAX_ATTACHMENT_BYTES,
         ...args,
       });
     },
