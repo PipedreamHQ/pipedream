@@ -1,0 +1,18 @@
+{
+  "name": "@pipedream/fmcsa_carrierfeed",
+  "version": "0.0.1",
+  "description": "Pipedream FMCSA CarrierFeed Components",
+  "main": "fmcsa_carrierfeed.app.mjs",
+  "keywords": [
+    "pipedream",
+    "fmcsa_carrierfeed"
+  ],
+  "homepage": "https://pipedream.com/apps/fmcsa-carrierfeed",
+  "author": "Pipedream <support@pipedream.com> (https://pipedream.com/)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^3.1.1"
+  }
+}
