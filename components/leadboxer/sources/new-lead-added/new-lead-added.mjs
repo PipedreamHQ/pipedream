@@ -6,7 +6,7 @@ export default {
   key: "leadboxer-new-lead-added",
   name: "New Lead Added",
   description: "Emit new event when a new lead is added to the Leadboxer dataset. [See the documentation](https://developers.leadboxer.com/reference/users)",
-  version: "0.0.1",
+  version: "0.0.2",
   type: "source",
   dedupe: "unique",
   props: {
@@ -19,13 +19,27 @@ export default {
     },
   },
   async run() {
-    const { data } = await this.leadboxer.listLeads({
-      params: {
-        criteriaTimeFilter: "first_session_unix_timestamp|lessthan|6", // last 7 days
-        sortBy: "lastEvent|desc",
-      },
-    });
-    for (const lead of data.reverse()) {
+    const pageSize = 100;
+    const leads = [];
+    let nextToken;
+    for (;;) {
+      const {
+        data = [], metaData,
+      } = await this.leadboxer.listLeads({
+        params: {
+          criteriaTimeFilter: "first_session_unix_timestamp|lessthan|6", // last 7 days
+          sortBy: "lastEvent|desc",
+          limit: pageSize,
+          nextToken,
+        },
+      });
+      leads.push(...data);
+      nextToken = metaData?.nextToken;
+      if (!nextToken || data.length < pageSize) {
+        break;
+      }
+    }
+    for (const lead of leads.reverse()) {
       this.$emit(lead, {
         id: lead.use_id,
         summary: `New Lead with ID: ${lead.use_id}`,

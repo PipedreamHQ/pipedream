@@ -4,7 +4,7 @@ export default {
   key: "leadboxer-list-leads",
   name: "List Leads",
   description: "Retrieve a list of leads. [See the documentation](https://developers.leadboxer.com/reference/users)",
-  version: "0.0.2",
+  version: "0.0.3",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -22,12 +22,13 @@ export default {
       default: "*",
     },
     limit: {
-      type: "integer",
-      label: "Limit",
-      description: "Number of rows to return in the response.",
+      propDefinition: [
+        leadboxer,
+        "limit",
+      ],
+      description: "Number of rows to return in the response, e.g. `50`",
       optional: true,
       default: 50,
-      min: 1,
     },
     locale: {
       type: "string",
