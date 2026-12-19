@@ -8,6 +8,7 @@ export default {
   description: "Find a person's work email from a LinkedIn profile URL, or from first name, last name and company domain. Use it on people returned by **Find People by Persona**. Costs 25 credits per email found; no credits when none is found. [See the documentation](https://developers.leadboxer.com/reference/lookuppersonaemail)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -18,25 +19,31 @@ export default {
     linkedinUrl: {
       type: "string",
       label: "LinkedIn URL",
-      description: "LinkedIn profile URL of the person. Use this, or first name, last name and company domain.",
+      description: "LinkedIn profile URL of the person, e.g. `https://www.linkedin.com/in/janedoe`. Use this, or first name, last name and company domain.",
       optional: true,
     },
     firstName: {
-      type: "string",
-      label: "First Name",
-      description: "First name of the person (with last name and company domain)",
+      propDefinition: [
+        leadboxer,
+        "firstName",
+      ],
+      description: "First name of the person (with last name and company domain), e.g. `Jane`",
       optional: true,
     },
     lastName: {
-      type: "string",
-      label: "Last Name",
-      description: "Last name of the person (with first name and company domain)",
+      propDefinition: [
+        leadboxer,
+        "lastName",
+      ],
+      description: "Last name of the person (with first name and company domain), e.g. `Doe`",
       optional: true,
     },
     domain: {
-      type: "string",
-      label: "Company Domain",
-      description: "Domain of the company the person works for (with first name and last name)",
+      propDefinition: [
+        leadboxer,
+        "companyDomain",
+      ],
+      description: "Domain of the company the person works for (with first name and last name), e.g. `example.com`",
       optional: true,
     },
   },

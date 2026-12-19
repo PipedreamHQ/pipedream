@@ -22,12 +22,13 @@ export default {
       default: "*",
     },
     limit: {
-      type: "integer",
-      label: "Limit",
-      description: "Number of rows to return in the response.",
+      propDefinition: [
+        leadboxer,
+        "limit",
+      ],
+      description: "Number of rows to return in the response, e.g. `50`",
       optional: true,
       default: 50,
-      min: 1,
     },
     locale: {
       type: "string",

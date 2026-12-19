@@ -6,6 +6,7 @@ export default {
   description: "Get the remaining credits of your LeadBoxer account. Free. [See the documentation](https://developers.leadboxer.com/reference/getavailablecreditgrants)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

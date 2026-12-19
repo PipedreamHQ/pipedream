@@ -3,7 +3,29 @@ import { axios } from "@pipedream/platform";
 export default {
   type: "app",
   app: "leadboxer",
-  propDefinitions: {},
+  propDefinitions: {
+    companyDomain: {
+      type: "string",
+      label: "Company Domain",
+      description: "Domain of the company, e.g. `example.com`",
+    },
+    firstName: {
+      type: "string",
+      label: "First Name",
+      description: "First name of the person, e.g. `Jane`",
+    },
+    lastName: {
+      type: "string",
+      label: "Last Name",
+      description: "Last name of the person, e.g. `Doe`",
+    },
+    limit: {
+      type: "integer",
+      label: "Limit",
+      description: "Maximum number of results to return, e.g. `10`",
+      min: 1,
+    },
+  },
   methods: {
     _baseUrl() {
       return "https://api.leadboxer.com/v1";

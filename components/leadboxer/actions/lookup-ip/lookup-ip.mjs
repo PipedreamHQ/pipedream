@@ -7,6 +7,7 @@ export default {
   description: "Identify the company behind an IPv4 or IPv6 address: organization, domain, ISP, usage type and location. Costs 20 credits per request. [See the documentation](https://developers.leadboxer.com/reference/lookupip)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

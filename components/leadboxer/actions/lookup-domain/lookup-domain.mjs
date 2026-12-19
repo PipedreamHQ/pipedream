@@ -7,6 +7,7 @@ export default {
   description: "Enrich a company domain with firmographics: name, industry, employee range, description, address and social links. Costs 10 credits per request. [See the documentation](https://developers.leadboxer.com/reference/lookupdomain)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -15,9 +16,12 @@ export default {
   props: {
     leadboxer,
     domain: {
-      type: "string",
+      propDefinition: [
+        leadboxer,
+        "companyDomain",
+      ],
       label: "Domain",
-      description: "The company domain to look up, e.g. `leadboxer.com`",
+      description: "The company domain to look up, e.g. `example.com`",
     },
   },
   async run({ $ }) {

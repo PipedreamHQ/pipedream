@@ -7,6 +7,7 @@ export default {
   description: "Find the people at a company whose current job title matches a persona. Costs 10 credits per lookup that finds at least one person; no credits when no one is found. [See the documentation](https://developers.leadboxer.com/reference/lookuppersona)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -15,9 +16,10 @@ export default {
   props: {
     leadboxer,
     domain: {
-      type: "string",
-      label: "Company Domain",
-      description: "Domain of the company, e.g. `leadboxer.com`",
+      propDefinition: [
+        leadboxer,
+        "companyDomain",
+      ],
     },
     jobTitles: {
       type: "string[]",
@@ -27,7 +29,7 @@ export default {
     yearsOfExperience: {
       type: "string[]",
       label: "Years of Experience",
-      description: "Optional filter on years of experience",
+      description: "Optional filter on years of experience, e.g. `[\"3_5\", \"6_10\"]`",
       optional: true,
       options: [
         {
@@ -53,9 +55,11 @@ export default {
       ],
     },
     limit: {
-      type: "integer",
-      label: "Limit",
-      description: "Maximum number of people to return (1-25)",
+      propDefinition: [
+        leadboxer,
+        "limit",
+      ],
+      description: "Maximum number of people to return (1-25), e.g. `10`",
       optional: true,
       default: 10,
       min: 1,

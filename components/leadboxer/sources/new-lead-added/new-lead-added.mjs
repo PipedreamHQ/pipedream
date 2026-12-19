@@ -19,13 +19,28 @@ export default {
     },
   },
   async run() {
-    const { data } = await this.leadboxer.listLeads({
-      params: {
-        criteriaTimeFilter: "first_session_unix_timestamp|lessthan|6", // last 7 days
-        sortBy: "lastEvent|desc",
-      },
-    });
-    for (const lead of data.reverse()) {
+    const pageSize = 100;
+    const maxPages = 20;
+    const leads = [];
+    let nextToken;
+    for (let page = 0; page < maxPages; page++) {
+      const {
+        data = [], metaData,
+      } = await this.leadboxer.listLeads({
+        params: {
+          criteriaTimeFilter: "first_session_unix_timestamp|lessthan|6", // last 7 days
+          sortBy: "lastEvent|desc",
+          limit: pageSize,
+          nextToken,
+        },
+      });
+      leads.push(...data);
+      nextToken = metaData?.nextToken;
+      if (!nextToken || data.length < pageSize) {
+        break;
+      }
+    }
+    for (const lead of leads.reverse()) {
       this.$emit(lead, {
         id: lead.use_id,
         summary: `New Lead with ID: ${lead.use_id}`,
