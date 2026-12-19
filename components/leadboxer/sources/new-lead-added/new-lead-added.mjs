@@ -6,7 +6,7 @@ export default {
   key: "leadboxer-new-lead-added",
   name: "New Lead Added",
   description: "Emit new event when a new lead is added to the Leadboxer dataset. [See the documentation](https://developers.leadboxer.com/reference/users)",
-  version: "0.0.1",
+  version: "0.0.2",
   type: "source",
   dedupe: "unique",
   props: {
