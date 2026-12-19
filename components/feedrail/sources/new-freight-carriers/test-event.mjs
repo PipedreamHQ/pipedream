@@ -1,0 +1,18 @@
+export default {
+  dot_number: "1234567",
+  legal_name: "EXAMPLE MOTOR CARRIER LLC",
+  dba_name: "",
+  phy_city: "Austin",
+  phy_state: "TX",
+  phy_zip: "78701",
+  phone: "(555) 010-0100",
+  email_address: "dispatch@example.com",
+  company_officer: "JANE EXAMPLE",
+  power_units: 2,
+  total_drivers: 2,
+  fleet_tier: "small_fleet",
+  operation_class: "AUTHORIZED FOR HIRE",
+  cargo_json: "[\"General Freight\"]",
+  add_date: "2026-12-16",
+  is_new_authority: 1,
+};
