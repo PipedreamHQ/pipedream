@@ -3,8 +3,9 @@ import esignly from '../../esignly.app.mjs';
 export default {
   key: 'esignly-create-from-template',
   name: 'Send Agreement From Template',
-  description: 'Create and send an eSignly electronic signature request from a template. [See the documentation](https://www.esignly.com/api-documentation)',
+  description: 'Create and send an eSignly electronic signature request from a template. [See the documentation](https://www.esignly.com/api-docs.html)',
   version: '0.0.1',
+  ai: 'optimized',
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
