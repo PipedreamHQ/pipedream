@@ -10,4 +10,4 @@ The LeadBoxer API identifies and enriches B2B companies and people. With LeadBox
 
 - **Find the right contacts**: Use **Find People by Persona** to list the marketing or sales leaders at a target account, then **Find Work Email for Person** to get their email for outreach.
 
-- **Route website leads**: Use the **New Lead Added** source to start a workflow for newly identified leads in your LeadBoxer dataset (it pages through up to 2,000 leads seen in the last 7 days on each poll) and send it to your CRM or sales channel.
+- **Route website leads**: Use the **New Lead Added** source to start a workflow for newly identified leads in your LeadBoxer dataset (each poll pages through all leads first seen in the last 7 days) and send it to your CRM or sales channel.

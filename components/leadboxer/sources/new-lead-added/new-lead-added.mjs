@@ -20,10 +20,9 @@ export default {
   },
   async run() {
     const pageSize = 100;
-    const maxPages = 20;
     const leads = [];
     let nextToken;
-    for (let page = 0; page < maxPages; page++) {
+    for (;;) {
       const {
         data = [], metaData,
       } = await this.leadboxer.listLeads({
