@@ -1,0 +1,17 @@
+{
+  "name": "@pipedream/esignly",
+  "version": "0.0.1",
+  "description": "Pipedream eSignly Components",
+  "main": "esignly.app.mjs",
+  "type": "module",
+  "keywords": [
+    "pipedream",
+    "esignly",
+    "esignature"
+  ],
+  "homepage": "https://github.com/PipedreamHQ/pipedream/tree/master/components/esignly",
+  "author": "eSignly <help@esignly.com>",
+  "dependencies": {
+    "@pipedream/platform": "^1.0.0"
+  }
+}
