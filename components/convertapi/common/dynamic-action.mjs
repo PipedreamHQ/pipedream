@@ -1,5 +1,5 @@
 import FormData from "form-data";
-import { getFileStreamAndMetadata } from "@pipedream/platform";
+import { ConfigurationError, getFileStreamAndMetadata } from "@pipedream/platform";
 import { saveFiles } from "./utils.mjs";
 import convertapi from "../convertapi.app.mjs";
 
@@ -136,7 +136,7 @@ export function convertAction({
     annotations: {
       destructiveHint: false,
       openWorldHint: true,
-      readOnlyHint: true,
+      readOnlyHint: false,
     },
     type: "action",
     ai: "optimized",
@@ -269,7 +269,7 @@ export function convertAction({
       const missingRequired = ((schema && schema.required) || [])
         .filter((name) => !INTERNAL_PARAMS.has(name) && !appended.has(name));
       if (missingRequired.length) {
-        throw new Error(`Missing required input: ${missingRequired.join(", ")}. Provide a file (URL or /tmp path) or a value for each.`);
+        throw new ConfigurationError(`Missing required input: ${missingRequired.join(", ")}. Provide a file (URL or /tmp path) or a value for each.`);
       }
 
       const { Files } = await this.convertapi.convertFileToFormat({
