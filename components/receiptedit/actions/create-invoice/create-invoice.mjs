@@ -201,25 +201,28 @@ export default {
       }
       : undefined;
 
-    const data = compact({
+    // Explicit props win over Additional Fields, but unset props must not erase them.
+    const data = {
       ...extra,
-      document_type: this.documentType,
-      layout: this.layout,
-      format: this.format,
-      language: this.language,
-      currency: this.currency,
-      number: this.number,
-      date: this.date,
-      due_date: this.dueDate,
-      tax_rate: parseNumber(this.taxRate, "Tax Rate"),
-      tax_label: this.taxLabel,
-      notes: this.notes,
-      payment_details: this.paymentDetails,
-      seller,
-      buyer,
-      items: parseItems(this.items),
-      einvoice,
-    });
+      ...compact({
+        document_type: this.documentType,
+        layout: this.layout,
+        format: this.format,
+        language: this.language,
+        currency: this.currency,
+        number: this.number,
+        date: this.date,
+        due_date: this.dueDate,
+        tax_rate: parseNumber(this.taxRate, "Tax Rate"),
+        tax_label: this.taxLabel,
+        notes: this.notes,
+        payment_details: this.paymentDetails,
+        seller,
+        buyer,
+        items: parseItems(this.items),
+        einvoice,
+      }),
+    };
 
     const response = await this.app.createDocument({
       $,

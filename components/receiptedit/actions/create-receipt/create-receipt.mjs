@@ -174,26 +174,29 @@ export default {
       ...parseObject(extra.buyer),
     });
 
-    const data = compact({
+    // Explicit props win over Additional Fields, but unset props must not erase them.
+    const data = {
       ...extra,
-      document_type: this.documentType,
-      layout: this.layout,
-      format: this.format,
-      language: this.language,
-      currency: this.currency,
-      number: this.number,
-      date: this.date,
-      time: this.time,
-      tax_rate: parseNumber(this.taxRate, "Tax Rate"),
-      tax_label: this.taxLabel,
-      tip: parseNumber(this.tip, "Tip"),
-      payment_method: this.paymentMethod,
-      amount_paid: parseNumber(this.amountPaid, "Amount Paid"),
-      notes: this.notes,
-      seller,
-      buyer,
-      items: parseItems(this.items),
-    });
+      ...compact({
+        document_type: this.documentType,
+        layout: this.layout,
+        format: this.format,
+        language: this.language,
+        currency: this.currency,
+        number: this.number,
+        date: this.date,
+        time: this.time,
+        tax_rate: parseNumber(this.taxRate, "Tax Rate"),
+        tax_label: this.taxLabel,
+        tip: parseNumber(this.tip, "Tip"),
+        payment_method: this.paymentMethod,
+        amount_paid: parseNumber(this.amountPaid, "Amount Paid"),
+        notes: this.notes,
+        seller,
+        buyer,
+        items: parseItems(this.items),
+      }),
+    };
 
     const response = await this.app.createDocument({
       $,
