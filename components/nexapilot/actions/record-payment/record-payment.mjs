@@ -1,3 +1,4 @@
+import { parsePositiveAmount } from "../../common/utils.mjs";
 import nexapilot from "../../nexapilot.app.mjs";
 
 export default {
@@ -44,18 +45,19 @@ export default {
     },
   },
   async run({ $ }) {
+    const amount = parsePositiveAmount(this.amount, "Amount Received");
     const response = await this.nexapilot.recordPayment({
       $,
       data: {
         invoice_id: this.invoiceId,
-        amount: Number(this.amount),
+        amount,
         paid_at: this.paidAt,
         method: this.method,
         note: this.note,
       },
     });
 
-    $.export("$summary", `Recorded payment of ${this.amount} for invoice ${this.invoiceId}`);
+    $.export("$summary", `Recorded payment of ${amount} for invoice ${this.invoiceId}`);
     return response;
   },
 };

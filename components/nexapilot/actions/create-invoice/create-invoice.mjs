@@ -1,4 +1,5 @@
 import { CURRENCY_OPTIONS } from "../../common/constants.mjs";
+import { parsePositiveAmount } from "../../common/utils.mjs";
 import nexapilot from "../../nexapilot.app.mjs";
 
 export default {
@@ -62,12 +63,13 @@ export default {
     },
   },
   async run({ $ }) {
+    const amount = parsePositiveAmount(this.amount, "Total Amount");
     const response = await this.nexapilot.createInvoice({
       $,
       data: {
         customer_id: this.customerId,
         number: this.number,
-        amount: Number(this.amount),
+        amount,
         due_date: this.dueDate,
         issue_date: this.issueDate,
         currency: this.currency,
@@ -76,7 +78,7 @@ export default {
       },
     });
 
-    $.export("$summary", `Successfully created invoice "${this.number}"`);
+    $.export("$summary", `Successfully created invoice "${this.number}" (${amount})`);
     return response;
   },
 };
