@@ -13,7 +13,7 @@ export default {
     contactId: {
       type: "string",
       label: "Contact ID",
-      description: "Search for a contact or provide a custom contact ID",
+      description: "The ID of the contact, e.g. `ocQHyuzHvysMo5N5VsXc`. Use **List Contact ID Options** with a name, email or phone number as the query to find it (the `value` field).",
       useQuery: true,
       async options({ query }) {
         const { contacts } = await this.searchContacts({
@@ -48,6 +48,29 @@ export default {
           value,
         })) || [];
       },
+    },
+    workflowId: {
+      type: "string",
+      label: "Workflow ID",
+      description: "The ID of the workflow, e.g. `78559bb3-b920-461e-b010-7b2a2816d2a9`. Use **List Workflow ID Options** to find it (the `value` field).",
+      async options() {
+        const { workflows } = await this.listWorkflows({
+          params: {
+            locationId: this.getLocationId(),
+          },
+        });
+        return workflows?.map(({
+          id: value, name: label,
+        }) => ({
+          label,
+          value,
+        })) || [];
+      },
+    },
+    tags: {
+      type: "string[]",
+      label: "Tags",
+      description: "One or more tag names, e.g. `customer`. Tags are matched by name.",
     },
   },
   methods: {
@@ -119,6 +142,48 @@ export default {
       return this._makeRequest({
         method: "POST",
         url: `/contacts/${contactId}/campaigns/${campaignId}`,
+        ...args,
+      });
+    },
+    listWorkflows(args = {}) {
+      return this._makeRequest({
+        url: "/workflows/",
+        ...args,
+      });
+    },
+    addTagsToContact({
+      contactId, ...args
+    }) {
+      return this._makeRequest({
+        method: "POST",
+        url: `/contacts/${contactId}/tags`,
+        ...args,
+      });
+    },
+    removeTagsFromContact({
+      contactId, ...args
+    }) {
+      return this._makeRequest({
+        method: "DELETE",
+        url: `/contacts/${contactId}/tags`,
+        ...args,
+      });
+    },
+    addContactToWorkflow({
+      contactId, workflowId, ...args
+    }) {
+      return this._makeRequest({
+        method: "POST",
+        url: `/contacts/${contactId}/workflow/${workflowId}`,
+        ...args,
+      });
+    },
+    removeContactFromWorkflow({
+      contactId, workflowId, ...args
+    }) {
+      return this._makeRequest({
+        method: "DELETE",
+        url: `/contacts/${contactId}/workflow/${workflowId}`,
         ...args,
       });
     },
