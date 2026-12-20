@@ -125,7 +125,8 @@ export default defineApp({
         "application/feed+json",
         "application/json",
       ];
-      return acceptedJsonFeedMimes.includes(response?.contentType?.toLowerCase());
+      const mime = response?.contentType?.split(";")[0]?.trim();
+      return acceptedJsonFeedMimes.includes(mime?.toLowerCase());
     },
     async parseJSONFeed(stream: ReadStream): Promise<Item[]> {
       const buffer = await new Promise<Buffer>((resolve, reject) => {
