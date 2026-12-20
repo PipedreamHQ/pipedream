@@ -7,12 +7,12 @@ export default {
     query: {
       type: "string",
       label: "Query",
-      description: "What to search for, in keywords or plain language",
+      description: "What to search for, in keywords or plain language. Example: `latest EU AI Act guidance`",
     },
     scope: {
       type: "string",
       label: "Scope",
-      description: "The data set to search. Leave empty for the default, `web`. [See the documentation](https://docs.seltz.ai/data/data-concepts)",
+      description: "The data set to search. Leave empty for the default, `web`. Example: `news`. [See the documentation](https://docs.seltz.ai/data/data-concepts)",
       options: [
         "web",
         "news",
@@ -45,7 +45,7 @@ export default {
      * @param {object} opts - Request options, with the request body in `data`
      * @returns {Promise<object>} The search response, with `documents`
      */
-    search(opts = {}) {
+    searchDocuments(opts = {}) {
       return this._makeRequest({
         method: "POST",
         path: "/search",
@@ -69,7 +69,7 @@ export default {
      * @param {object} opts - Request options, with the request body in `data`
      * @returns {Promise<object>} The answer response, with `answer` and `citations`
      */
-    answer(opts = {}) {
+    answerQuestion(opts = {}) {
       return this._makeRequest({
         method: "POST",
         path: "/answer",

@@ -6,6 +6,7 @@ export default {
   description: "Search the web with Seltz and get back documents with their content. [See the documentation](https://docs.seltz.ai/api-reference/search)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -28,7 +29,7 @@ export default {
     maxResults: {
       type: "integer",
       label: "Max Results",
-      description: "Maximum number of documents to return. Defaults to `10`.",
+      description: "Maximum number of documents to return. Defaults to `10`. Example: `5`",
       optional: true,
       min: 1,
     },
@@ -41,25 +42,25 @@ export default {
     toDate: {
       type: "string",
       label: "To Date",
-      description: "Only results published on or before this point, in the same formats as **From Date**",
+      description: "Only results published on or before this point, in the same formats as **From Date**. Example: `2025-12-31`",
       optional: true,
     },
     includeDomains: {
       type: "string[]",
       label: "Include Domains",
-      description: "Return only results from these domains, such as `example.com`",
+      description: "Return only results from these domains. Example: `[\"wikipedia.org\", \"arxiv.org\"]`",
       optional: true,
     },
     excludeDomains: {
       type: "string[]",
       label: "Exclude Domains",
-      description: "Leave out results from these domains",
+      description: "Leave out results from these domains. Example: `[\"reddit.com\"]`",
       optional: true,
     },
     tier: {
       type: "string",
       label: "Tier",
-      description: "`pro` (the default) adds a ranking stage for higher precision, `base` is faster",
+      description: "`pro` (the default) adds a ranking stage for higher precision, `base` is faster. Example: `base`",
       options: [
         "pro",
         "base",
@@ -68,7 +69,7 @@ export default {
     },
   },
   async run({ $ }) {
-    const response = await this.seltz.search({
+    const response = await this.seltz.searchDocuments({
       $,
       data: {
         query: this.query,

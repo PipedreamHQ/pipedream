@@ -6,6 +6,7 @@ export default {
   description: "Get an answer to a question, grounded in Seltz search, with citations. [See the documentation](https://docs.seltz.ai/api-reference/answer)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -14,9 +15,12 @@ export default {
   props: {
     seltz,
     query: {
-      type: "string",
+      propDefinition: [
+        seltz,
+        "query",
+      ],
       label: "Question",
-      description: "The question to answer, in plain language",
+      description: "The question to answer, in plain language. Example: `What did the EU AI Act require of model providers in 2025?`",
     },
     scope: {
       propDefinition: [
@@ -27,12 +31,12 @@ export default {
     systemPrompt: {
       type: "string",
       label: "System Prompt",
-      description: "Steer the tone, voice or format of the answer. Grounding and citations still apply.",
+      description: "Steer the tone, voice or format of the answer. Grounding and citations still apply. Example: `Answer in three bullet points for a non-technical reader.`",
       optional: true,
     },
   },
   async run({ $ }) {
-    const response = await this.seltz.answer({
+    const response = await this.seltz.answerQuestion({
       $,
       data: {
         query: this.query,
