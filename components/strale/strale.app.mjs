@@ -3,7 +3,7 @@ import { axios } from "@pipedream/platform";
 export default {
   type: "app",
   app: "strale",
-  description: "Strale is a library of pay-per-call tools for AI agents — company records, compliance screening, VAT and identifier validation, document extraction and web reading. Call a tool by slug, or describe the job and let Strale match one. [See the documentation](https://strale.dev/docs)",
+  description: "Hundreds of pay-per-call tools for agents: company records, screening, validation, web reading. [See the documentation](https://strale.io/docs)",
   propDefinitions: {
     task: {
       type: "string",
@@ -13,7 +13,7 @@ export default {
     capabilitySlug: {
       type: "string",
       label: "Capability Slug",
-      description: "The slug of the capability to execute (e.g. `swedish-company-data`, `vat-validate`, `email-validate`). [See the catalog](https://strale.dev).",
+      description: "The slug of the capability to execute (e.g. `swedish-company-data`, `vat-validate`, `email-validate`). [See the catalog](https://strale.io/tools).",
     },
     inputs: {
       type: "object",
