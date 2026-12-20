@@ -12,6 +12,7 @@ export default {
     readOnlyHint: false,
   },
   type: "action",
+  ai: "optimized",
   props: {
     ...common.props,
     contactId: {
@@ -25,7 +26,6 @@ export default {
         common.props.app,
         "workflowId",
       ],
-      description: "The ID of the workflow to add the contact to",
     },
     eventStartTime: {
       type: "string",

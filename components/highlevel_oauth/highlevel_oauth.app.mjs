@@ -13,7 +13,7 @@ export default {
     contactId: {
       type: "string",
       label: "Contact ID",
-      description: "Search for a contact or provide a custom contact ID",
+      description: "The ID of the contact, e.g. `ocQHyuzHvysMo5N5VsXc`. Use **List Contact ID Options** with a name, email or phone number as the query to find it (the `value` field).",
       useQuery: true,
       async options({ query }) {
         const { contacts } = await this.searchContacts({
@@ -52,7 +52,7 @@ export default {
     workflowId: {
       type: "string",
       label: "Workflow ID",
-      description: "The ID of the workflow. Select a workflow or provide a workflow ID.",
+      description: "The ID of the workflow, e.g. `78559bb3-b920-461e-b010-7b2a2816d2a9`. Use **List Workflow ID Options** to find it (the `value` field).",
       async options() {
         const { workflows } = await this.listWorkflows({
           params: {
