@@ -1,0 +1,20 @@
+{
+  "name": "@pipedream/nexapilot",
+  "version": "0.0.1",
+  "description": "Pipedream NexaPilot Components",
+  "main": "nexapilot.app.mjs",
+  "keywords": [
+    "pipedream",
+    "nexapilot",
+    "accounts-receivable",
+    "invoicing"
+  ],
+  "homepage": "https://pipedream.com/apps/nexapilot",
+  "author": "Ömer Faruk Duran <omer@nexapilot.xyz> (https://nexapilot.xyz)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^3.1.1"
+  }
+}
