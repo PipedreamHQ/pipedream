@@ -4,7 +4,8 @@ export default {
   name: "Execute Capability",
   version: "0.0.2",
   key: "strale-execute-capability",
-  description: "Execute a specific Strale capability by slug with the provided inputs. Returns structured results with the provenance of the data returned. [See the documentation](https://strale.dev/docs)",
+  description: "Execute a specific Strale capability by slug with the provided inputs. Returns structured data with its source and an audit record. [See the documentation](https://strale.io/docs)",
+  ai: "optimized",
   type: "action",
   annotations: {
     readOnlyHint: false,
