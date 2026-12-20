@@ -4,8 +4,8 @@ import {
 import { defineApp } from "@pipedream/types";
 import axios from "axios";
 import FeedParser, { Item } from "feedparser";
-import { ReadStream } from "fs";
 import hash from "object-hash";
+import { Readable } from "stream";
 
 export default defineApp({
   type: "app",
@@ -78,7 +78,7 @@ export default defineApp({
         contentType: res.headers["content-type"],
       };
     },
-    async parseFeed(stream: ReadStream): Promise<Item[]> {
+    async parseFeed(stream: Readable): Promise<Item[]> {
       const feedparser = new FeedParser({
         addmeta: true,
       });
@@ -128,14 +128,18 @@ export default defineApp({
       const mime = response?.contentType?.split(";")[0]?.trim();
       return acceptedJsonFeedMimes.includes(mime?.toLowerCase());
     },
-    async parseJSONFeed(stream: ReadStream): Promise<Item[]> {
+    async parseJSONFeed(stream: Readable): Promise<Item[]> {
       const buffer = await new Promise<Buffer>((resolve, reject) => {
         const _buf = [];
         stream.on("data", (chunk) => _buf.push(chunk));
         stream.on("end", () => resolve(Buffer.concat(_buf)));
         stream.on("error", (err) => reject(err));
       });
-      const contentString = buffer.toString();
+      const contentString = buffer.toString().trimStart();
+      // Some RSS servers send XML with a JSON Content-Type. Replay the original bytes.
+      if (contentString.startsWith("<")) {
+        return this.parseFeed(Readable.from([buffer]));
+      }
       const feed = JSON.parse(contentString);
       return feed?.items || [];
     },
