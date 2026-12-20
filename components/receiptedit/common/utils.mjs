@@ -1,10 +1,4 @@
-import {
-  ConfigurationError, getFileStream,
-} from "@pipedream/platform";
-import {
-  createWriteStream, existsSync,
-} from "fs";
-import { pipeline } from "stream/promises";
+import { ConfigurationError } from "@pipedream/platform";
 
 export function parseObject(value) {
   if (value === undefined || value === null || value === "") {
@@ -106,52 +100,26 @@ export async function readStreamToBuffer(stream, maxBytes) {
   return Buffer.concat(chunks);
 }
 
-/** Picks a `/tmp` path for the file name that does not overwrite an earlier file. */
-export function freeTmpPath(fileName) {
+/** Splits a file name into a safe base name and extension, e.g. `invoice-INV-1001` and `.pdf`. */
+export function splitFileName(fileName) {
   const safeName = String(fileName || "document.pdf").replace(/[^\w.-]+/g, "-");
   const dot = safeName.lastIndexOf(".");
-  const base = dot > 0
-    ? safeName.slice(0, dot)
-    : safeName;
-  const ext = dot > 0
-    ? safeName.slice(dot)
-    : "";
-  let filePath = `/tmp/${safeName}`;
-  for (let n = 2; existsSync(filePath); n += 1) {
-    filePath = `/tmp/${base}-${n}${ext}`;
-  }
-  return filePath;
+  return {
+    base: dot > 0
+      ? safeName.slice(0, dot)
+      : safeName,
+    ext: dot > 0
+      ? safeName.slice(dot)
+      : "",
+  };
 }
 
-/** Downloads a file to `/tmp` and returns its path. */
-export async function downloadToTmp(url, fileName) {
-  const filePath = freeTmpPath(fileName);
-  const stream = await getFileStream(url);
-  await pipeline(stream, createWriteStream(filePath));
-  return filePath;
-}
-
-/**
- * Saves a created document to `/tmp`. When the download fails, the document still exists,
- * so the API response is kept and the error is returned next to it instead of failing the step.
- */
-export async function saveCreatedDocument($, response) {
-  const totals = response.totals || {};
+/** One line summary for a created document, with a hint when it could not be saved to `/tmp`. */
+export function createdDocumentSummary(result) {
+  const totals = result.totals || {};
   const total = `total ${totals.total} ${totals.currency || ""}`.trim();
-  try {
-    const filePath = await downloadToTmp(response.download_url, response.file_name);
-    $.export("$summary", `Successfully created ${response.file_name} (${total})`);
-    return {
-      ...response,
-      filePath,
-    };
-  } catch (error) {
-    const reason = error?.message || String(error);
-    $.export("$summary", `Created ${response.file_name} (document ${response.document_id}, ${total}), but could not save it to /tmp: ${reason}. Use \`download_url\` (valid 24 hours) to get the file.`);
-    return {
-      ...response,
-      filePath: null,
-      downloadError: reason,
-    };
+  if (result.downloadError) {
+    return `Created ${result.file_name} (document ${result.document_id}, ${total}), but could not save it to /tmp: ${result.downloadError}. Use \`download_url\` (valid 24 hours) to get the file.`;
   }
+  return `Successfully created ${result.file_name} (${total})`;
 }

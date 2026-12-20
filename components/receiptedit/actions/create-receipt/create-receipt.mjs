@@ -1,6 +1,6 @@
 import app from "../../receiptedit.app.mjs";
 import {
-  asObject, compact, mergeParty, parseItems, parseNumber, saveCreatedDocument,
+  asObject, compact, createdDocumentSummary, mergeParty, parseItems, parseNumber,
 } from "../../common/utils.mjs";
 
 export default {
@@ -205,6 +205,8 @@ export default {
       data,
       idempotencyKey: this.idempotencyKey,
     });
-    return saveCreatedDocument($, response);
+    const result = await this.app.saveDocumentToTmp(response);
+    $.export("$summary", createdDocumentSummary(result));
+    return result;
   },
 };

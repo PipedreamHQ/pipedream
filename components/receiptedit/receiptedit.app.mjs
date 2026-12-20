@@ -1,5 +1,11 @@
-import { axios } from "@pipedream/platform";
+import {
+  axios, getFileStream,
+} from "@pipedream/platform";
 import { randomUUID } from "crypto";
+import {
+  createWriteStream, existsSync,
+} from "fs";
+import { pipeline } from "stream/promises";
 import {
   BASE_URL,
   FORMATS,
@@ -9,6 +15,7 @@ import {
   RECEIPT_DOCUMENT_TYPES,
   RECEIPT_LAYOUTS,
 } from "./common/constants.mjs";
+import { splitFileName } from "./common/utils.mjs";
 
 export default {
   type: "app",
@@ -222,6 +229,33 @@ export default {
         maxBodyLength: Infinity,
         ...opts,
       });
+    },
+    async downloadToTmp(url, fileName) {
+      const {
+        base, ext,
+      } = splitFileName(fileName);
+      let filePath = `/tmp/${base}${ext}`;
+      for (let n = 2; existsSync(filePath); n += 1) {
+        filePath = `/tmp/${base}-${n}${ext}`;
+      }
+      const stream = await getFileStream(url);
+      await pipeline(stream, createWriteStream(filePath));
+      return filePath;
+    },
+    async saveDocumentToTmp(response) {
+      // The document already exists. If the download fails, keep the response and report why.
+      try {
+        return {
+          ...response,
+          filePath: await this.downloadToTmp(response.download_url, response.file_name),
+        };
+      } catch (error) {
+        return {
+          ...response,
+          filePath: null,
+          downloadError: error?.message || String(error),
+        };
+      }
     },
   },
 };
