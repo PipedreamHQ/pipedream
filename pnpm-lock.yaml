@@ -14317,6 +14317,12 @@ importers:
 
   components/sellsy: {}
 
+  components/seltz:
+    dependencies:
+      '@pipedream/platform':
+        specifier: ^3.0.3
+        version: 3.4.0
+
   components/selzy:
     dependencies:
       '@pipedream/platform':
