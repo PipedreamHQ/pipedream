@@ -12,6 +12,7 @@ export default {
     + " [See the documentation](https://receiptedit.com/developers)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

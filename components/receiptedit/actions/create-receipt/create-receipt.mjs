@@ -1,9 +1,6 @@
 import app from "../../receiptedit.app.mjs";
 import {
-  RECEIPT_DOCUMENT_TYPES, RECEIPT_LAYOUTS,
-} from "../../common/constants.mjs";
-import {
-  compact, parseItems, parseNumber, parseObject, party,
+  asObject, compact, mergeParty, parseItems, parseNumber, saveCreatedDocument,
 } from "../../common/utils.mjs";
 
 export default {
@@ -12,10 +9,12 @@ export default {
   description: "Makes a sales receipt, donation receipt or rent receipt for your own business as a PDF or PNG, in a thermal (till roll) or simple layout, and saves it to `/tmp` for later steps (email, cloud storage)."
     + " Needs a free API key (300 documents a month). Business names that match a brand from the ReceiptEdit template catalog are refused."
     + " Returns `download_url` (valid 24 hours), `filePath` in `/tmp`, `totals` and `document_id`."
+    + " If the file cannot be saved to `/tmp`, the document is still created: `filePath` is null and `downloadError` says why."
     + " Example: seller `Elm Street Bakehouse`, items [`{\"description\": \"Sourdough loaf\", \"quantity\": 2, \"unit_price\": 6.5}`], tax rate `8.25`, payment method `Card`."
     + " [See the documentation](https://receiptedit.com/developers/receipt-api)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -24,18 +23,24 @@ export default {
   props: {
     app,
     documentType: {
-      type: "string",
-      label: "Document Type",
-      description: "Defaults to `receipt`.",
-      options: RECEIPT_DOCUMENT_TYPES,
-      optional: true,
+      propDefinition: [
+        app,
+        "documentType",
+        () => ({
+          kind: "receipt",
+        }),
+      ],
+      description: "The kind of receipt, e.g. `donation_receipt`. Defaults to `receipt`.",
     },
     layout: {
-      type: "string",
-      label: "Layout",
-      description: "`thermal` looks like a till roll receipt, `simple` is a page. Defaults to `thermal`.",
-      options: RECEIPT_LAYOUTS,
-      optional: true,
+      propDefinition: [
+        app,
+        "layout",
+        () => ({
+          kind: "receipt",
+        }),
+      ],
+      description: "Look of the receipt, e.g. `simple`. `thermal` looks like a till roll receipt, `simple` is a page. Defaults to `thermal`.",
     },
     sellerName: {
       propDefinition: [
@@ -158,20 +163,16 @@ export default {
     },
   },
   async run({ $ }) {
-    const extra = parseObject(this.additionalFields) || {};
-    const seller = {
-      ...party({
-        name: this.sellerName,
-        address: this.sellerAddress,
-        tax_id: this.sellerTaxId,
-      }),
-      ...parseObject(extra.seller),
-    };
-    const buyer = party({
-      ...party({
-        name: this.buyerName,
-      }),
-      ...parseObject(extra.buyer),
+    const extra = asObject(this.additionalFields);
+    // Explicit props win over the same fields in Additional Fields;
+    // extra fields such as `street` stay.
+    const seller = mergeParty(extra.seller, {
+      name: this.sellerName,
+      address: this.sellerAddress,
+      tax_id: this.sellerTaxId,
+    });
+    const buyer = mergeParty(extra.buyer, {
+      name: this.buyerName,
     });
 
     // Explicit props win over Additional Fields, but unset props must not erase them.
@@ -204,12 +205,6 @@ export default {
       data,
       idempotencyKey: this.idempotencyKey,
     });
-    const filePath = await this.app.downloadToTmp(response.download_url, response.file_name);
-
-    $.export("$summary", `Successfully created ${response.file_name} (total ${response.totals?.total} ${response.totals?.currency || ""})`.trim());
-    return {
-      ...response,
-      filePath,
-    };
+    return saveCreatedDocument($, response);
   },
 };

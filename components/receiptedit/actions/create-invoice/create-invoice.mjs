@@ -1,9 +1,7 @@
 import app from "../../receiptedit.app.mjs";
+import { EINVOICE_FORMATS } from "../../common/constants.mjs";
 import {
-  EINVOICE_FORMATS, INVOICE_DOCUMENT_TYPES, INVOICE_LAYOUTS,
-} from "../../common/constants.mjs";
-import {
-  compact, parseItems, parseNumber, parseObject, party,
+  asObject, compact, mergeParty, parseItems, parseNumber, saveCreatedDocument,
 } from "../../common/utils.mjs";
 
 export default {
@@ -13,10 +11,12 @@ export default {
     + " Can also make EU e-invoices: Factur-X or ZUGFeRD PDFs, or XRechnung and Peppol BIS XML, checked against the official EN 16931 rules."
     + " Needs a free API key (300 documents a month). Business names that match a brand from the ReceiptEdit template catalog are refused."
     + " Returns `download_url` (valid 24 hours), `filePath` in `/tmp`, `totals` and `document_id`."
+    + " If the file cannot be saved to `/tmp`, the document is still created: `filePath` is null and `downloadError` says why."
     + " Example: seller `Northwind Studio`, items [`{\"description\": \"Logo design\", \"quantity\": 1, \"unit_price\": 450}`], tax rate `8.25` makes a one line invoice with tax."
     + " [See the documentation](https://receiptedit.com/developers/invoice-api)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -25,18 +25,24 @@ export default {
   props: {
     app,
     documentType: {
-      type: "string",
-      label: "Document Type",
-      description: "Quotes, estimates, proforma invoices and purchase orders print no balance; packing slips print no prices. Defaults to `invoice`.",
-      options: INVOICE_DOCUMENT_TYPES,
-      optional: true,
+      propDefinition: [
+        app,
+        "documentType",
+        () => ({
+          kind: "invoice",
+        }),
+      ],
+      description: "The kind of document, e.g. `quote` or `credit_note`. Quotes, estimates, proforma invoices and purchase orders print no balance; packing slips print no prices. Defaults to `invoice`.",
     },
     layout: {
-      type: "string",
-      label: "Layout",
-      description: "Look of the document. Defaults to `classic`.",
-      options: INVOICE_LAYOUTS,
-      optional: true,
+      propDefinition: [
+        app,
+        "layout",
+        () => ({
+          kind: "invoice",
+        }),
+      ],
+      description: "Look of the document, e.g. `modern`. Defaults to `classic`.",
     },
     sellerName: {
       propDefinition: [
@@ -143,13 +149,13 @@ export default {
     paymentDetails: {
       type: "string",
       label: "Payment Details",
-      description: "How to pay, up to 500 characters, e.g. bank details.",
+      description: "How to pay, up to 500 characters, e.g. `Bank transfer to IBAN DE02 1203 0000 0000 2020 51, reference INV-1001`.",
       optional: true,
     },
     einvoiceFormat: {
       type: "string",
       label: "E-Invoice Format",
-      description: "Makes an EU e-invoice instead of a plain file. E-invoices need net prices, a number, a date, and the seller and buyer `street`, `city`, `postal_code` and `country` (pass them as `seller` and `buyer` objects in Additional Fields). XRechnung also needs `einvoice.buyer_reference` and `einvoice.payment`.",
+      description: "Makes an EU e-invoice instead of a plain file, e.g. `xrechnung` or `facturx`. E-invoices need net prices, a number, a date, and the seller and buyer `street`, `city`, `postal_code` and `country` (pass them as `seller` and `buyer` objects in Additional Fields). XRechnung also needs `einvoice.buyer_reference` and `einvoice.payment`.",
       options: EINVOICE_FORMATS,
       optional: true,
     },
@@ -172,27 +178,23 @@ export default {
     },
   },
   async run({ $ }) {
-    const extra = parseObject(this.additionalFields) || {};
-    const seller = {
-      ...party({
-        name: this.sellerName,
-        address: this.sellerAddress,
-        email: this.sellerEmail,
-        tax_id: this.sellerTaxId,
-      }),
-      ...parseObject(extra.seller),
-    };
-    const buyer = party({
-      ...party({
-        name: this.buyerName,
-        address: this.buyerAddress,
-        email: this.buyerEmail,
-      }),
-      ...parseObject(extra.buyer),
+    const extra = asObject(this.additionalFields);
+    // Explicit props win over the same fields in Additional Fields;
+    // extra fields such as `street` stay.
+    const seller = mergeParty(extra.seller, {
+      name: this.sellerName,
+      address: this.sellerAddress,
+      email: this.sellerEmail,
+      tax_id: this.sellerTaxId,
+    });
+    const buyer = mergeParty(extra.buyer, {
+      name: this.buyerName,
+      address: this.buyerAddress,
+      email: this.buyerEmail,
     });
     const einvoice = this.einvoiceFormat || extra.einvoice
       ? {
-        ...parseObject(extra.einvoice),
+        ...asObject(extra.einvoice),
         ...(this.einvoiceFormat
           ? {
             format: this.einvoiceFormat,
@@ -230,12 +232,6 @@ export default {
       data,
       idempotencyKey: this.idempotencyKey,
     });
-    const filePath = await this.app.downloadToTmp(response.download_url, response.file_name);
-
-    $.export("$summary", `Successfully created ${response.file_name} (total ${response.totals?.total} ${response.totals?.currency || ""})`.trim());
-    return {
-      ...response,
-      filePath,
-    };
+    return saveCreatedDocument($, response);
   },
 };

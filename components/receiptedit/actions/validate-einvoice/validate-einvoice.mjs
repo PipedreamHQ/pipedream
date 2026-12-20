@@ -1,20 +1,8 @@
 import { getFileStream } from "@pipedream/platform";
 import app from "../../receiptedit.app.mjs";
+import { readStreamToBuffer } from "../../common/utils.mjs";
 
 const MAX_BYTES = 10 * 1024 * 1024;
-
-async function readStream(stream) {
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of stream) {
-    size += chunk.length;
-    if (size > MAX_BYTES) {
-      throw new Error("The file is larger than 10 MB.");
-    }
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
-}
 
 export default {
   key: "receiptedit-validate-einvoice",
@@ -27,6 +15,7 @@ export default {
     + " [See the documentation](https://receiptedit.com/e-invoice-validator)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -38,6 +27,7 @@ export default {
       type: "string",
       label: "File Path or URL",
       description: "The e-invoice file: a path in `/tmp` (e.g. `/tmp/invoice.xml`) or a public URL to an XML or PDF file.",
+      format: "file-ref",
     },
     syncDir: {
       type: "dir",
@@ -47,7 +37,7 @@ export default {
     },
   },
   async run({ $ }) {
-    const data = await readStream(await getFileStream(this.file));
+    const data = await readStreamToBuffer(await getFileStream(this.file), MAX_BYTES);
     const isPdf = data.subarray(0, 4).toString("latin1") === "%PDF";
     const response = await this.app.validateEInvoice({
       $,

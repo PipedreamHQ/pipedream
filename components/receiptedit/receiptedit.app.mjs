@@ -1,17 +1,41 @@
-import {
-  axios, getFileStream,
-} from "@pipedream/platform";
+import { axios } from "@pipedream/platform";
 import { randomUUID } from "crypto";
-import { createWriteStream } from "fs";
-import { pipeline } from "stream/promises";
 import {
-  BASE_URL, FORMATS, LANGUAGES,
+  BASE_URL,
+  FORMATS,
+  INVOICE_DOCUMENT_TYPES,
+  INVOICE_LAYOUTS,
+  LANGUAGES,
+  RECEIPT_DOCUMENT_TYPES,
+  RECEIPT_LAYOUTS,
 } from "./common/constants.mjs";
 
 export default {
   type: "app",
   app: "receiptedit",
   propDefinitions: {
+    documentType: {
+      type: "string",
+      label: "Document Type",
+      description: "The kind of document to make, e.g. `invoice` or `receipt`.",
+      optional: true,
+      options({ kind }) {
+        return kind === "receipt"
+          ? RECEIPT_DOCUMENT_TYPES
+          : INVOICE_DOCUMENT_TYPES;
+      },
+    },
+    layout: {
+      type: "string",
+      label: "Layout",
+      description: "Look of the document, e.g. `classic` or `thermal`.",
+      optional: true,
+      options({ kind }) {
+        return kind === "receipt"
+          ? RECEIPT_LAYOUTS
+          : INVOICE_LAYOUTS;
+      },
+    },
     sellerName: {
       type: "string",
       label: "Seller Name",
@@ -44,13 +68,13 @@ export default {
     buyerAddress: {
       type: "string",
       label: "Buyer Address",
-      description: "The customer's address, up to 6 lines separated by `\\n`.",
+      description: "The customer's address, up to 6 lines separated by `\\n`, e.g. `400 Market Street\\nDenver, CO 80202`.",
       optional: true,
     },
     buyerEmail: {
       type: "string",
       label: "Buyer Email",
-      description: "The customer's email, printed on the document.",
+      description: "The customer's email, printed on the document, e.g. `accounts@contoso.example`.",
       optional: true,
     },
     items: {
@@ -79,14 +103,14 @@ export default {
     language: {
       type: "string",
       label: "Language",
-      description: "Language of the printed labels. Your own text prints as sent. Defaults to English.",
+      description: "Language of the printed labels, e.g. `de` for German. Your own text prints as sent. Defaults to `en` (English).",
       optional: true,
       options: LANGUAGES,
     },
     format: {
       type: "string",
       label: "File Format",
-      description: "File to make: `pdf` (default) or `png`.",
+      description: "File to make, e.g. `png`. Defaults to `pdf`.",
       optional: true,
       options: FORMATS,
     },
@@ -117,7 +141,7 @@ export default {
     idempotencyKey: {
       type: "string",
       label: "Idempotency Key",
-      description: "Any unique value, up to 100 characters. Retrying with the same key and body within 24 hours returns the same document and does not count again. A random key is used when empty.",
+      description: "Any unique value, up to 100 characters, e.g. `order-1001`. Retrying with the same key and body within 24 hours returns the same document and does not count again, so set one (for example from your order ID) when the step may be retried. A random key is used when empty.",
       optional: true,
     },
   },
@@ -198,13 +222,6 @@ export default {
         maxBodyLength: Infinity,
         ...opts,
       });
-    },
-    async downloadToTmp(url, fileName) {
-      const safeName = String(fileName || "document.pdf").replace(/[^\w.-]+/g, "-");
-      const filePath = `/tmp/${safeName}`;
-      const stream = await getFileStream(url);
-      await pipeline(stream, createWriteStream(filePath));
-      return filePath;
     },
   },
 };
