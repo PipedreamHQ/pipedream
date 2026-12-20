@@ -1,0 +1,18 @@
+{
+  "name": "@pipedream/receiptedit",
+  "version": "0.1.0",
+  "description": "Pipedream ReceiptEdit Components",
+  "main": "receiptedit.app.mjs",
+  "keywords": [
+    "pipedream",
+    "receiptedit"
+  ],
+  "homepage": "https://pipedream.com/apps/receiptedit",
+  "author": "Pipedream <support@pipedream.com> (https://pipedream.com/)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^3.4.0"
+  }
+}
