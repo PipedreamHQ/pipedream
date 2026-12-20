@@ -4,7 +4,8 @@ export default {
   name: "Search Capabilities",
   version: "0.0.2",
   key: "strale-search-capabilities",
-  description: "Search Strale's catalog of pay-per-call tools using natural language. Returns matching capabilities with their price per call. [See the documentation](https://strale.dev/docs)",
+  description: "Search Strale's catalog of capabilities using natural language. Returns matching capabilities with prices. [See the documentation](https://strale.io/docs)",
+  ai: "optimized",
   type: "action",
   annotations: {
     readOnlyHint: true,
