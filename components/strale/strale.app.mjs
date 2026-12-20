@@ -3,7 +3,7 @@ import { axios } from "@pipedream/platform";
 export default {
   type: "app",
   app: "strale",
-  description: "Strale is the data layer for AI agents — 290+ quality-tested data capabilities including company verification, sanctions screening, VAT validation, invoice extraction, and more. [See the documentation](https://strale.dev/docs)",
+  description: "Hundreds of pay-per-call tools for agents: company records, screening, validation, web reading. [See the documentation](https://strale.io/docs)",
   propDefinitions: {
     task: {
       type: "string",
@@ -13,7 +13,7 @@ export default {
     capabilitySlug: {
       type: "string",
       label: "Capability Slug",
-      description: "The slug of the capability to execute (e.g. `swedish-company-data`, `vat-validate`, `email-validate`). [See the catalog](https://strale.dev).",
+      description: "The slug of the capability to execute (e.g. `swedish-company-data`, `vat-validate`, `email-validate`). [See the catalog](https://strale.io/tools).",
     },
     inputs: {
       type: "object",
@@ -106,14 +106,6 @@ export default {
     listCapabilities(args = {}) {
       return this._makeRequest({
         path: "/v1/capabilities",
-        ...args,
-      });
-    },
-    getQuality({
-      slug, ...args
-    } = {}) {
-      return this._makeRequest({
-        path: `/v1/quality/${slug}`,
         ...args,
       });
     },
