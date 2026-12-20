@@ -4,7 +4,7 @@ import spork from "../../spork.app.mjs";
 export default {
   key: "spork-transform-image",
   name: "Transform Image",
-  description: "Resize, convert, compress, upscale, or watermark an image URL. [See the documentation](https://spork.run/docs/api)",
+  description: "Resize, convert, or compress an image URL. [See the documentation](https://spork.run/docs/api)",
   version: "0.0.1",
   annotations: {
     destructiveHint: false,
@@ -49,6 +49,12 @@ export default {
       propDefinition: [
         spork,
         "store",
+      ],
+    },
+    syncDir: {
+      propDefinition: [
+        spork,
+        "syncDir",
       ],
     },
   },

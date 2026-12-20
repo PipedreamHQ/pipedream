@@ -48,6 +48,12 @@ export default {
         "store",
       ],
     },
+    syncDir: {
+      propDefinition: [
+        spork,
+        "syncDir",
+      ],
+    },
   },
   async run({ $ }) {
     const response = await this.spork.generateImage({

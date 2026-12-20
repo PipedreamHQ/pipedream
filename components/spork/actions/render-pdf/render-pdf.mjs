@@ -53,6 +53,12 @@ export default {
         "store",
       ],
     },
+    syncDir: {
+      propDefinition: [
+        spork,
+        "syncDir",
+      ],
+    },
   },
   async run({ $ }) {
     if (!this.html && !this.url) {
