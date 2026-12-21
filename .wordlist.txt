@@ -1090,3 +1090,11 @@ OpenAPI
 Slack
 Clay
 HubSpot
+spvs
+cik
+oem
+salesforce
+apollo
+stripe
+bulgaria
+b2b
