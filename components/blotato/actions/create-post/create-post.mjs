@@ -4,29 +4,33 @@ export default {
   key: "blotato-create-post",
   name: "Create Post",
   description: "Posts to a social media platform. [See documentation](https://help.blotato.com/api/api-reference/publish-post)",
-  version: "0.0.1",
+  version: "0.1.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: false,
   },
   type: "action",
+  ai: "optimized",
   props: {
     blotato,
     accountId: {
-      type: "string",
-      label: "Account ID",
-      description: "The ID of the connected account for publishing the post",
+      propDefinition: [
+        blotato,
+        "accountId",
+      ],
     },
     text: {
-      type: "string",
-      label: "Text",
-      description: "The main textual content of the post",
+      propDefinition: [
+        blotato,
+        "text",
+      ],
     },
     mediaUrls: {
-      type: "string[]",
-      label: "Media URLs",
-      description: "An array of media URLs attached to the post. The URLs must originate from the blotato.com domain. See the Upload Media section for more info.",
+      propDefinition: [
+        blotato,
+        "mediaUrls",
+      ],
     },
     targetType: {
       type: "string",
@@ -53,10 +57,10 @@ export default {
       optional: true,
     },
     scheduledTime: {
-      type: "string",
-      label: "Scheduled Time",
-      description: "The timestamp (ISO 8601 format: `YYYY-MM-DDTHH:mm:ssZ`) when the post should be published. If not provided, the post will be published immediately.",
-      optional: true,
+      propDefinition: [
+        blotato,
+        "scheduledTime",
+      ],
     },
   },
   async additionalProps() {
@@ -75,6 +79,7 @@ export default {
         type: "string",
         label: "LinkedIn Page ID",
         description: "Optional LinkedIn Page ID",
+        options: async () => this.getPageOptions(),
         optional: true,
       };
       break;
@@ -83,6 +88,7 @@ export default {
         type: "string",
         label: "Facebook Page ID",
         description: "Facebook Page ID",
+        options: async () => this.getPageOptions(),
       };
       props.facebookMediaType = {
         type: "string",
@@ -264,6 +270,22 @@ export default {
     }
 
     return props;
+  },
+  methods: {
+    async getPageOptions() {
+      if (!this.accountId) {
+        return [];
+      }
+      const { items } = await this.blotato.listSubaccounts({
+        accountId: this.accountId,
+      });
+      return items.map(({
+        id, name,
+      }) => ({
+        label: name || id,
+        value: id,
+      }));
+    },
   },
   async run({ $ }) {
     const {
