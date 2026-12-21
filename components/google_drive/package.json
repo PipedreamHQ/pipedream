@@ -12,7 +12,7 @@
   "dependencies": {
     "@googleapis/drive": "^2.3.0",
     "@pipedream/platform": "^3.2.5",
-    "cron-parser": "^4.9.0",
+    "cron-parser": "^5.10.1",
     "google-docs-mustaches": "^1.2.2",
     "got": "13.0.0",
     "lodash": "^4.18.1",
