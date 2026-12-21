@@ -19,17 +19,18 @@ export default {
         blotato,
         "accountId",
       ],
-      reloadProps: true,
     },
     text: {
-      type: "string",
-      label: "Text",
-      description: "The main textual content of the post",
+      propDefinition: [
+        blotato,
+        "text",
+      ],
     },
     mediaUrls: {
-      type: "string[]",
-      label: "Media URLs",
-      description: "An array of media URLs attached to the post. The URLs must originate from the blotato.com domain. See the Upload Media section for more info.",
+      propDefinition: [
+        blotato,
+        "mediaUrls",
+      ],
     },
     targetType: {
       type: "string",
@@ -56,10 +57,10 @@ export default {
       optional: true,
     },
     scheduledTime: {
-      type: "string",
-      label: "Scheduled Time",
-      description: "The timestamp (ISO 8601 format: `YYYY-MM-DDTHH:mm:ssZ`) when the post should be published. If not provided, the post will be published immediately.",
-      optional: true,
+      propDefinition: [
+        blotato,
+        "scheduledTime",
+      ],
     },
   },
   async additionalProps() {
@@ -78,7 +79,7 @@ export default {
         type: "string",
         label: "LinkedIn Page ID",
         description: "Optional LinkedIn Page ID",
-        options: await this.getPageOptions(),
+        options: async () => this.getPageOptions(),
         optional: true,
       };
       break;
@@ -87,7 +88,7 @@ export default {
         type: "string",
         label: "Facebook Page ID",
         description: "Facebook Page ID",
-        options: await this.getPageOptions(),
+        options: async () => this.getPageOptions(),
       };
       props.facebookMediaType = {
         type: "string",
@@ -273,24 +274,17 @@ export default {
   methods: {
     async getPageOptions() {
       if (!this.accountId) {
-        return undefined;
+        return [];
       }
-      try {
-        const { items } = await this.blotato.listSubaccounts({
-          accountId: this.accountId,
-        });
-        return items.length
-          ? items.map(({
-            id, name,
-          }) => ({
-            label: name || id,
-            value: id,
-          }))
-          : undefined;
-      } catch {
-        // Keep the page ID as a text field if the pages can't be loaded
-        return undefined;
-      }
+      const { items } = await this.blotato.listSubaccounts({
+        accountId: this.accountId,
+      });
+      return items.map(({
+        id, name,
+      }) => ({
+        label: name || id,
+        value: id,
+      }));
     },
   },
   async run({ $ }) {

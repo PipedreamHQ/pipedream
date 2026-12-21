@@ -18,6 +18,22 @@ export default {
         }));
       },
     },
+    text: {
+      type: "string",
+      label: "Text",
+      description: "The main textual content of the post, e.g. `Our spring sale starts today`",
+    },
+    mediaUrls: {
+      type: "string[]",
+      label: "Media URLs",
+      description: "An array of media URLs attached to the post, e.g. `[\"https://database.blotato.io/image.jpg\"]`. The URLs must be hosted by Blotato. Use **Upload Media** to get one (the `url` field).",
+    },
+    scheduledTime: {
+      type: "string",
+      label: "Scheduled Time",
+      description: "The ISO 8601 timestamp when the post should be published, e.g. `2027-04-05T10:00:00Z`. If not provided, the post will be published immediately.",
+      optional: true,
+    },
     scheduleId: {
       type: "string",
       label: "Schedule ID",

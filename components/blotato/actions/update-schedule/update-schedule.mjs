@@ -26,20 +26,25 @@ export default {
       ],
     },
     scheduledTime: {
-      type: "string",
-      label: "Scheduled Time",
+      propDefinition: [
+        blotato,
+        "scheduledTime",
+      ],
       description: "The new publish time as an ISO 8601 timestamp in the future, e.g. `2027-04-05T10:00:00Z`. Leave empty to keep the current time.",
-      optional: true,
     },
     text: {
-      type: "string",
-      label: "Text",
+      propDefinition: [
+        blotato,
+        "text",
+      ],
       description: "The new text, e.g. `Our spring sale starts today`. Replaces the current text. Leave empty to keep it.",
       optional: true,
     },
     mediaUrls: {
-      type: "string[]",
-      label: "Media URLs",
+      propDefinition: [
+        blotato,
+        "mediaUrls",
+      ],
       description: "The new media URLs, e.g. `[\"https://database.blotato.io/image.jpg\"]`. Replaces all current media. Use **Upload Media** to get a URL. Leave empty to keep the current media.",
       optional: true,
     },
