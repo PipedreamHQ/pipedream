@@ -8,7 +8,7 @@ on:
 jobs:
   publish-components:
     name: Publish Components to Pipedream Registry
-    runs-on: ubuntu-latest
+    runs-on: Pipedream-Public
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -107,7 +107,7 @@ jobs:
 
   publish-typescript-components:
     name: Publish TypeScript components
-    runs-on: ubuntu-latest
+    runs-on: Pipedream-Public
 
     steps:
       - name: Checkout code
