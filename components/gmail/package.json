@@ -20,7 +20,7 @@
     "@sparticuz/chromium": "^143.0.4",
     "google-auth-library": "^8.7.0",
     "html-to-text": "^9.0.5",
-    "mammoth": "^1.11.0",
+    "mammoth": "^1.12.3",
     "mime": "^3.0.0",
     "nodemailer": "^10.1.4",
     "pdfkit": "^0.17.2",
