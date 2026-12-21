@@ -5,7 +5,7 @@ export default {
   key: "icypeas-email-search",
   name: "Email Search",
   description: "Starts a search for the professional email of a person from their name and company. The search runs asynchronously: pass the returned search ID to the **Get Single Search Result** action to get the email, or use the **New Single Search Result** source, which polls for new results on a timer. [See the documentation](https://api-doc.icypeas.com/reference/email-search)",
-  version: "0.0.2",
+  version: "0.0.3",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

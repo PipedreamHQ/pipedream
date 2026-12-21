@@ -18,12 +18,12 @@ export default {
     firstname: {
       type: "string",
       label: "First Name",
-      description: "The first name of the person. Can be empty if a last name is set.",
+      description: "The first name of the person, e.g. `Jane`. Can be empty if a last name is set.",
     },
     lastname: {
       type: "string",
       label: "Last Name",
-      description: "The last name of the person. Can be empty if a first name is set.",
+      description: "The last name of the person, e.g. `Doe`. Can be empty if a first name is set.",
     },
     _id: {
       type: "string",
