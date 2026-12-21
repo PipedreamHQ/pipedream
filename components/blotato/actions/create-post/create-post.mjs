@@ -4,19 +4,22 @@ export default {
   key: "blotato-create-post",
   name: "Create Post",
   description: "Posts to a social media platform. [See documentation](https://help.blotato.com/api/api-reference/publish-post)",
-  version: "0.0.1",
+  version: "0.1.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: false,
   },
   type: "action",
+  ai: "optimized",
   props: {
     blotato,
     accountId: {
-      type: "string",
-      label: "Account ID",
-      description: "The ID of the connected account for publishing the post",
+      propDefinition: [
+        blotato,
+        "accountId",
+      ],
+      reloadProps: true,
     },
     text: {
       type: "string",
@@ -75,6 +78,7 @@ export default {
         type: "string",
         label: "LinkedIn Page ID",
         description: "Optional LinkedIn Page ID",
+        options: await this.getPageOptions(),
         optional: true,
       };
       break;
@@ -83,6 +87,7 @@ export default {
         type: "string",
         label: "Facebook Page ID",
         description: "Facebook Page ID",
+        options: await this.getPageOptions(),
       };
       props.facebookMediaType = {
         type: "string",
@@ -264,6 +269,29 @@ export default {
     }
 
     return props;
+  },
+  methods: {
+    async getPageOptions() {
+      if (!this.accountId) {
+        return undefined;
+      }
+      try {
+        const { items } = await this.blotato.listSubaccounts({
+          accountId: this.accountId,
+        });
+        return items.length
+          ? items.map(({
+            id, name,
+          }) => ({
+            label: name || id,
+            value: id,
+          }))
+          : undefined;
+      } catch {
+        // Keep the page ID as a text field if the pages can't be loaded
+        return undefined;
+      }
+    },
   },
   async run({ $ }) {
     const {
