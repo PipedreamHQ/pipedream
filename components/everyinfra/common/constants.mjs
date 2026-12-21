@@ -116,7 +116,7 @@ export const SEARCH_TOOLS = [
   "map",
   "crawl",
   "crosscheck",
-  "answer",
+  "harvest",
   "media",
   "similar",
   "suggest",
