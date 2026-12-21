@@ -18,7 +18,7 @@
     "axios": "^1.20.0",
     "js-base64": "^3.7.2",
     "lodash.pickby": "^4.6.0",
-    "mammoth": "^1.11.0",
+    "mammoth": "^1.12.3",
     "md5": "^2.3.0",
     "mime-types": "^2.1.35",
     "pdfkit": "^0.17.2",
