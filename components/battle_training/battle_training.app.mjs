@@ -13,6 +13,7 @@ export default {
     },
     limit: {
       type: "integer",
+      min: 0,
       label: "Limit",
       description: "How many entries to return.",
       optional: true,
