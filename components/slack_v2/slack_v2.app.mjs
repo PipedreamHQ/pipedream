@@ -770,7 +770,11 @@ export default {
       } catch (error) {
         // Only an access failure from the bot means reconnecting could help;
         // transient errors (rate limit, network) are surfaced as-is.
-        const botAccessFailed = constants.FILES_READ_BOT_FALLBACK_ERRORS
+        const botAccessFailed = [
+          ...constants.FILES_READ_BOT_FALLBACK_ERRORS,
+          // canvases the bot can't open
+          "not_visible",
+        ]
           .some((code) => `${error?.data?.error ?? error}`.includes(code));
         if (userError.data.error === "missing_scope") {
           if (!botAccessFailed) {
