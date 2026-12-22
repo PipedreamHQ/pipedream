@@ -1,0 +1,18 @@
+{
+  "name": "@pipedream/aischemagate",
+  "version": "0.0.1",
+  "description": "Pipedream AISchemaGate Components",
+  "main": "aischemagate.app.mjs",
+  "keywords": [
+    "pipedream",
+    "aischemagate"
+  ],
+  "homepage": "https://pipedream.com/apps/aischemagate",
+  "author": "Pipedream <support@pipedream.com> (https://pipedream.com/)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^3.2.5"
+  }
+}
