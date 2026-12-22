@@ -11,7 +11,7 @@ export default {
     + " Filter to a specific network by passing a numeric `networkId` (e.g., `1` for Ethereum, `137` for Polygon)."
     + " Use **Get Networks** to find numeric network IDs."
     + " [See the documentation](https://docs.codex.io/api-reference/queries/filtertokens)",
-  version: "0.0.2",
+  version: "0.1.0",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -82,11 +82,18 @@ export default {
       optional: true,
       default: 0,
     },
+    useAggregatedStats: {
+      type: "boolean",
+      label: "Use Aggregated Stats",
+      description: "When `true`, volume, transaction counts, and buy/sell counts cover all of a token's pools, which can reorder results sorted by volume or trending score. When `false` (default), they cover only the token's top pair. In the results, `trendingScore` is a trending score when this is `true` and a relevance score when `false`. Example: `true` for a token trading on three pools reports the combined volume of all three pools, while `false` reports only its top pair's volume.",
+      optional: true,
+      default: false,
+    },
   },
   async run({ $ }) {
     const QUERY = `
-      query FilterTokens($filters: TokenFilters, $phrase: String, $rankings: [TokenRanking], $limit: Int, $offset: Int) {
-        filterTokens(filters: $filters, phrase: $phrase, rankings: $rankings, limit: $limit, offset: $offset) {
+      query FilterTokens($filters: TokenFilters, $phrase: String, $rankings: [TokenRanking], $limit: Int, $offset: Int, $useAggregatedStats: Boolean) {
+        filterTokens(filters: $filters, phrase: $phrase, rankings: $rankings, limit: $limit, offset: $offset, useAggregatedStats: $useAggregatedStats) {
           results {
             token {
               address
@@ -122,6 +129,7 @@ export default {
       filters,
       limit: this.limit,
       offset: this.offset || 0,
+      useAggregatedStats: this.useAggregatedStats ?? false,
     });
 
     const {
