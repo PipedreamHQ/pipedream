@@ -1,10 +1,11 @@
+import { ConfigurationError } from "@pipedream/platform";
 import app from "../../jira.app.mjs";
 
 export default {
   key: "jira-search-issues-with-jql-post",
   name: "Search Issues with JQL (POST)",
   description: "Searches for issues using JQL with enhanced search capabilities. [See the documentation](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/#api-rest-api-3-search-jql-post)",
-  version: "0.0.11",
+  version: "0.0.12",
   type: "action",
   annotations: {
     readOnlyHint: true,
@@ -22,7 +23,7 @@ export default {
     jql: {
       type: "string",
       label: "JQL Query",
-      description: "The JQL that defines the search. If no JQL expression is provided, all issues are returned. Note: `username` and `userkey` cannot be used as search terms due to privacy reasons. Use `accountId` instead",
+      description: "The JQL that defines the search. It must include a search restriction (for example, `project = KEY` or `created >= -30d`). An `ORDER BY` clause alone is rejected. Note: `username` and `userkey` cannot be used as search terms due to privacy reasons. Use `accountId` instead",
     },
     maxResults: {
       type: "integer",
@@ -100,7 +101,7 @@ export default {
     reconcileIssues: {
       type: "string[]",
       label: "Reconcile Issues",
-      description: "A list of issue IDs or keys to reconcile for read-after-write consistency. This ensures that recently created or updated issues are included in the search results",
+      description: "A list of numeric issue IDs (not issue keys like `PROJ-1`) to reconcile for read-after-write consistency, max 50. Example: `[\"10000\"]`. Use the `id` returned by the **Create Issue** action (or by a search result). This ensures that recently created or updated issues are included in the search results",
       optional: true,
     },
   },
@@ -117,6 +118,15 @@ export default {
       fieldsByKeys,
       reconcileIssues,
     } = this;
+
+    const reconcileIssueIds = reconcileIssues?.map((id) => {
+      const str = String(id).trim();
+      const num = Number(str);
+      if (!/^\d+$/.test(str) || !Number.isSafeInteger(num) || num <= 0) {
+        throw new ConfigurationError(`Invalid reconcile issue ID \`${id}\`. Provide numeric issue IDs (e.g. \`10000\`), not issue keys, and no larger than ${Number.MAX_SAFE_INTEGER}.`);
+      }
+      return num;
+    });
 
     const fieldsWithKey = fields?.includes("key")
       ? fields
@@ -135,10 +145,10 @@ export default {
         maxResults,
         nextPageToken,
         fields: fieldsWithKey,
-        expand,
+        expand: expand?.join(","),
         properties,
         fieldsByKeys,
-        reconcileIssues,
+        reconcileIssues: reconcileIssueIds,
       },
     });
 
