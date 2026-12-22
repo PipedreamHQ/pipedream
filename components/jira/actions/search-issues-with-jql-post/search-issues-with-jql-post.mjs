@@ -23,7 +23,7 @@ export default {
     jql: {
       type: "string",
       label: "JQL Query",
-      description: "The JQL that defines the search. If no JQL expression is provided, all issues are returned. Note: `username` and `userkey` cannot be used as search terms due to privacy reasons. Use `accountId` instead",
+      description: "The JQL that defines the search. It must include a search restriction (for example, `project = KEY` or `created >= -30d`). An `ORDER BY` clause alone is rejected. Note: `username` and `userkey` cannot be used as search terms due to privacy reasons. Use `accountId` instead",
     },
     maxResults: {
       type: "integer",
