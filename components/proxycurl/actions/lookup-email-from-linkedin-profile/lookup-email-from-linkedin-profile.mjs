@@ -2,9 +2,9 @@ import app from "../../proxycurl.app.mjs";
 
 export default {
   name: "Look Up Email from LinkedIn Profile",
-  description: "Lookup work email address of a LinkedIn Person Profile. If you provided a webhook in your request parameter, our application will call your webhook with the result once. Cost: 3 credit/successful request [See the documentation](https://nubela.co/proxycurl/docs#contact-api-work-email-lookup-endpoint).",
+  description: "Look up the work email address of a LinkedIn person profile. The address is in the response. Cost: 3 credits/successful request. [See the documentation](https://peoplesearch.im/developers/migrate/proxycurl-alternative)",
   key: "proxycurl-lookup-email-from-linkedin-profile",
-  version: "0.0.3",
+  version: "1.0.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -17,22 +17,17 @@ export default {
     linkedinProfileUrl: {
       type: "string",
       label: "LinkedIn Profile URL",
-      description: "Linkedin Profile URL of the person you want to extract work email address from.",
-    },
-    callbackUrl: {
-      type: "string",
-      label: "Callback URL",
-      description: "Webhook to notify your application when the request has finished processing.",
-      optional: true,
+      description: "LinkedIn profile URL of the person whose work email address you want. Example: `https://www.linkedin.com/in/williamhgates`",
     },
   },
   async run({ $ }) {
     const data = {
       linkedin_profile_url: this.linkedinProfileUrl,
-      callback_url: this.callbackUrl,
     };
-    const res = await this.app.lookupEmailFromLinkedinProfile(data);
-    $.export("summary", `Profile successfully fetched from "${this.linkedinProfileUrl}".`);
+    const res = await this.app.lookupEmailFromLinkedinProfile(data, $);
+    $.export("$summary", res.email
+      ? `Found a work email for "${this.linkedinProfileUrl}".`
+      : `No work email found for "${this.linkedinProfileUrl}".`);
     return res;
   },
 };

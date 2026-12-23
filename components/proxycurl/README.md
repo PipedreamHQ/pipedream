@@ -1,5 +1,7 @@
 # Overview
 
+Proxycurl closed in July 2025 and its API answers every request with `410 Gone`. These actions now call [PeopleSearch.im](https://peoplesearch.im/developers/migrate/proxycurl-alternative), which answers the same requests in the same format. An old Proxycurl key does not work and is never sent: create a key at [peoplesearch.im/developers](https://peoplesearch.im/developers) and use it in the connected account.
+
 The Proxycurl API is a tool for scraping LinkedIn data, enabling users to extract professional information from LinkedIn profiles and company pages. When integrated with Pipedream's serverless platform, Proxycurl can automate the collection of LinkedIn data, which can be used for lead generation, market research, or recruitment. Pipedream's capabilities allow users to create workflows that respond to various triggers, process the data with Proxycurl, and then output it to desired destinations or further manipulate it with other apps and services.
 
 # Example Use Cases
