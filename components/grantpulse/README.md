@@ -4,7 +4,7 @@ GrantPulse publishes open US federal grant opportunities from Grants.gov, refres
 
 This Pipedream app connects to GrantPulse's free keyless REST API and to the paid subscriber REST API. **Search Grants**, **Get Grant Details**, **Get Closing Soon Grants**, **List Agencies**, **List Categories**, **Get Feed Stats**, **Get Sample CSV**, **New Grant** and **New Closing Soon Grant** need no API key. **Export Grants** uses a connected GrantPulse Solo or Team API key (`X-API-Key`) to return up to 5,000 normalized grant rows per call.
 
-GrantPulse data uses the Grants.gov API but is not endorsed or certified by the U.S. Department of Health and Human Services. GrantPulse is an independent service and is not affiliated with Grants.gov or USAspending.gov.
+This product uses the Grants.gov API but is not endorsed or certified by the U.S. Department of Health and Human Services. GrantPulse is an independent service and is not affiliated with Grants.gov or USAspending.gov.
 
 # Example Use Cases
 
