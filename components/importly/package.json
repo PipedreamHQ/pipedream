@@ -1,0 +1,18 @@
+{
+  "name": "@pipedream/importly",
+  "version": "0.0.1",
+  "description": "Pipedream Importly Components",
+  "main": "importly.app.mjs",
+  "keywords": [
+    "pipedream",
+    "importly"
+  ],
+  "homepage": "https://pipedream.com/apps/importly",
+  "author": "Pipedream <support@pipedream.com> (https://pipedream.com/)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^3.1.0"
+  }
+}
