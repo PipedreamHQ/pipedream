@@ -1,0 +1,18 @@
+{
+  "name": "@pipedream/grantpulse",
+  "version": "0.0.1",
+  "description": "Pipedream GrantPulse Components",
+  "main": "grantpulse.app.mjs",
+  "keywords": [
+    "pipedream",
+    "grantpulse"
+  ],
+  "homepage": "https://pipedream.com/apps/grantpulse",
+  "author": "Pipedream <support@pipedream.com> (https://pipedream.com/)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^3.1.1"
+  }
+}
