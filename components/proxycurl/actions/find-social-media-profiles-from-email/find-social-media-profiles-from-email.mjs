@@ -35,7 +35,9 @@ export default {
         : "skip",
     };
     const res = await this.app.findSocialMediaProfilesFromEmail(data, $);
-    $.export("$summary", `Profile successfully fetched from "${this.email}".`);
+    $.export("$summary", res.linkedin_profile_url
+      ? `Found the LinkedIn profile behind "${this.email}".`
+      : `No LinkedIn profile found for "${this.email}".`);
     return res;
   },
 };
