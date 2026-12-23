@@ -6,7 +6,7 @@ export default {
   key: "snowflake-new-role",
   name: "New Role",
   description: "Emit new event when a role is created",
-  version: "0.1.6",
+  version: "0.1.7",
   methods: {
     ...common.methods,
     alwaysRunInSingleProcessMode() {
