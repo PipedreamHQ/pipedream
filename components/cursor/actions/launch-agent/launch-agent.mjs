@@ -5,7 +5,7 @@ export default {
   key: "cursor-launch-agent",
   name: "Launch Agent",
   description: "Launch a Cursor agent. [See the documentation](https://cursor.com/docs/cloud-agent/api/endpoints#launch-an-agent)",
-  version: "0.0.2",
+  version: "0.0.3",
   annotations: {
     destructiveHint: true,
     openWorldHint: true,
