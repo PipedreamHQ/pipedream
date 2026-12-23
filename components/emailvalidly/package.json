@@ -1,0 +1,13 @@
+{
+  "name": "@pipedream/emailvalidly",
+  "version": "0.0.1",
+  "description": "Verify one email address with EmailValidly",
+  "main": "emailvalidly.app.mjs",
+  "keywords": ["pipedream", "emailvalidly"],
+  "homepage": "https://www.emailvalidly.com/",
+  "author": "EmailValidly <hello@emailvalidly.com>",
+  "license": "MIT",
+  "publishConfig": {"access": "public"},
+  "dependencies": {"@pipedream/platform": "^3.1.1"},
+  "files": ["actions", "emailvalidly.app.mjs", "README.md"]
+}
