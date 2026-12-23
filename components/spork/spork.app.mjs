@@ -58,18 +58,29 @@ export default {
       $ = this, path: reqPath, data = {}, defaultExt = "bin", ...opts
     }) {
       if (data.store === false) {
-        const res = await this._makeRequest({
-          $,
-          method: "POST",
-          path: reqPath,
-          data: {
-            ...data,
-            response: "binary",
-          },
-          responseType: "arraybuffer",
-          returnFullResponse: true,
-          ...opts,
-        });
+        let res;
+        try {
+          res = await this._makeRequest({
+            $,
+            method: "POST",
+            path: reqPath,
+            data: {
+              ...data,
+              response: "binary",
+            },
+            responseType: "arraybuffer",
+            returnFullResponse: true,
+            ...opts,
+          });
+        } catch (err) {
+          const raw = err?.response?.data;
+          if (Buffer.isBuffer(raw)) {
+            err.message = raw.toString("utf8");
+          } else if (raw instanceof ArrayBuffer || ArrayBuffer.isView(raw)) {
+            err.message = Buffer.from(raw).toString("utf8");
+          }
+          throw err;
+        }
         const contentType = (res.headers?.["content-type"] || "application/octet-stream").split(";")[0].trim();
         const ext = MIME_EXTENSIONS[contentType] || defaultExt;
         const jobId = res.headers?.["x-job-id"] || `spork-${Date.now()}`;
