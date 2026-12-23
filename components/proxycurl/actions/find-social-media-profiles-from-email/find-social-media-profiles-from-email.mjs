@@ -2,9 +2,9 @@ import app from "../../proxycurl.app.mjs";
 
 export default {
   name: "Find Social Media Profiles from Email",
-  description: "Find Social Media Profiles from Email. Cost: 3 credit/successful request [See the documentation](https://nubela.co/proxycurl/docs#contact-api).",
+  description: "Find the LinkedIn profile behind a work email. Cost: 13 credits/successful request. [See the documentation](https://peoplesearch.im/developers/migrate/proxycurl-alternative)",
   key: "proxycurl-find-social-media-profiles-from-email",
-  version: "0.0.3",
+  version: "0.0.4",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -14,11 +14,6 @@ export default {
   ai: "optimized",
   props: {
     app,
-    lookupDepth: {
-      type: "boolean",
-      label: "Lookup Depth",
-      description: "This parameter describes the depth options for our API lookup function. This endpoint can execute either a superficial or a deep lookup. If `deep`, credits are used regardless of whether any results are returned.",
-    },
     email: {
       type: "string",
       label: "Email",
@@ -27,7 +22,7 @@ export default {
     enrichProfile: {
       type: "boolean",
       label: "Enrich Profile",
-      description: "Enrich the result with a cached LinkedIn profile of the LinkedIn Profile URL result (if any). It costs 1 extra credit per request.",
+      description: "Enrich the result with a cached LinkedIn profile of the LinkedIn Profile URL result (if any). It costs no extra credits.",
       optional: true,
       default: false,
     },
@@ -35,9 +30,6 @@ export default {
   async run({ $ }) {
     const data = {
       email: this.email,
-      lookup_depth: this.lookupDepth
-        ? "deep"
-        : "superficial",
       enrich_profile: this.enrichProfile
         ? "enrich"
         : "skip",

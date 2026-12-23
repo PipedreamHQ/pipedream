@@ -9,7 +9,7 @@ export default {
       return this.$auth.api_key;
     },
     _getBaseUrl() {
-      return "https://nubela.co/proxycurl/api";
+      return "https://peoplesearch.im/api/proxycurl/api";
     },
     _getHeaders() {
       return {
