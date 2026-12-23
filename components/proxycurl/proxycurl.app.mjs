@@ -32,26 +32,26 @@ export default {
       };
       return axios(ctx, axiosOpts);
     },
-    async retrieveCompanyMetadataFromLinkedin(params) {
+    async retrieveCompanyMetadataFromLinkedin(params, $) {
       return this._makeHttpRequest({
         method: "GET",
         path: "/linkedin/company",
         params,
-      });
+      }, $);
     },
-    async findSocialMediaProfilesFromEmail(params) {
+    async findSocialMediaProfilesFromEmail(params, $) {
       return this._makeHttpRequest({
         method: "GET",
         path: "/linkedin/profile/resolve/email",
         params,
-      });
+      }, $);
     },
-    async lookupEmailFromLinkedinProfile(params) {
+    async lookupEmailFromLinkedinProfile(params, $) {
       return this._makeHttpRequest({
         method: "GET",
         path: "/linkedin/profile/email",
         params,
-      });
+      }, $);
     },
   },
 };

@@ -34,8 +34,8 @@ export default {
         ? "enrich"
         : "skip",
     };
-    const res = await this.app.findSocialMediaProfilesFromEmail(data);
-    $.export("summary", `Profile successfully fetched from "${this.email}".`);
+    const res = await this.app.findSocialMediaProfilesFromEmail(data, $);
+    $.export("$summary", `Profile successfully fetched from "${this.email}".`);
     return res;
   },
 };

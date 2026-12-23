@@ -24,8 +24,8 @@ export default {
     const data = {
       linkedin_profile_url: this.linkedinProfileUrl,
     };
-    const res = await this.app.lookupEmailFromLinkedinProfile(data);
-    $.export("summary", `Profile successfully fetched from "${this.linkedinProfileUrl}".`);
+    const res = await this.app.lookupEmailFromLinkedinProfile(data, $);
+    $.export("$summary", `Profile successfully fetched from "${this.linkedinProfileUrl}".`);
     return res;
   },
 };

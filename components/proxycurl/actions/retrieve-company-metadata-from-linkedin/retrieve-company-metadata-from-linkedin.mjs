@@ -24,8 +24,8 @@ export default {
     const data = {
       url: this.url,
     };
-    const res = await this.app.retrieveCompanyMetadataFromLinkedin(data);
-    $.export("summary", `Profile successfully fetched from "${this.url}".`);
+    const res = await this.app.retrieveCompanyMetadataFromLinkedin(data, $);
+    $.export("$summary", `Profile successfully fetched from "${this.url}".`);
     return res;
   },
 };
