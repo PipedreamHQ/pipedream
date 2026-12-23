@@ -40,13 +40,26 @@ export default {
         });
       } catch (err) {
         const status = err.response?.status;
-        if (status === 409) {
-          throw new ConfigurationError("Event pending or ID reused with different input. Retry the same request later or assign a unique ID to a new check.");
+        const reasons = {
+          400: "Invalid verification request",
+          401: "Authentication failed",
+          402: "Payment required",
+          403: "Access denied",
+          409: "Pending request or conflicting event ID",
+          422: "Input validation failed",
+          429: "Rate limit reached",
+          503: "Service unavailable",
+        };
+        const hint = err.response?.headers?.["retry-after"];
+        let retry = "";
+        if (/^\d{1,9}$/.test(String(hint))) {
+          retry = ` Retry after ${Number(hint)} seconds.`;
+        } else if (typeof hint === "string" && Number.isFinite(Date.parse(hint))) {
+          retry = ` Retry after ${new Date(hint).toUTCString()}.`;
         }
-        if (status === 401 || status === 403) {
-          throw new ConfigurationError("Check API credentials and access to the selected verification mode.");
-        }
-        throw new Error(`EmailValidly verification failed (${Number.isInteger(status) ? status : "connection error"}). Reuse the same event ID when retrying.`);
+        const code = Number.isInteger(status) ? status : "connection error";
+        const reason = reasons[code] || "Verification failed";
+        throw new Error(`EmailValidly (${code}): ${reason}.${retry} Reuse the same event ID only for retries with unchanged input.`);
       }
     },
   },
