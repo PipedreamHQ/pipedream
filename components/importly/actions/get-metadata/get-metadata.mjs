@@ -48,10 +48,8 @@ export default {
 
     if (job.status === "completed") {
       $.export("$summary", `Got metadata for ${job.result?.title || this.url}`);
-    } else if (job.status === "failed") {
-      $.export("$summary", `Metadata failed: ${job.message || job.code || "unknown error"}`);
     } else {
-      $.export("$summary", `Metadata job ${job.jobId} is ${job.status}`);
+      $.export("$summary", `Metadata job ${job.jobId} started (status: ${job.status})`);
     }
     return job;
   },

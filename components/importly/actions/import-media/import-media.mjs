@@ -113,10 +113,8 @@ export default {
 
     if (job.status === "completed") {
       $.export("$summary", `Imported ${job.result?.title || this.url}`);
-    } else if (job.status === "failed") {
-      $.export("$summary", `Import failed: ${job.message || job.code || "unknown error"}`);
     } else {
-      $.export("$summary", `Import job ${job.jobId} is ${job.status}`);
+      $.export("$summary", `Import job ${job.jobId} started (status: ${job.status})`);
     }
     return job;
   },

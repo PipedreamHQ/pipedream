@@ -102,10 +102,8 @@ export default {
       $.export("$summary", `Transcribed ${this.url}${segments
         ? ` (${segments} segments)`
         : ""}`);
-    } else if (job.status === "failed") {
-      $.export("$summary", `Transcription failed: ${job.message || job.code || "unknown error"}`);
     } else {
-      $.export("$summary", `Transcription job ${job.jobId} is ${job.status}`);
+      $.export("$summary", `Transcription job ${job.jobId} started (status: ${job.status})`);
     }
     return job;
   },

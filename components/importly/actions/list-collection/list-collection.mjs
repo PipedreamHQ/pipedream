@@ -58,10 +58,8 @@ export default {
       $.export("$summary", `Listed ${count} item${count === 1
         ? ""
         : "s"} from the collection`);
-    } else if (job.status === "failed") {
-      $.export("$summary", `Collection listing failed: ${job.message || job.code || "unknown error"}`);
     } else {
-      $.export("$summary", `Collection job ${job.jobId} is ${job.status}`);
+      $.export("$summary", `Collection job ${job.jobId} started (status: ${job.status})`);
     }
     return job;
   },

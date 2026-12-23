@@ -137,6 +137,12 @@ export default {
           jobId: job.jobId,
         });
       }
+      if (job.status === "failed") {
+        throw new Error(`Importly job ${job.jobId} failed: ${job.message || job.code || "unknown error"}`);
+      }
+      if (job.status !== "completed") {
+        throw new Error(`Importly job ${job.jobId} did not finish within ${maxWaitSeconds}s (status: ${job.status}). Turn off "Wait For Completion" to get the job id back and poll it yourself.`);
+      }
       return job;
     },
   },
