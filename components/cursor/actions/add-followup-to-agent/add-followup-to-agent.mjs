@@ -5,7 +5,7 @@ export default {
   key: "cursor-add-followup-to-agent",
   name: "Add Followup to Agent",
   description: "Add a followup to an agent. [See the documentation](https://cursor.com/docs/cloud-agent/api/endpoints#add-follow-up)",
-  version: "0.0.2",
+  version: "0.0.3",
   annotations: {
     destructiveHint: true,
     openWorldHint: true,

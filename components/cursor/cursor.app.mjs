@@ -29,7 +29,7 @@ export default {
         });
         let filteredAgents = agents || [];
         if (status) {
-          filteredAgents = filteredAgents?.filter(({ status }) => status === status);
+          filteredAgents = filteredAgents?.filter((agent) => agent.status === status);
         }
         const options = filteredAgents?.map(({
           id: value, name: label,
