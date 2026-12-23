@@ -96,9 +96,7 @@ export default {
       includeTranscript: this.includeTranscript,
       store: this.store,
       storagePath: this.storagePath,
-      maxCostDollars: this.maxCostDollars
-        ? parseFloat(this.maxCostDollars)
-        : undefined,
+      maxCostDollars: this.importly.parseMaxCost(this.maxCostDollars),
       clip: Object.keys(clip).length
         ? clip
         : undefined,

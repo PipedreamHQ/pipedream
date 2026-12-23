@@ -82,9 +82,7 @@ export default {
       language: this.language,
       speakerLabels: this.speakerLabels,
       wordTimestamps: this.wordTimestamps,
-      maxCostDollars: this.maxCostDollars
-        ? parseFloat(this.maxCostDollars)
-        : undefined,
+      maxCostDollars: this.importly.parseMaxCost(this.maxCostDollars),
       clip: Object.keys(clip).length
         ? clip
         : undefined,

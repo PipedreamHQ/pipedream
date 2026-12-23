@@ -1,4 +1,4 @@
-import { axios } from "@pipedream/platform";
+import { axios, ConfigurationError } from "@pipedream/platform";
 
 export default {
   type: "app",
@@ -75,6 +75,16 @@ export default {
   methods: {
     _baseUrl() {
       return "https://api.importly.io";
+    },
+    parseMaxCost(value) {
+      if (value === undefined || value === null || `${value}`.trim() === "") {
+        return undefined;
+      }
+      const n = Number(`${value}`.trim());
+      if (!Number.isFinite(n) || n < 0) {
+        throw new ConfigurationError(`Max Cost (USD) must be a non-negative number like 0.50 - got "${value}".`);
+      }
+      return n;
     },
     _headers() {
       return {
