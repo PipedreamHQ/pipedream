@@ -4,7 +4,7 @@ export default {
   name: "Retrieve Company Metadata from LinkedIn",
   description: "Retrieve Company Metadata from LinkedIn URL. Cost: 1 credit/successful request. [See the documentation](https://peoplesearch.im/developers/migrate/proxycurl-alternative)",
   key: "proxycurl-retrieve-company-metadata-from-linkedin",
-  version: "0.0.4",
+  version: "1.0.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -17,7 +17,7 @@ export default {
     url: {
       type: "string",
       label: "LinkedIn URL",
-      description: "URL of the LinkedIn Company Profile to crawl.",
+      description: "URL of the LinkedIn company page to look up. Example: `https://www.linkedin.com/company/microsoft`",
     },
   },
   async run({ $ }) {

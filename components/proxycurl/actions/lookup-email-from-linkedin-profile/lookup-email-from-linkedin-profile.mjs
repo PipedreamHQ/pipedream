@@ -4,7 +4,7 @@ export default {
   name: "Look Up Email from LinkedIn Profile",
   description: "Look up the work email address of a LinkedIn person profile. The address is in the response. Cost: 3 credits/successful request. [See the documentation](https://peoplesearch.im/developers/migrate/proxycurl-alternative)",
   key: "proxycurl-lookup-email-from-linkedin-profile",
-  version: "0.0.4",
+  version: "1.0.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -17,7 +17,7 @@ export default {
     linkedinProfileUrl: {
       type: "string",
       label: "LinkedIn Profile URL",
-      description: "Linkedin Profile URL of the person you want to extract work email address from.",
+      description: "LinkedIn profile URL of the person whose work email address you want. Example: `https://www.linkedin.com/in/williamhgates`",
     },
   },
   async run({ $ }) {

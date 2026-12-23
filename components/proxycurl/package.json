@@ -1,6 +1,6 @@
 {
   "name": "@pipedream/proxycurl",
-  "version": "0.1.2",
+  "version": "1.0.0",
   "description": "Pipedream Proxycurl Components",
   "main": "proxycurl.app.mjs",
   "keywords": [
