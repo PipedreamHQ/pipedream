@@ -1,0 +1,18 @@
+{
+  "name": "@pipedream/spork",
+  "version": "0.0.1",
+  "description": "Pipedream Spork Components",
+  "main": "spork.app.mjs",
+  "keywords": [
+    "pipedream",
+    "spork"
+  ],
+  "homepage": "https://pipedream.com/apps/spork",
+  "author": "Family Media LLC <support@spork.run> (https://spork.run)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^3.1.1"
+  }
+}
