@@ -210,8 +210,8 @@ export default {
     },
     playlistItemIds: {
       type: "string[]",
-      label: "Video IDs",
-      description: "Array of identifiers of the videos to be removed from the playlist. E.g. `o_U1CQn68VM`",
+      label: "Playlist Item IDs",
+      description: "Select items to remove or use the `id` field of each item returned by **List Playlist Videos**, e.g. `[\"UEx123\"]`. Each occurrence of a video in a playlist has its own item ID.",
       async options({ playlistId }) {
         const { data } = await this.getPlaylistItems({
           part: "contentDetails,id,snippet,status",

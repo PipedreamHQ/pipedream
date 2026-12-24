@@ -1,16 +1,25 @@
+import { ConfigurationError } from "@pipedream/platform";
+
 export default {
   async run({ $ }) {
-    const params = {
-      onBehalfOfContentOwner: this.onBehalfOfContentOwner,
-    };
-    const youtube = await this.youtubeDataApi.youtube();
-    for (const videoId of this.videoIds) {
-      params.id = videoId;
-      await youtube.playlistItems.delete(params);
+    const itemIds = Array.isArray(this.videoIds)
+      ? this.videoIds
+      : [
+        this.videoIds,
+      ];
+    if (itemIds.some((id) => typeof id !== "string" || !id.trim())) {
+      throw new ConfigurationError("Each playlist item ID must be a non-empty string.");
     }
-    $.export("$summary", `Successfully deleted ${this.videoIds.length} item${this.videoIds.length === 1
+
+    const youtube = await this.youtubeDataApi.youtube();
+    for (const id of itemIds) {
+      await youtube.playlistItems.delete({
+        id,
+        onBehalfOfContentOwner: this.onBehalfOfContentOwner,
+      });
+    }
+    $.export("$summary", `Successfully deleted ${itemIds.length} item${itemIds.length === 1
       ? ""
       : "s"} from playlist with ID ${this.playlistId}`);
-    // nothing to return
   },
 };
