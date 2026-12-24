@@ -6,6 +6,13 @@ export default {
   type: "app",
   app: "quickbooks",
   propDefinitions: {
+    page: {
+      type: "integer",
+      label: "Page",
+      description: "The zero-based page of options to retrieve, e.g. `1` for the second page.",
+      min: 0,
+      default: 0,
+    },
     invoiceId: {
       label: "Invoice ID",
       type: "string",

@@ -6,6 +6,7 @@ export default {
   description: "Retrieves available options for the Bill ID field.",
   version: "0.0.3",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -14,11 +15,10 @@ export default {
   props: {
     quickbooks,
     page: {
-      type: "integer",
-      label: "Page",
-      description: "The page of results to retrieve.",
-      min: 0,
-      default: 0,
+      propDefinition: [
+        quickbooks,
+        "page",
+      ],
     },
   },
   async run({ $ }) {
