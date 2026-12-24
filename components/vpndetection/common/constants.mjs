@@ -7,6 +7,7 @@ const KEYED_FLAGS = [
   "is_cdn",
   "is_resproxy",
   "is_dcproxy",
+  "is_ispproxy",
   "is_mobproxy",
   "is_pubproxy",
 ];
