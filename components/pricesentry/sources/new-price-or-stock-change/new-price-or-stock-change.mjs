@@ -77,10 +77,10 @@ export default {
         limit: pageSize,
         afterId: cursor,
       });
-      for (const observation of observations) {
-        if (!observationMatchesChange(observation)) {
-          continue;
-        }
+      const rows = selectUnseenRows(observations, cursor, {
+        filterFn: observationMatchesChange,
+      });
+      for (const observation of rows) {
         this.$emit(observation, {
           id: observation.id,
           summary: summarizeObservation(observation),

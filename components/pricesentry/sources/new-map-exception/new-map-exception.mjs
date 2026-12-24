@@ -67,7 +67,8 @@ export default {
         limit: pageSize,
         afterId: cursor,
       });
-      for (const exception of exceptions) {
+      const rows = selectUnseenRows(exceptions, cursor);
+      for (const exception of rows) {
         this.$emit(exception, {
           id: exception.id,
           summary: summarizeMapException(exception),
