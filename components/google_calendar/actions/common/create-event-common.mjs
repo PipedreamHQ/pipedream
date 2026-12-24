@@ -1,5 +1,7 @@
 import { ConfigurationError } from "@pipedream/platform";
+import googleCalendar from "../../google_calendar.app.mjs";
 import constants from "../../common/constants.mjs";
+import utils from "../../common/utils.mjs";
 
 export default {
   props: ({ isUpdate }) => (
@@ -48,10 +50,10 @@ export default {
         options: Object.keys(constants.REPEAT_FREQUENCIES),
       },
       repeatInterval: {
-        type: "integer",
-        label: "Repeat Interval",
-        description: "Enter 1 to \"repeat every day\", enter 2 to \"repeat every other day\", etc. Defaults to 1.",
-        optional: true,
+        propDefinition: [
+          googleCalendar,
+          "repeatInterval",
+        ],
       },
       repeatSpecificDays: {
         type: "string[]",
@@ -61,20 +63,121 @@ export default {
         options: constants.DAYS_OF_WEEK,
       },
       repeatUntil: {
-        type: "string",
-        label: "Repeat Until",
-        description: "The event will repeat only until this date, if set. Only one of `Repeat Until` or Repeat `How Many Times` may be entered.",
-        optional: true,
+        propDefinition: [
+          googleCalendar,
+          "repeatUntil",
+        ],
       },
       repeatTimes: {
-        type: "integer",
-        label: "Repeat How Many Times?",
-        description: "Limit the number of times this event will occur. Only one of `Repeat Until` or Repeat `How Many Times` may be entered.",
-        optional: true,
+        propDefinition: [
+          googleCalendar,
+          "repeatTimes",
+        ],
       },
     }
   ),
+  conferenceProps: ({ isUpdate }) => ({
+    conferenceUrl: {
+      propDefinition: [
+        googleCalendar,
+        "conferenceUrl",
+      ],
+      description: `${googleCalendar.propDefinitions.conferenceUrl.description}${isUpdate
+        ? " Replaces the event's current conference, including a Google Meet link."
+        : " Not used with `Create Meet Room`."}`,
+    },
+    conferenceName: {
+      propDefinition: [
+        googleCalendar,
+        "conferenceName",
+      ],
+    },
+    ...(isUpdate && {
+      removeConference: {
+        propDefinition: [
+          googleCalendar,
+          "removeConference",
+        ],
+      },
+    }),
+  }),
   methods: {
+    getConferenceUrl() {
+      const value = this.conferenceUrl?.trim();
+      if (!value) {
+        return;
+      }
+      const url = URL.canParse(value)
+        ? new URL(value)
+        : null;
+      if (![
+        "http:",
+        "https:",
+      ].includes(url?.protocol)) {
+        throw new ConfigurationError(`\`Conference URL\` must be an http(s) URL, got \`${value}\``);
+      }
+      if (url.href.length > constants.CONFERENCE_URI_MAX_LENGTH) {
+        throw new ConfigurationError(`\`Conference URL\` must be at most ${constants.CONFERENCE_URI_MAX_LENGTH} characters, got ${url.href.length}.`);
+      }
+      if (this.createMeetRoom || this.removeConference) {
+        throw new ConfigurationError("`Conference URL` can't be combined with `Create Meet Room` or `Remove Conference`: set only one.");
+      }
+      return url;
+    },
+    buildConferenceData(url) {
+      return utils.buildConferenceData({
+        url,
+        name: this.conferenceName,
+      });
+    },
+    applyConferenceChange(resource, conferenceUrl) {
+      if (conferenceUrl) {
+        resource.conferenceData = this.buildConferenceData(conferenceUrl);
+        return constants.CONFERENCE_DATA_VERSION;
+      }
+      if (this.removeConference) {
+        delete resource.conferenceData;
+        delete resource.hangoutLink;
+        return constants.CONFERENCE_DATA_VERSION;
+      }
+    },
+    hasSharedFieldInput() {
+      return [
+        this.summary,
+        this.eventStartDate,
+        this.eventEndDate,
+        this.location,
+        this.description,
+        this.parseEmails(this.attendees).length,
+        this.repeatFrequency,
+        this.repeatInterval,
+        this.repeatTimes,
+        this.repeatUntil,
+        this.repeatSpecificDays?.length,
+        this.timeZone,
+        this.conferenceUrl?.trim(),
+        this.removeConference,
+      ].some(Boolean);
+    },
+    isPersonalFieldsOnlyUpdate() {
+      return (this.colorId || this.transparency) && !this.hasSharedFieldInput();
+    },
+    async patchPersonalFields(eventId) {
+      // colorId and transparency are per-copy, so this never touches other guests
+      return this.googleCalendar.patchEvent({
+        calendarId: this.calendarId,
+        eventId,
+        sendUpdates: constants.SEND_UPDATES_NONE,
+        requestBody: {
+          ...(this.colorId && {
+            colorId: this.colorId,
+          }),
+          ...(this.transparency && {
+            transparency: this.transparency,
+          }),
+        },
+      });
+    },
     async getTimeZone(selectedTimeZone) {
       /**
       * Based on the IANA Time Zone DB
@@ -186,6 +289,12 @@ export default {
         && (repeatInterval || repeatTimes || repeatUntil || repeatSpecificDays)
       ) {
         throw new ConfigurationError("`Repeat Frequency` is required when `Repeat Interval`, `Repeat Times`, `Repeat Until`, or `Repeat Specific Days` is entered.");
+      }
+      if (repeatInterval !== undefined && !utils.isPositiveInteger(repeatInterval)) {
+        throw new ConfigurationError("`Repeat Interval` must be a positive integer.");
+      }
+      if (repeatTimes !== undefined && !utils.isPositiveInteger(repeatTimes)) {
+        throw new ConfigurationError("`Repeat How Many Times?` must be a positive integer.");
       }
       if (!repeatFrequency) {
         return;
