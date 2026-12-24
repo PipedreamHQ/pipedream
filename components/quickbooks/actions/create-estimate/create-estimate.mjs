@@ -9,13 +9,14 @@ export default {
   key: "quickbooks-create-estimate",
   name: "Create Estimate",
   description: "Creates an estimate. [See the documentation](https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/estimate#create-an-estimate)",
-  version: "0.0.6",
+  version: "0.0.7",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: false,
   },
   type: "action",
+  ai: "optimized",
   props: {
     quickbooks,
     customerRefValue: {

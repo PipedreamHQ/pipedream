@@ -6,6 +6,13 @@ export default {
   type: "app",
   app: "quickbooks",
   propDefinitions: {
+    page: {
+      type: "integer",
+      label: "Page",
+      description: "The zero-based page of options to retrieve, e.g. `1` for the second page.",
+      min: 0,
+      default: 0,
+    },
     invoiceId: {
       label: "Invoice ID",
       type: "string",
@@ -581,12 +588,11 @@ export default {
     async getPropOptions({
       page = 0, resource, mapper,
     }) {
-      const position = 1 + (page * 10);
+      const pageSize = 10;
+      const position = 1 + (page * pageSize);
       const { QueryResponse: queryResponse } = await this.query({
         params: {
-          query: `select * from ${resource} maxresults 10${page
-            ? `startposition ${position}`
-            : ""} `,
+          query: `select * from ${resource} startposition ${position} maxresults ${pageSize}`,
         },
       });
       const items = queryResponse[resource];

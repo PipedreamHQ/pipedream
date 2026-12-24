@@ -4,8 +4,9 @@ export default {
   key: "quickbooks-list-estimate-id-options",
   name: "List Estimate ID Options",
   description: "Retrieves available options for the Estimate ID field.",
-  version: "0.0.2",
+  version: "0.0.3",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -14,11 +15,10 @@ export default {
   props: {
     quickbooks,
     page: {
-      type: "integer",
-      label: "Page",
-      description: "The page of results to retrieve.",
-      min: 0,
-      default: 0,
+      propDefinition: [
+        quickbooks,
+        "page",
+      ],
     },
   },
   async run({ $ }) {

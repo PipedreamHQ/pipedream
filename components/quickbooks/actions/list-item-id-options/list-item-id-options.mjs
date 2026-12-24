@@ -4,8 +4,9 @@ export default {
   key: "quickbooks-list-item-id-options",
   name: "List Item ID Options",
   description: "Retrieves available options for the Item ID field.",
-  version: "0.0.2",
+  version: "0.0.3",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -14,11 +15,10 @@ export default {
   props: {
     quickbooks,
     page: {
-      type: "integer",
-      label: "Page",
-      description: "The page of results to retrieve.",
-      min: 0,
-      default: 0,
+      propDefinition: [
+        quickbooks,
+        "page",
+      ],
     },
   },
   async run({ $ }) {
