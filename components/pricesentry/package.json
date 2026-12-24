@@ -1,0 +1,18 @@
+{
+  "name": "@pipedream/pricesentry",
+  "version": "0.0.1",
+  "description": "Pipedream PriceSentry Components",
+  "main": "pricesentry.app.mjs",
+  "keywords": [
+    "pipedream",
+    "pricesentry"
+  ],
+  "homepage": "https://pipedream.com/apps/pricesentry",
+  "author": "Pipedream <support@pipedream.com> (https://pipedream.com/)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^3.1.1"
+  }
+}
