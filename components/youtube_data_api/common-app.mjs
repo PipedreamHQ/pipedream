@@ -211,7 +211,7 @@ export default {
     playlistItemIds: {
       type: "string[]",
       label: "Playlist Item IDs",
-      description: "Select items to remove or pass a playlist item's `id` from a previous step. Each occurrence of a video in a playlist has its own item ID.",
+      description: "Select items to remove or use the `id` field of each item returned by **List Playlist Videos**, e.g. `[\"UEx123\"]`. Each occurrence of a video in a playlist has its own item ID.",
       async options({ playlistId }) {
         const { data } = await this.getPlaylistItems({
           part: "contentDetails,id,snippet,status",
