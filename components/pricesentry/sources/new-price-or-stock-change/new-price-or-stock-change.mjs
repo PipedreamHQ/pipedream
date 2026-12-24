@@ -48,25 +48,54 @@ export default {
     },
   },
   async run() {
-    const { observations = [] } = await this.pricesentry.listObservations({
-      itemId: this.itemId,
-      limit: this.limit,
-    });
     const lastId = this._getLastId();
-    const rows = selectUnseenRows(observations, lastId, {
-      filterFn: observationMatchesChange,
-      maxEvents: MAX_FIRST_RUN_EVENTS,
-    });
-    for (const observation of rows) {
-      this.$emit(observation, {
-        id: observation.id,
-        summary: summarizeObservation(observation),
-        ts: rowTimestamp(observation),
+    const firstRun = lastId === undefined || lastId === null || lastId === "";
+    const pageSize = this.limit || 100;
+    if (firstRun) {
+      const { observations = [] } = await this.pricesentry.listObservations({
+        itemId: this.itemId,
+        limit: pageSize,
       });
+      const rows = selectUnseenRows(observations, lastId, {
+        filterFn: observationMatchesChange,
+        maxEvents: MAX_FIRST_RUN_EVENTS,
+      });
+      for (const observation of rows) {
+        this.$emit(observation, {
+          id: observation.id,
+          summary: summarizeObservation(observation),
+          ts: rowTimestamp(observation),
+        });
+      }
+      this._setLastId(maxRowId(observations));
+      return;
     }
-    const newest = maxRowId(observations, lastId);
-    if (newest) {
-      this._setLastId(newest);
+    let cursor = Number(lastId) || 0;
+    while (true) {
+      const { observations = [] } = await this.pricesentry.listObservations({
+        itemId: this.itemId,
+        limit: pageSize,
+        afterId: cursor,
+      });
+      for (const observation of observations) {
+        if (!observationMatchesChange(observation)) {
+          continue;
+        }
+        this.$emit(observation, {
+          id: observation.id,
+          summary: summarizeObservation(observation),
+          ts: rowTimestamp(observation),
+        });
+      }
+      const newest = maxRowId(observations, cursor);
+      if (newest <= cursor) {
+        break;
+      }
+      cursor = newest;
+      this._setLastId(cursor);
+      if (observations.length < pageSize) {
+        break;
+      }
     }
   },
   sampleEmit,

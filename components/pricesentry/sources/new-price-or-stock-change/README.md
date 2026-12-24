@@ -10,7 +10,7 @@ Emit a new event for each PriceSentry observation where a competitor price or st
 
 # Getting Started
 
-Connect the PriceSentry app with your workspace API key. Optionally pick one **Tracked Item** and set **Limit** for how many recent observations each poll reads (default 100). The timer runs every 15 minutes by default and can be changed in Pipedream.
+Connect the PriceSentry app with your workspace API key. Optionally pick one **Tracked Item** and set **Limit** for the page size used to read new observations (default 100, max 500). After the first run, the trigger uses the last processed observation ID to page through every new observation since the previous poll without skipping rows. The timer runs every 15 minutes by default and can be changed in Pipedream.
 
 # Troubleshooting
 

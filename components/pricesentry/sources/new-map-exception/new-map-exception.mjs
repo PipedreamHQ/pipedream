@@ -41,23 +41,48 @@ export default {
     },
   },
   async run() {
-    const { exceptions = [] } = await this.pricesentry.listMapExceptions({
-      limit: this.limit,
-    });
     const lastId = this._getLastId();
-    const rows = selectUnseenRows(exceptions, lastId, {
-      maxEvents: MAX_FIRST_RUN_EVENTS,
-    });
-    for (const exception of rows) {
-      this.$emit(exception, {
-        id: exception.id,
-        summary: summarizeMapException(exception),
-        ts: rowTimestamp(exception),
+    const firstRun = lastId === undefined || lastId === null || lastId === "";
+    const pageSize = this.limit || 100;
+    if (firstRun) {
+      const { exceptions = [] } = await this.pricesentry.listMapExceptions({
+        limit: pageSize,
       });
+      const rows = selectUnseenRows(exceptions, lastId, {
+        maxEvents: MAX_FIRST_RUN_EVENTS,
+      });
+      for (const exception of rows) {
+        this.$emit(exception, {
+          id: exception.id,
+          summary: summarizeMapException(exception),
+          ts: rowTimestamp(exception),
+        });
+      }
+      this._setLastId(maxRowId(exceptions));
+      return;
     }
-    const newest = maxRowId(exceptions, lastId);
-    if (newest) {
-      this._setLastId(newest);
+    let cursor = Number(lastId) || 0;
+    while (true) {
+      const { exceptions = [] } = await this.pricesentry.listMapExceptions({
+        limit: pageSize,
+        afterId: cursor,
+      });
+      for (const exception of exceptions) {
+        this.$emit(exception, {
+          id: exception.id,
+          summary: summarizeMapException(exception),
+          ts: rowTimestamp(exception),
+        });
+      }
+      const newest = maxRowId(exceptions, cursor);
+      if (newest <= cursor) {
+        break;
+      }
+      cursor = newest;
+      this._setLastId(cursor);
+      if (exceptions.length < pageSize) {
+        break;
+      }
     }
   },
   sampleEmit,

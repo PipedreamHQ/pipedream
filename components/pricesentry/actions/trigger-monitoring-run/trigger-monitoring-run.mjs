@@ -20,7 +20,23 @@ export default {
       $,
     });
     const run = response.run || {};
-    $.export("$summary", `Completed run #${run.id}: ${run.total_items ?? 0} items checked, ${run.ok_count ?? 0} ok, ${run.failed_count ?? 0} failed, ${run.price_changes ?? 0} price changes, ${run.stock_changes ?? 0} stock changes, ${run.map_flags ?? 0} MAP flags`);
+    const counts = [
+      ["total_items", "items checked"],
+      ["ok_count", "ok"],
+      ["failed_count", "failed"],
+      ["price_changes", "price changes"],
+      ["stock_changes", "stock changes"],
+      ["map_flags", "MAP flags"],
+    ]
+      .filter(([key]) => run[key] !== undefined && run[key] !== null)
+      .map(([key, label]) => `${run[key]} ${label}`);
+    const hasRunId = run.id !== undefined && run.id !== null;
+    const prefix = hasRunId
+      ? `Completed run #${run.id}`
+      : "Triggered monitoring run";
+    $.export("$summary", counts.length
+      ? `${prefix}: ${counts.join(", ")}`
+      : prefix);
     return response;
   },
 };

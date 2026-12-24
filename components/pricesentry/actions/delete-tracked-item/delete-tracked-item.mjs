@@ -19,6 +19,8 @@ export default {
         pricesentry,
         "itemId",
       ],
+      label: "Tracked Item",
+      description: "The tracked item ID to delete, e.g. `4`. Required. Use **List Tracked Items** to discover item IDs.",
       optional: false,
     },
   },

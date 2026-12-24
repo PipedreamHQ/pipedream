@@ -46,7 +46,7 @@ export default {
     checkNow: {
       type: "boolean",
       label: "Check Now",
-      description: "Run an immediate price check when the item is added. Defaults to `true`.",
+      description: "Run an immediate price check when the item is added, e.g. `false` to add the item without an immediate check. Defaults to `true`.",
       optional: true,
       default: true,
     },

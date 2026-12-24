@@ -63,9 +63,13 @@ export default {
     deleteTrackedItem({
       itemId, ...args
     } = {}) {
+      const id = String(itemId ?? "").trim();
+      if (!/^[1-9]\d*$/.test(id)) {
+        throw new Error(`Invalid tracked item ID: ${itemId}. Use List Tracked Items to find the numeric item ID.`);
+      }
       return this._makeRequest({
         method: "DELETE",
-        path: `/api/items/${itemId}`,
+        path: `/api/items/${encodeURIComponent(id)}`,
         ...args,
       });
     },
@@ -76,18 +80,23 @@ export default {
       });
     },
     listMapExceptions({
-      limit, ...args
+      limit, afterId, ...args
     } = {}) {
+      const params = {};
+      if (limit !== undefined && limit !== null) {
+        params.limit = limit;
+      }
+      if (afterId !== undefined && afterId !== null && String(afterId).trim() !== "") {
+        params.after_id = afterId;
+      }
       return this._makeRequest({
         path: "/api/map-exceptions",
-        params: {
-          limit,
-        },
+        params,
         ...args,
       });
     },
     listObservations({
-      itemId, limit, ...args
+      itemId, limit, afterId, ...args
     } = {}) {
       const params = {};
       if (itemId !== undefined && itemId !== null && String(itemId).trim() !== "") {
@@ -95,6 +104,9 @@ export default {
       }
       if (limit !== undefined && limit !== null) {
         params.limit = limit;
+      }
+      if (afterId !== undefined && afterId !== null && String(afterId).trim() !== "") {
+        params.after_id = afterId;
       }
       return this._makeRequest({
         path: "/api/observations",

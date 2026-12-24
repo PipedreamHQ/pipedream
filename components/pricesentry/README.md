@@ -18,6 +18,8 @@ This app connects to the PriceSentry REST API with a workspace API key. It expos
 3. Run **List Tracked Items** to confirm the connection and find item IDs, or **Add Tracked Item** to start tracking a public product URL.
 4. Add **New Price or Stock Change** or **New MAP Exception** as a trigger, or schedule one of the read actions.
 
+Polling triggers store the last processed observation ID and request newer rows with the API `after_id` cursor on each run, so a busy workspace is checked in ascending pages instead of dropping rows that arrive between polls.
+
 # Troubleshooting
 
 - **401 Unauthorized**: the API key is missing, revoked or invalid. Copy the current key from the workspace API key section and reconnect the app.

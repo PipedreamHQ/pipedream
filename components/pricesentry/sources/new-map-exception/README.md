@@ -10,7 +10,7 @@ Emit a new event for each MAP price-floor exception recorded by PriceSentry. The
 
 # Getting Started
 
-Connect the PriceSentry app with your workspace API key and set **Limit** for how many recent exceptions each poll reads (default 100). The timer runs every 15 minutes by default and can be changed in Pipedream.
+Connect the PriceSentry app with your workspace API key and set **Limit** for the page size used to read new exceptions (default 100, max 500). After the first run, the trigger uses the last processed exception ID to page through every new MAP exception since the previous poll without skipping rows. The timer runs every 15 minutes by default and can be changed in Pipedream.
 
 # Troubleshooting
 
