@@ -581,12 +581,11 @@ export default {
     async getPropOptions({
       page = 0, resource, mapper,
     }) {
-      const position = 1 + (page * 10);
+      const pageSize = 10;
+      const position = 1 + (page * pageSize);
       const { QueryResponse: queryResponse } = await this.query({
         params: {
-          query: `select * from ${resource} maxresults 10${page
-            ? `startposition ${position}`
-            : ""} `,
+          query: `select * from ${resource} startposition ${position} maxresults ${pageSize}`,
         },
       });
       const items = queryResponse[resource];

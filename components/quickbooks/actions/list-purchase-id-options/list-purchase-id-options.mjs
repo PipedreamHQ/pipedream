@@ -4,7 +4,7 @@ export default {
   key: "quickbooks-list-purchase-id-options",
   name: "List Purchase ID Options",
   description: "Retrieves available options for the Purchase ID field.",
-  version: "0.0.2",
+  version: "0.0.3",
   type: "action",
   annotations: {
     destructiveHint: false,

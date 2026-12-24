@@ -4,7 +4,7 @@ export default {
   key: "quickbooks-list-sales-receipt-id-options",
   name: "List Sales Receipt ID Options",
   description: "Retrieves available options for the Sales Receipt ID field.",
-  version: "0.0.2",
+  version: "0.0.3",
   type: "action",
   annotations: {
     destructiveHint: false,

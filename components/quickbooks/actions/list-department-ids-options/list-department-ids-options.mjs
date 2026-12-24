@@ -4,7 +4,7 @@ export default {
   key: "quickbooks-list-department-ids-options",
   name: "List Department IDs Options",
   description: "Retrieves available options for the Department IDs field.",
-  version: "0.0.2",
+  version: "0.0.3",
   type: "action",
   annotations: {
     destructiveHint: false,
