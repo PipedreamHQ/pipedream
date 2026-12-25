@@ -1,0 +1,33 @@
+import socialMediaStudio from "../../social_media_studio.app.mjs";
+
+export default {
+  key: "social_media_studio-retry-platform-sync-copy",
+  name: "Retry Platform Sync Copy",
+  description: "Tries a failed copy again. [See the documentation](https://docs.so-me.studio/mcp/automation-builders)",
+  version: "0.0.1",
+  annotations: {
+    destructiveHint: false,
+    openWorldHint: true,
+    readOnlyHint: false,
+  },
+  type: "action",
+  props: {
+    socialMediaStudio,
+    deliveryId: {
+      type: "string",
+      label: "Delivery ID",
+      description: "Delivery (copy) id from \"Find Platform Sync History\".",
+    },
+  },
+  async run({ $ }) {
+    const response = await this.socialMediaStudio.callTool({
+      $,
+      tool: "retry_platform_sync_delivery",
+      args: {
+        deliveryId: this.deliveryId,
+      },
+    });
+    $.export("$summary", this.socialMediaStudio.summarize("Successfully ran \"Retry Platform Sync Copy\"", response));
+    return response;
+  },
+};
