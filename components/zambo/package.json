@@ -1,0 +1,1 @@
+{"author":"Brennan Zambo <brennanzambo@zambo.dev> (https://zambo.dev/)","dependencies":{"@pipedream/platform":"^3.2.5"},"description":"Pipedream Zambo Components","homepage":"https://pipedream.com/apps/zambo","keywords":["pipedream","zambo"],"main":"zambo.app.mjs","name":"@pipedream/zambo","publishConfig":{"access":"public"},"version":"0.0.1"}
