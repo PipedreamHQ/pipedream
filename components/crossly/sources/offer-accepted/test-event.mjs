@@ -8,7 +8,7 @@ export default {
     listingId: "1f2e3d4c-5b6a-7908-1234-abcdef012345",
     buyerHandle: "denimhead_kc",
     offerCents: 7500,
-    reason: "$75.00 gross is 78.9% of the $95.00 full price would yield — at or above your 75%.",
+    reason: "$75.00 gross is 78.9% of the $95.00 full price, at or above your 75%.",
     automated: true,
   },
 };
