@@ -3771,6 +3771,12 @@ importers:
 
   components/cronlytic: {}
 
+  components/crossly:
+    dependencies:
+      '@pipedream/platform':
+        specifier: ^3.1.1
+        version: 3.1.1
+
   components/crossmint: {}
 
   components/crove_app:
