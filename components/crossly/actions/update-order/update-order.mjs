@@ -40,10 +40,12 @@ export default {
       optional: true,
     },
     notes: {
-      type: "string",
+      propDefinition: [
+        crossly,
+        "notes",
+      ],
       label: "Notes",
       description: "Private notes on the order, e.g. `Buyer asked for a gift receipt`.",
-      optional: true,
     },
   },
   async run({ $ }) {

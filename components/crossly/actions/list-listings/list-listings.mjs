@@ -45,7 +45,7 @@ export default {
     stillLive: {
       type: "boolean",
       label: "Still Live",
-      description: "Set to `true` for only listings still active on at least one marketplace.",
+      description: "Set to `true` for only listings still active on at least one marketplace, e.g. `true`.",
       optional: true,
     },
     updatedSince: {
