@@ -2,7 +2,9 @@
 
 Poll the keyless GrantPulse REST API and emit one event for each newly seen open US federal grant, ordered newest open date first.
 
-The first poll emits up to 50 distinct grants. For large result sets, setup continues across polls. The trigger treats all grants it finds during this initial scan as existing matches, including grants added to pages it has yet to check. Once the scan finishes, it sends an event for each newly seen grant ID.
+The first poll emits up to 50 distinct grants. Setup can span multiple polls. The trigger remembers the initial matches separately from its cache of 2,000 recent IDs. For large searches it also reads the last page during setup so it can recognize grants added beyond that page on the next pass.
+
+GrantPulse returns a changing list. A grant added to an unread part of the list during setup can count as an existing match. Once setup finishes, the trigger emits newly seen IDs. A grant that leaves the results before the trigger reaches it can be missed.
 
 Each event is the full normalized grant object: grant ID, opportunity number, title, agency, category, eligibility tags, award ceiling and floor, estimated funding, USAspending agency historical median, open and close dates, days until close, CFDA numbers and official Grants.gov URL.
 
@@ -20,6 +22,6 @@ Add the **New Grant** trigger and optionally set **Search Term**, **Category**, 
 # Troubleshooting
 
 - **No events on first run**: clear the filters or run **Search Grants** with the same filters to confirm matching grants exist.
-- **An expected new grant did not appear**: each poll checks up to 1,000 matches and resumes where the previous poll stopped. A grant added to an earlier page may appear on the next pass. Narrow the search by **Agency Slug** or **Category** to reduce the wait.
+- **An expected new grant did not appear**: each poll requests up to five pages of 200 grants. Pages overlap to check for changes. If grants move or disappear, the trigger may revisit earlier pages. A grant added to an earlier page may appear on the next pass. Narrow the search by **Agency Slug** or **Category** to reduce the wait.
 - **A grant's deadline changed**: the event carries the grant snapshot from the poll; check the official Grants.gov URL for the current deadline.
 - Data uses the Grants.gov API but is not endorsed or certified by HHS. GrantPulse is not affiliated with Grants.gov or USAspending.gov.

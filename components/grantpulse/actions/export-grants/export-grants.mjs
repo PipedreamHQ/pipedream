@@ -43,11 +43,11 @@ export default {
       ],
     },
     limit: {
-      type: "integer",
-      label: "Maximum Rows",
-      description: "Maximum grant rows to return, e.g. `500`. Between 1 and 5000; defaults to `100`.",
-      optional: true,
-      min: 1,
+      propDefinition: [
+        grantpulse,
+        "limit",
+      ],
+      description: "Maximum grant rows to return, e.g. `500`. Accepts 1 to 5000 and defaults to `100`.",
       max: MAX_EXPORT_LIMIT,
       default: DEFAULT_EXPORT_LIMIT,
     },
@@ -64,7 +64,7 @@ export default {
     const grants = response.items || [];
     $.export(
       "$summary",
-      `Exported ${grants.length} of ${response.total_matching ?? grants.length} matching US federal grants as a ${response.tier} subscriber`,
+      `Exported ${grants.length} of ${response.total_matching ?? grants.length} matching US federal grants`,
     );
     return grants;
   },

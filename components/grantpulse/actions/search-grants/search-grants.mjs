@@ -1,10 +1,8 @@
+import grantpulse from "../../grantpulse.app.mjs";
 import { fetchGrants } from "../../common/http.mjs";
 import {
-  CATEGORY_OPTIONS,
   DEFAULT_SEARCH_LIMIT,
-  ELIGIBILITY_OPTIONS,
   MAX_ACTION_RESULTS,
-  MAX_CLOSING_DAYS,
   SORT_OPTIONS,
 } from "../../common/constants.mjs";
 
@@ -22,64 +20,54 @@ export default {
   },
   props: {
     q: {
-      type: "string",
-      label: "Search Term",
-      description: "Keyword matched against grant title, opportunity number, agency name and synopsis, e.g. `health` or `SBIR`.",
-      optional: true,
+      propDefinition: [
+        grantpulse,
+        "q",
+      ],
     },
     category: {
-      type: "string",
-      label: "Category",
-      description: "Filter grants by category slug, e.g. `health-grants` or `science-technology-grants`.",
-      options: CATEGORY_OPTIONS,
-      optional: true,
-      default: "all",
+      propDefinition: [
+        grantpulse,
+        "category",
+      ],
     },
     eligibility: {
-      type: "string",
-      label: "Eligibility",
-      description: "Filter grants by eligible applicant type, e.g. `nonprofit-501c3` or `small-business-sbir`.",
-      options: ELIGIBILITY_OPTIONS,
-      optional: true,
-      default: "all",
+      propDefinition: [
+        grantpulse,
+        "eligibility",
+      ],
     },
     agency: {
-      type: "string",
-      label: "Agency Slug",
-      description: "Filter grants by agency slug, e.g. `national-institutes-of-health`. Leave blank for all agencies.",
-      optional: true,
+      propDefinition: [
+        grantpulse,
+        "agency",
+      ],
     },
     closingWithinDays: {
-      type: "integer",
-      label: "Closing Within Days",
-      description: "Only return grants whose close date is within this many days from today, e.g. `30`. Between 1 and 365; leave blank for no deadline limit.",
-      optional: true,
-      min: 1,
-      max: MAX_CLOSING_DAYS,
+      propDefinition: [
+        grantpulse,
+        "closingWithinDays",
+      ],
     },
     minCeiling: {
-      type: "integer",
-      label: "Minimum Award Ceiling (USD)",
-      description: "Only return grants with an award ceiling, estimated funding or agency historical median at least this many US dollars, e.g. `250000`.",
-      optional: true,
-      min: 0,
+      propDefinition: [
+        grantpulse,
+        "minCeiling",
+      ],
     },
     sort: {
       type: "string",
       label: "Sort Order",
-      description: "Order of results: `close_date` (soonest deadline first), `ceiling_desc` (largest award first) or `newest` (newest open date first).",
+      description: "Sort by deadline, award amount or open date, e.g. `newest` for the latest open dates. Use `close_date` for the soonest deadlines or `ceiling_desc` for the largest awards.",
       options: SORT_OPTIONS,
       optional: true,
       default: "close_date",
     },
     limit: {
-      type: "integer",
-      label: "Maximum Rows",
-      description: "Maximum grants to return, e.g. `25`. Between 1 and 1000; defaults to `50`.",
-      optional: true,
-      min: 1,
-      max: MAX_ACTION_RESULTS,
-      default: DEFAULT_SEARCH_LIMIT,
+      propDefinition: [
+        grantpulse,
+        "limit",
+      ],
     },
     offset: {
       type: "integer",

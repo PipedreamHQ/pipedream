@@ -5,7 +5,10 @@ import {
 import {
   BASE_URL,
   CATEGORY_OPTIONS,
+  DEFAULT_SEARCH_LIMIT,
   ELIGIBILITY_OPTIONS,
+  MAX_ACTION_RESULTS,
+  MAX_CLOSING_DAYS,
 } from "./common/constants.mjs";
 import {
   buildAuthHeaders,
@@ -25,7 +28,7 @@ export default {
     category: {
       type: "string",
       label: "Category",
-      description: "Filter grants by category slug, e.g. `health-grants` or `science-technology-grants`.",
+      description: "Use `category_slug` from **List Categories**, e.g. `health-grants`. Use `all` for every category.",
       options: CATEGORY_OPTIONS,
       optional: true,
       default: "all",
@@ -33,7 +36,7 @@ export default {
     eligibility: {
       type: "string",
       label: "Eligibility",
-      description: "Filter grants by eligible applicant type, e.g. `nonprofit-501c3` or `small-business-sbir`.",
+      description: "Use a `value` from `eligibility_options` in **Get Feed Stats**, e.g. `nonprofit-501c3`. Use `all` for every applicant type.",
       options: ELIGIBILITY_OPTIONS,
       optional: true,
       default: "all",
@@ -41,8 +44,32 @@ export default {
     agency: {
       type: "string",
       label: "Agency Slug",
-      description: "Filter grants by agency slug, e.g. `national-institutes-of-health`. Leave blank for all agencies; run **List Agencies** to see active slugs.",
+      description: "Use `agency_slug` from **List Agencies**, e.g. `national-institutes-of-health`. Leave blank for all agencies.",
       optional: true,
+    },
+    closingWithinDays: {
+      type: "integer",
+      label: "Closing Within Days",
+      description: "Number of days from today through the application deadline, e.g. `30`. Accepts 1 to 365.",
+      optional: true,
+      min: 1,
+      max: MAX_CLOSING_DAYS,
+    },
+    minCeiling: {
+      type: "integer",
+      label: "Minimum Award Ceiling (USD)",
+      description: "Minimum amount in US dollars, e.g. `250000`. GrantPulse uses the award ceiling if listed, otherwise estimated funding, then the agency historical median. Use `0` for no minimum.",
+      optional: true,
+      min: 0,
+    },
+    limit: {
+      type: "integer",
+      label: "Maximum Rows",
+      description: "Maximum grants to return, e.g. `25`. Accepts 1 to 1000 and defaults to `50`.",
+      optional: true,
+      min: 1,
+      max: MAX_ACTION_RESULTS,
+      default: DEFAULT_SEARCH_LIMIT,
     },
   },
   methods: {

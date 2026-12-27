@@ -1,93 +1,164 @@
 import {
   MAX_FIRST_RUN_EVENTS,
-  MAX_POLL_ROWS,
+  MAX_POLL_PAGES,
   MAX_SEARCH_LIMIT,
-  MAX_SEEN_IDS,
 } from "./constants.mjs";
 import { fetchGrants } from "./http.mjs";
 import {
   grantEventId,
-  loadSeenIds,
+  grantHistory,
+  overlapsGrantTail,
+  parseSeenIds,
   summarizeGrant,
   timestampOrNow,
 } from "./utils.mjs";
 
-const MAX_POLL_PAGES = Math.ceil(MAX_POLL_ROWS / MAX_SEARCH_LIMIT);
-
-function loadScan(db) {
-  // Older sources stored baseline and emitted IDs together. Keep those IDs suppressed.
-  return db.get("scan") ?? {
-    initialized: db.get("initialized") === true,
-    baselineIds: loadSeenIds(db),
-    seenIds: [],
-    offset: 0,
-  };
-}
+export const POLL_METHODS = {
+  _getScan() {
+    // Older sources stored baseline and emitted IDs together.
+    return this.db.get("scan") ?? {
+      initialized: this.db.get("initialized") === true,
+      baselineIds: parseSeenIds(this.db.get("seenIds")),
+      offset: 0,
+    };
+  },
+  _setScan(scan) {
+    return this.db.set("scan", scan);
+  },
+};
 
 export async function pollGrants(source, {
   params,
   summaryPrefix,
 }) {
-  const {
-    initialized,
-    baselineIds,
-    seenIds,
+  const scan = source._getScan();
+  const baseline = new Set(scan.baselineIds);
+  const seenIds = scan.seenIds ?? [];
+  const activeIds = scan.activeIds ?? [];
+  const known = new Set(seenIds.concat(activeIds));
+  const pending = new Set(scan.pendingIds);
+  const visited = scan.initialized
+    ? pending
+    : baseline;
+  const events = [];
+  const firstRun = !scan.initialized && !baseline.size;
+  let tailIds = scan.tailIds ?? [];
+  let {
     offset,
-  } = loadScan(source.db);
-  const baseline = new Set(baselineIds);
-  const seen = new Set(seenIds);
-  const {
-    items,
-    total,
-  } = await fetchGrants(source, {
-    ...params,
-    offset,
-  }, MAX_POLL_ROWS, MAX_POLL_PAGES);
+    anchor,
+  } = scan;
+  let complete = false;
 
-  let emitted = 0;
-  for (const row of items) {
-    const id = grantEventId(row);
-    if (baseline.has(id)) {
-      continue;
-    }
-    if (!initialized) {
-      baseline.add(id);
-      if (offset || emitted >= MAX_FIRST_RUN_EVENTS) {
+  // Older offsets were exclusive. Resume setup from its last ID or restart live scans.
+  if (offset && !scan.pendingIds) {
+    anchor = scan.baselineIds.at(-1);
+    offset = scan.initialized
+      ? 0
+      : offset - 1;
+  }
+
+  for (let page = 0; page < MAX_POLL_PAGES; page++) {
+    const {
+      items,
+      total,
+    } = await fetchGrants(source, {
+      ...params,
+      offset,
+    }, MAX_SEARCH_LIMIT, 1);
+    const ids = items.map(grantEventId);
+
+    // Check the join even when total is unchanged. Expirations can move an
+    // unvisited grant behind the offset while another grant replaces it.
+    let boundary = 0;
+    if (offset && anchor && ids[0] !== anchor) {
+      // An isolated known ID may itself have moved later in the list.
+      boundary = ids.findLastIndex((id, index) => visited.has(id)
+        && (index === 0 || visited.has(ids[index - 1])));
+      if (boundary < 0) {
+        // Back up a quarter page so repeated small shifts still allow progress.
+        const rewind = Math.ceil((items.length || MAX_SEARCH_LIMIT) / 4);
+        offset = Math.max(0, Math.min(total, offset) - rewind);
         continue;
       }
-    } else {
-      // Refresh each match so IDs still in the feed survive cache rotation.
-      const known = seen.delete(id);
-      seen.add(id);
-      if (known) {
+    }
+
+    for (const [index, row] of items.entries()) {
+      const id = ids[index];
+      if (!scan.initialized) {
+        // Leave arrivals before a relocated boundary for the first live pass.
+        if (index < boundary) {
+          continue;
+        }
+        if (overlapsGrantTail(ids, index, tailIds)) {
+          complete = true;
+          break;
+        }
+      }
+      if (visited.has(id)) {
         continue;
       }
+      visited.add(id);
+      if (scan.initialized) {
+        if (baseline.has(id) || known.has(id)) {
+          continue;
+        }
+      } else if (!firstRun || events.length >= MAX_FIRST_RUN_EVENTS) {
+        continue;
+      }
+      events.push(row);
     }
-    source.$emit(row, {
-      id,
+
+    offset += items.length;
+    if (complete || offset >= total) {
+      complete = true;
+      break;
+    }
+
+    // Save the last page of a multi-poll setup. Grants appended beyond it
+    // can then be delivered on the next pass, even with identical dates.
+    if (firstRun && !page && total > (items.length - 1) * MAX_POLL_PAGES + 1) {
+      const tail = await fetchGrants(source, {
+        ...params,
+        offset: total - items.length,
+      }, MAX_SEARCH_LIMIT, 1);
+      page++;
+      tailIds = tail.items.map(grantEventId);
+    }
+    // A server returning a single row per page must still make progress.
+    anchor = items.length > 1
+      ? ids.at(-1)
+      : undefined;
+    if (anchor) {
+      offset--;
+    }
+  }
+
+  for (const row of events) {
+    await source.$emit(row, {
+      id: grantEventId(row),
       summary: `${summaryPrefix}: ${summarizeGrant(row)}`,
       ts: timestampOrNow(row.updated_at || row.open_date || row.close_date),
     });
-    emitted++;
   }
 
-  // Count rows, including duplicate IDs. Prune only after visiting the entire feed.
-  const nextOffset = offset + items.length;
-  const complete = nextOffset >= total;
-  const recent = Array.from(seen);
-  source.db.set("scan", {
-    initialized: initialized || complete,
+  if (complete) {
+    tailIds.forEach((id) => baseline.add(id));
+    await source._setScan({
+      initialized: true,
+      baselineIds: Array.from(baseline),
+      ...grantHistory(seenIds, pending, baseline),
+      offset: 0,
+    });
+    return;
+  }
+  await source._setScan({
+    initialized: scan.initialized,
     baselineIds: Array.from(baseline),
-    seenIds: complete
-      ? recent.slice(-Math.max(MAX_SEEN_IDS, nextOffset))
-      : recent,
-    offset: complete
-      ? 0
-      : nextOffset,
+    seenIds,
+    activeIds,
+    pendingIds: Array.from(pending),
+    tailIds,
+    offset,
+    anchor,
   });
-
-  return {
-    emitted,
-    scanned: items.length,
-  };
 }

@@ -1,6 +1,6 @@
 # Overview
 
-Fetch one open US federal grant by GrantPulse numeric ID or Grants.gov opportunity number. Uses the keyless GrantPulse MCP `get_grant_details` tool and returns the full normalized grant record plus the agency's USAspending budget authority profile.
+Look up a US federal grant by GrantPulse ID or Grants.gov opportunity number. The result includes the grant synopsis and the agency’s USAspending profile when available.
 
 # Example Use Cases
 
@@ -10,10 +10,10 @@ Fetch one open US federal grant by GrantPulse numeric ID or Grants.gov opportuni
 
 # Getting Started
 
-Pass **Grant ID or Opportunity Number** such as `361169` or `USDA-NIFA-AFRI-011596`. No API key or GrantPulse account is needed. The action returns the grant object or fails with a readable error when no open grant matches.
+Pass **Grant ID or Opportunity Number** such as `361169` or `USDA-NIFA-AFRI-011596`. No API key or GrantPulse account is needed. Use the `id` or `opp_number` from **Search Grants**.
 
 # Troubleshooting
 
-- **No open grant found**: confirm the ID or opportunity number from **Search Grants**. Closed or expired opportunities are not returned.
+- **No open grant found**: confirm the ID or opportunity number from **Search Grants**. A successful lookup can include an expired grant. Check the deadline before applying.
 - **403 or timeout**: the public MCP endpoint is keyless; retry later and check https://grants.listingrail.com/health.
 - Data uses the Grants.gov API but is not endorsed or certified by HHS. GrantPulse is not affiliated with Grants.gov or USAspending.gov.

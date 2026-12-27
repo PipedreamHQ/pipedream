@@ -12,6 +12,7 @@ export const DEFAULT_EXPORT_LIMIT = 100;
 
 export const MAX_FIRST_RUN_EVENTS = 50;
 export const MAX_POLL_ROWS = 1000;
+export const MAX_POLL_PAGES = Math.ceil(MAX_POLL_ROWS / MAX_SEARCH_LIMIT);
 export const MAX_SEEN_IDS = 2000;
 
 export const DEFAULT_CLOSING_DAYS = 30;

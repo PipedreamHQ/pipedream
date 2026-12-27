@@ -1,9 +1,8 @@
+import grantpulse from "../../grantpulse.app.mjs";
 import { fetchGrants } from "../../common/http.mjs";
 import {
   DEFAULT_CLOSING_DAYS,
   DEFAULT_SEARCH_LIMIT,
-  ELIGIBILITY_OPTIONS,
-  MAX_CLOSING_DAYS,
   MAX_SEARCH_LIMIT,
 } from "../../common/constants.mjs";
 
@@ -21,28 +20,24 @@ export default {
   },
   props: {
     closingWithinDays: {
-      type: "integer",
-      label: "Closing Within Days",
-      description: "Window of upcoming close dates in days, e.g. `30`. Between 1 and 365; defaults to `30`.",
-      optional: true,
-      min: 1,
-      max: MAX_CLOSING_DAYS,
+      propDefinition: [
+        grantpulse,
+        "closingWithinDays",
+      ],
       default: DEFAULT_CLOSING_DAYS,
     },
     eligibility: {
-      type: "string",
-      label: "Eligibility",
-      description: "Filter grants by eligible applicant type, e.g. `nonprofit-501c3`. Choose `All eligible organizations` for no filter.",
-      options: ELIGIBILITY_OPTIONS,
-      optional: true,
-      default: "all",
+      propDefinition: [
+        grantpulse,
+        "eligibility",
+      ],
     },
     limit: {
-      type: "integer",
-      label: "Maximum Rows",
-      description: "Maximum grants to return, e.g. `25`. Between 1 and 200; defaults to `50`.",
-      optional: true,
-      min: 1,
+      propDefinition: [
+        grantpulse,
+        "limit",
+      ],
+      description: "Maximum grants to return, e.g. `25`. Accepts 1 to 200 and defaults to `50`.",
       max: MAX_SEARCH_LIMIT,
       default: DEFAULT_SEARCH_LIMIT,
     },

@@ -1,3 +1,5 @@
+import { MAX_SEEN_IDS } from "./constants.mjs";
+
 export function cleanApiKey(value) {
   return String(value || "").trim();
 }
@@ -230,8 +232,7 @@ export function summarizeGrant(row) {
   return `${title} (${agency}, ${close})`;
 }
 
-export function loadSeenIds(db) {
-  const raw = db?.get?.("seenIds");
+export function parseSeenIds(raw) {
   if (Array.isArray(raw)) {
     return raw;
   }
@@ -246,4 +247,25 @@ export function loadSeenIds(db) {
     }
   }
   return [];
+}
+
+// A single grant may have changed rank. Look for adjacent matches when possible.
+export function overlapsGrantTail(ids, index, tailIds) {
+  if (tailIds.length === 1) {
+    return ids[index] === tailIds[0];
+  }
+  const position = tailIds.indexOf(ids[index]);
+  return index > 0 && position > 0 && ids[index - 1] === tailIds[position - 1];
+}
+
+export function grantHistory(seenIds, pending, baseline) {
+  const previous = seenIds.filter((id) => !pending.has(id));
+  const current = Array.from(pending)
+    .filter((id) => !baseline.has(id));
+  return {
+    seenIds: previous.concat(current)
+      .slice(-MAX_SEEN_IDS),
+    // Keep active matches beyond the recent cache for one more complete pass.
+    activeIds: current.slice(0, -MAX_SEEN_IDS),
+  };
 }

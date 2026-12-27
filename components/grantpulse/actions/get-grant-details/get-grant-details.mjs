@@ -4,7 +4,7 @@ import { formatUsd } from "../../common/utils.mjs";
 export default {
   key: "grantpulse-get-grant-details",
   name: "Get Grant Details",
-  description: "Get one open US federal grant by its GrantPulse ID or Grants.gov opportunity number, including deadline countdown, eligibility tags, CFDA numbers, award ceiling and USAspending agency historical median. Free public tier, no API key needed. [See the documentation](https://grants.listingrail.com/federal-grant-alerts-api)",
+  description: "Get one US federal grant by its GrantPulse ID or Grants.gov opportunity number, including deadline countdown, eligibility tags, CFDA numbers, award ceiling and USAspending agency historical median. Use **Search Grants** to find open opportunities. Free public tier, no API key needed. [See the documentation](https://grants.listingrail.com/federal-grant-alerts-api)",
   version: "0.0.1",
   type: "action",
   ai: "optimized",
@@ -17,7 +17,7 @@ export default {
     identifier: {
       type: "string",
       label: "Grant ID or Opportunity Number",
-      description: "GrantPulse numeric ID such as `361169` or Grants.gov opportunity number such as `USDA-NIFA-AFRI-011596`.",
+      description: "Use `id` or `opp_number` from **Search Grants**, e.g. `361169` or `USDA-NIFA-AFRI-011596`.",
     },
   },
   async run({ $ }) {

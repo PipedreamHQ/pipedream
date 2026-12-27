@@ -1,3 +1,4 @@
+import grantpulse from "../../grantpulse.app.mjs";
 import { makeRequest } from "../../common/http.mjs";
 import {
   DEFAULT_SAMPLE_LIMIT,
@@ -22,24 +23,24 @@ export default {
   },
   props: {
     q: {
-      type: "string",
-      label: "Search Term",
-      description: "Keyword matched against grant title, opportunity number, agency name and synopsis, e.g. `health`. Leave blank for all grants.",
-      optional: true,
+      propDefinition: [
+        grantpulse,
+        "q",
+      ],
     },
     eligibility: {
-      type: "string",
-      label: "Eligibility",
-      description: "Filter grants by eligible applicant type, e.g. `nonprofit-501c3`. Leave blank for all grants.",
-      optional: true,
-      default: "all",
+      propDefinition: [
+        grantpulse,
+        "eligibility",
+      ],
     },
     limit: {
-      type: "integer",
+      propDefinition: [
+        grantpulse,
+        "limit",
+      ],
       label: "Sample Rows",
-      description: "Number of free sample CSV rows to download, e.g. `10`. Between 1 and 25; defaults to `10`.",
-      optional: true,
-      min: 1,
+      description: "Number of free sample CSV rows to download, e.g. `10`. Accepts 1 to 25 and defaults to `10`.",
       max: MAX_SAMPLE_LIMIT,
       default: DEFAULT_SAMPLE_LIMIT,
     },
