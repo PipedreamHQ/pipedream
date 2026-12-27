@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 export function compactParams(params = {}) {
   const result = {};
   Object.entries(params).forEach(([
@@ -122,6 +124,15 @@ export function parseFilingCsv(text) {
     });
 }
 
+export function previousFilingDay(date) {
+  const day = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(day.getTime())) {
+    return;
+  }
+  day.setUTCDate(day.getUTCDate() - 1);
+  return day.toISOString().slice(0, 10);
+}
+
 export function filingEventId(row = {}) {
   const raw = String(
     [
@@ -134,6 +145,19 @@ export function filingEventId(row = {}) {
       .join(":"),
   ).toLowerCase();
   return raw.slice(0, 200) || JSON.stringify(row).toLowerCase();
+}
+
+// The Agency feed identifies a filing by registry and entity. Hash the pair
+// so even long registry IDs fit Pipedream's 64-character deduplication key.
+export function agencyFilingId(row) {
+  const identity = row.source_id && row.entity_id
+    ? JSON.stringify([
+      row.source_id,
+      row.entity_id,
+    ])
+    : filingEventId(row);
+  return createHash("sha256").update(identity)
+    .digest("base64url");
 }
 
 export function formatFilingKind(kind) {

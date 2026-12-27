@@ -52,8 +52,8 @@ export default {
     },
     pollLimit: {
       type: "integer",
-      label: "Filings Per Check",
-      description: "Maximum filing rows to check on each poll, e.g. `100`. Between 1 and 500; defaults to `100`.",
+      label: "Initial Request Size",
+      description: "Rows to request first on each poll, e.g. `100` (1 to 500). A full response can trigger larger or more specific requests to catch up.",
       optional: true,
       min: 1,
       max: MAX_LIMIT,
