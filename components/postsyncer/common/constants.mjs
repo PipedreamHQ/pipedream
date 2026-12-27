@@ -117,6 +117,10 @@ export const WEBHOOK_EVENTS = [
     value: "post.account_failed",
   },
   {
+    label: "Post TikTok Inbox Live",
+    value: "post.tiktok_inbox_live",
+  },
+  {
     label: "Post Scheduled",
     value: "post.scheduled",
   },
@@ -147,6 +151,10 @@ export const WEBHOOK_EVENTS = [
   {
     label: "Mention Received",
     value: "mention.received",
+  },
+  {
+    label: "Message Received",
+    value: "message.received",
   },
   {
     label: "Inbox Assigned",
@@ -243,5 +251,9 @@ export const WEBHOOK_EVENTS = [
   {
     label: "Automation Email Collected",
     value: "automation.email_collected",
+  },
+  {
+    label: "Automation Alert",
+    value: "automation.alert",
   },
 ];
