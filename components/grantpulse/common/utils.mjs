@@ -258,16 +258,20 @@ export function coversGrantSetup(baseline, tailIds, setupTotal) {
   return baseline.size + outsidePrefix.size >= setupTotal;
 }
 
-export function overlapsGrantTail(ids, index, tailIds, baseline, setupTotal) {
+export function overlapsGrantTail(ids, index, tailIds, baseline, setupTotal, displaced) {
   const position = tailIds.indexOf(ids[index]);
   if (position < 0) {
     return false;
   }
-  // Stop before additions between saved IDs enter the baseline. If there is
-  // still a gap, require a pair because a single grant may have changed rank.
-  if (tailIds.length === 1 || coversGrantSetup(baseline, tailIds, setupTotal)) {
+  // Displaced IDs are disjoint from the prefix and tail. Count them for
+  // coverage before letting insertions between saved tail IDs fill the gap.
+  const required = displaced.size
+    ? setupTotal - displaced.size
+    : setupTotal;
+  if (tailIds.length === 1 || coversGrantSetup(baseline, tailIds, required)) {
     return true;
   }
+  // While a gap remains, a single grant may just have changed rank.
   return index > 0 && position > 0 && ids[index - 1] === tailIds[position - 1];
 }
 
