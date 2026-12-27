@@ -4,7 +4,9 @@ Poll the keyless GrantPulse REST API and emit one event for each newly seen open
 
 The first poll emits up to 50 distinct grants. Setup can span multiple polls. The trigger remembers the initial matches separately from its cache of 2,000 recent IDs. For large searches it also reads the last page during setup so it can recognize grants added beyond that page on the next pass.
 
-GrantPulse returns a changing list. A grant added to an unread part of the list during setup can count as an existing match. Once setup finishes, the trigger emits newly seen IDs. A grant that leaves the results before the trigger reaches it can be missed.
+During setup, the trigger can count a new grant as an existing match if it appears on an unread page. This can also happen when one grant leaves as another enters, since the results can look identical to an older grant changing rank.
+
+Once setup finishes, the trigger emits newly seen IDs. A grant that leaves the results before the trigger reaches it can be missed.
 
 Each event is the full normalized grant object: grant ID, opportunity number, title, agency, category, eligibility tags, award ceiling and floor, estimated funding, USAspending agency historical median, open and close dates, days until close, CFDA numbers and official Grants.gov URL.
 

@@ -44,10 +44,12 @@ export async function pollGrants(source, {
   const events = [];
   const firstRun = !scan.initialized && !baseline.size;
   let tailIds = scan.tailIds ?? [];
+  let tailShortfall = 0;
   let {
     offset,
     anchor,
     setupTotal,
+    anchorTotal = setupTotal,
   } = scan;
   let complete = false;
 
@@ -73,9 +75,27 @@ export async function pollGrants(source, {
     // unvisited grant behind the offset while another grant replaces it.
     let boundary = 0;
     if (offset && anchor && ids[0] !== anchor) {
-      // An isolated known ID may itself have moved later in the list.
-      boundary = ids.findLastIndex((id, index) => visited.has(id)
-        && (index === 0 || visited.has(ids[index - 1])));
+      // Insertions anywhere in the observed prefix shift its last ID by the
+      // growth in total, even if they split the last pair. Without that
+      // match, an isolated known ID may itself have changed rank.
+      const growth = total - (anchorTotal ?? total);
+      if (!scan.initialized && growth > 0 && ids[growth] === anchor) {
+        boundary = growth;
+        // If the prefix had already grown when we sampled the tail, that
+        // request missed the last old rows. Use one of this poll's pages.
+        if (tailShortfall === growth && page + 1 < MAX_POLL_PAGES) {
+          const end = await fetchGrants(source, {
+            ...params,
+            offset: setupTotal,
+          }, MAX_SEARCH_LIMIT, 1);
+          page++;
+          tailIds.push(...end.items.slice(0, growth)
+            .map(grantEventId));
+        }
+      } else {
+        boundary = ids.findLastIndex((id, index) => visited.has(id)
+          && (index === 0 || visited.has(ids[index - 1])));
+      }
       if (boundary < 0) {
         // Back up a quarter page so repeated small shifts still allow progress.
         const rewind = Math.ceil((items.length || MAX_SEARCH_LIMIT) / 4);
@@ -84,6 +104,7 @@ export async function pollGrants(source, {
       }
     }
 
+    tailShortfall = 0;
     for (const [index, row] of items.entries()) {
       const id = ids[index];
       if (!scan.initialized) {
@@ -125,6 +146,7 @@ export async function pollGrants(source, {
       }, MAX_SEARCH_LIMIT, 1);
       page++;
       setupTotal = total;
+      tailShortfall = tail.total - total;
       tailIds = tail.items.map(grantEventId);
     }
     // The prefix can meet the saved page exactly at the request cap.
@@ -139,6 +161,9 @@ export async function pollGrants(source, {
       : undefined;
     if (anchor) {
       offset--;
+    }
+    if (!scan.initialized) {
+      anchorTotal = total;
     }
   }
 
@@ -168,6 +193,7 @@ export async function pollGrants(source, {
     pendingIds: Array.from(pending),
     tailIds,
     setupTotal,
+    anchorTotal,
     offset,
     anchor,
   });

@@ -25,11 +25,38 @@ for (const name of [
   "new-closing-soon-grants",
 ]) {
   const { default: source } = await import(`../sources/${name}/${name}.mjs`);
-  for (const count of [
-    997,
-    1001,
+  for (const {
+    count, index, afterRequests = 5,
+  } of [
+    {
+      count: 997,
+      index: 798,
+    },
+    {
+      count: 1001,
+      index: 802,
+    },
+    {
+      count: 1001,
+      index: 796,
+    },
+    {
+      count: 1001,
+      index: 199,
+      afterRequests: 1,
+    },
+    {
+      count: 1993,
+      index: 796,
+      afterRequests: 10,
+    },
+    {
+      count: 1993,
+      index: 1791,
+      afterRequests: 10,
+    },
   ]) {
-    test(`${name} delivers an insertion between saved tail IDs of ${count} grants`, async () => {
+    test(`${name} delivers an insertion at index ${index} of ${count} grants`, async () => {
       const rows = Array.from({
         length: count,
       }, (_, i) => ({
@@ -42,6 +69,8 @@ for (const name of [
       const originalIds = rows.map(({ id }) => id);
       const emitted = [];
       const state = {};
+      const observed = new Set();
+      let requests = 0;
       const poll = async () => {
         const offsets = [];
         await source.run.call({
@@ -61,10 +90,21 @@ for (const name of [
             assert.equal(sort, name === "new-grants"
               ? "newest"
               : "close_date");
-            return {
+            const response = {
               items: rows.slice(offset, offset + limit),
               total: rows.length,
             };
+            response.items.forEach(({ id }) => observed.add(id));
+            if (++requests === afterRequests) {
+              const left = rows[index - 1];
+              assert.ok(observed.has(left.id) && observed.has(rows[index].id));
+              rows.splice(index, 0, {
+                ...left,
+                id: "380000",
+                title: left.title + "X",
+              });
+            }
+            return response;
           },
           $emit(row, metadata) {
             assert.equal(metadata.id, row.id);
@@ -74,34 +114,27 @@ for (const name of [
         return offsets;
       };
 
-      assert.deepEqual(await poll(), [
-        0,
-        count - 200,
-        199,
-        398,
-        597,
-      ]);
+      const firstOffsets = await poll();
+      if (afterRequests >= 5) {
+        assert.deepEqual(firstOffsets, [
+          0,
+          count - 200,
+          199,
+          398,
+          597,
+        ]);
+        const saved = new Set(state.scan.baselineIds.concat(state.scan.tailIds ?? []));
+        assert.equal(saved.size, 997);
+        assert.deepEqual(saved, observed);
+      }
       assert.deepEqual(emitted, originalIds.slice(0, 50));
-      const index = count === 997
-        ? 798
-        : 802;
-      const left = rows[index - 1];
-      const saved = new Set(state.scan.baselineIds.concat(state.scan.tailIds ?? []));
-      assert.equal(saved.size, 997);
-      assert.ok(saved.has(left.id) && saved.has(rows[index].id));
-      const setupComplete = state.scan.initialized;
-      rows.splice(index, 0, {
-        ...left,
-        id: "380000",
-        title: left.title + "X",
-      });
+      assert.equal(state.scan.initialized, count === 997);
       for (let i = 0; i < 8; i++) {
         await poll();
       }
       assert.deepEqual(emitted.slice(50), [
         "380000",
       ]);
-      assert.equal(setupComplete, count === 997);
       assert.deepEqual(new Set(state.scan.baselineIds), new Set(originalIds));
     });
   }
