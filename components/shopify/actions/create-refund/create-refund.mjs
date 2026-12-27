@@ -5,7 +5,7 @@ export default {
   key: "shopify-create-refund",
   name: "Create Refund",
   description: "Create a refund on an existing order. Run **Search for Orders** first to obtain the order GID and the line item GIDs to refund. [See the documentation](https://shopify.dev/docs/api/admin-graphql/latest/mutations/refundCreate)",
-  version: "0.0.6",
+  version: "0.1.0",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -38,6 +38,12 @@ export default {
       description: "An optional note attached to the refund.",
       optional: true,
     },
+    idempotencyKey: {
+      type: "string",
+      label: "Idempotency Key",
+      description: "A unique key for this refund request. Retrying with the same key returns the original refund instead of creating another one. Defaults to a generated UUID.",
+      optional: true,
+    },
   },
   async run({ $ }) {
     let refundLineItems;
@@ -61,6 +67,7 @@ export default {
 
     const response = await this.shopify.createRefund({
       input,
+      key: this.idempotencyKey,
     });
 
     if (response.refundCreate.userErrors?.length) {

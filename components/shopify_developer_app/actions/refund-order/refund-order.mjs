@@ -5,7 +5,7 @@ export default {
   key: "shopify_developer_app-refund-order",
   name: "Refund Order",
   description: "Refund an order. [See the documentation](https://shopify.dev/docs/api/admin-graphql/unstable/mutations/refundcreate)",
-  version: "0.0.10",
+  version: "0.1.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -35,6 +35,12 @@ export default {
         }),
       ],
       reloadProps: true,
+    },
+    idempotencyKey: {
+      type: "string",
+      label: "Idempotency Key",
+      description: "A unique key for this refund request. Retrying with the same key returns the original refund instead of creating another one. Defaults to a generated UUID.",
+      optional: true,
     },
   },
   async additionalProps() {
@@ -94,6 +100,7 @@ export default {
           restockType: this[`restockType_${id}`],
         })),
       },
+      key: this.idempotencyKey,
     });
 
     if (response.refundCreate.userErrors.length > 0) {

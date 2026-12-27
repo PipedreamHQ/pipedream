@@ -434,8 +434,8 @@ const UPDATE_ORDER = `
 `;
 
 const REFUND_CREATE = `
-  mutation refundCreate($input: RefundInput!) {
-    refundCreate(input: $input) {
+  mutation refundCreate($input: RefundInput!, $key: String!) {
+    refundCreate(input: $input) @idempotent(key: $key) {
       refund {
         id
         order {
