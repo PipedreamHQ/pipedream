@@ -1,0 +1,20 @@
+{
+  "name": "@pipedream/postsyncer",
+  "version": "0.0.1",
+  "description": "Pipedream PostSyncer components — schedule, publish, import media, reply to comments, create client connect links, read analytics, and watch real-time webhooks across 14 social networks.",
+  "main": "postsyncer.app.mjs",
+  "keywords": [
+    "pipedream",
+    "postsyncer",
+    "social-media",
+    "scheduler"
+  ],
+  "homepage": "https://pipedream.com/apps/postsyncer",
+  "author": "PostSyncer <support@postsyncer.com> (https://postsyncer.com)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^3.1.1"
+  }
+}
