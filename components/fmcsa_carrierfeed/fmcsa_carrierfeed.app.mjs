@@ -23,7 +23,7 @@ export default {
     state: {
       type: "string",
       label: "US State",
-      description: "Filter carriers by physical state, e.g. `TX` or `CA`. Choose `All States` to include every state plus DC.",
+      description: "Filter carriers by physical state, e.g. `TX` or `CA`. Use `all` to include every state plus DC.",
       options: STATE_OPTIONS,
       optional: true,
       default: "all",
@@ -45,7 +45,7 @@ export default {
     authorityClass: {
       type: "string",
       label: "Authority Class",
-      description: "Filter carriers by operating authority: `for_hire` matches Authorized for Hire carriers and `private` matches private property carriers.",
+      description: "Filter carriers by operating authority, e.g. `for_hire` for Authorized for Hire carriers or `private` for private property carriers.",
       options: AUTHORITY_CLASSES,
       optional: true,
       default: "all",
@@ -94,7 +94,7 @@ export default {
     dotNumber: {
       type: "string",
       label: "USDOT Number",
-      description: "USDOT number of the motor carrier to look up, e.g. `5320600`.",
+      description: "USDOT number of the motor carrier to look up, e.g. `5320600`. Use the `dot_number` field from a carrier returned by **Search New Authorities**.",
     },
   },
   methods: {

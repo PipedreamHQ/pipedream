@@ -6,6 +6,7 @@ export default {
   description: "Search newly authorized US DOT / FMCSA motor carriers from the public FMCSA CarrierFeed preview by state, fleet tier, cargo, authority class, add date and keyword. Returns up to 60 carrier records with masked contact fields. [See the documentation](https://fmcsa.listingrail.com/docs)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

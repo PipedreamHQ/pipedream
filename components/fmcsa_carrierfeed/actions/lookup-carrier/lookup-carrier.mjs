@@ -6,6 +6,7 @@ export default {
   description: "Look up one US DOT / FMCSA motor carrier by USDOT number and return its legal name, address, fleet size, cargo flags, authority class and masked contacts. [See the documentation](https://fmcsa.listingrail.com/usdot-lookup)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
