@@ -1,11 +1,7 @@
 import { DEFAULT_POLLING_SOURCE_TIMER_INTERVAL } from "@pipedream/platform";
 import fmcsaCarrierfeed from "../../fmcsa_carrierfeed.app.mjs";
-import { MAX_FIRST_RUN_EVENTS } from "../../common/constants.mjs";
-import {
-  carrierEventId,
-  isHazmatCarrier,
-  timestampOrNow,
-} from "../../common/utils.mjs";
+import { isHazmatCarrier } from "../../common/utils.mjs";
+import pollingMethods from "../common/polling.mjs";
 import sampleEmit from "./test-event.mjs";
 
 export default {
@@ -17,6 +13,7 @@ export default {
   dedupe: "unique",
   props: {
     fmcsaCarrierfeed,
+    db: "$.service.db",
     timer: {
       type: "$.interface.timer",
       default: {
@@ -36,22 +33,15 @@ export default {
       ],
     },
   },
+  methods: pollingMethods,
   async run() {
     const response = await this.fmcsaCarrierfeed.searchNewAuthorities({
       state: this.state,
       cargo: "Hazmat",
       limit: this.pollLimit,
     });
-    const rows = (response.carriers || [])
-      .filter((row) => isHazmatCarrier(row))
-      .slice(0, MAX_FIRST_RUN_EVENTS);
-    for (const row of rows) {
-      this.$emit(row, {
-        id: carrierEventId(row),
-        summary: `New FMCSA Hazmat carrier ${row.legal_name} (USDOT ${row.dot_number}) in ${row.phy_city}, ${row.phy_state}`,
-        ts: timestampOrNow(row.add_date),
-      });
-    }
+    const rows = response.carriers?.filter(isHazmatCarrier);
+    return this._emitCarriers(rows, "New FMCSA Hazmat carrier");
   },
   sampleEmit,
 };
