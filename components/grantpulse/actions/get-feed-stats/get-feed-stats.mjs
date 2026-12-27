@@ -4,7 +4,7 @@ import { formatUsd } from "../../common/utils.mjs";
 export default {
   key: "grantpulse-get-feed-stats",
   name: "Get Feed Stats",
-  description: "Get live GrantPulse coverage stats: open federal grants, closing-soon counts, active agencies, categories, listed ceiling total, last ingest time and subscription plans. Free public tier, no API key needed. [See the documentation](https://grants.listingrail.com/api/stats)",
+  description: "Get live GrantPulse coverage stats: open federal grants, closing-soon counts, active agencies, categories, supported eligibility codes, listed ceiling total, last ingest time and subscription plans. Free public tier, no API key needed. [See the documentation](https://grants.listingrail.com/federal-grant-alerts-api)",
   version: "0.0.1",
   type: "action",
   ai: "optimized",

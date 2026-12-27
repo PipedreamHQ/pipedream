@@ -18,30 +18,38 @@ export function makeRequest($, path, opts = {}) {
   });
 }
 
-export async function fetchGrants($, params = {}, maxResults = MAX_ACTION_RESULTS) {
+export async function fetchGrants(
+  $,
+  params = {},
+  maxResults = MAX_ACTION_RESULTS,
+  maxPages = maxResults,
+) {
   const requested = Number(maxResults) || MAX_ACTION_RESULTS;
   const target = Math.min(Math.max(1, requested), MAX_POLL_ROWS);
   const items = [];
   let total = 0;
   let offset = Number(params.offset) || 0;
 
-  while (items.length < target) {
+  for (let i = 0; i < maxPages && items.length < target; i++) {
+    const limit = Math.min(MAX_SEARCH_LIMIT, target - items.length);
     const response = await makeRequest($, "/api/grants", {
       params: buildSearchParams({
         ...params,
-        limit: Math.min(MAX_SEARCH_LIMIT, target - items.length),
+        limit,
         offset,
       }),
     });
-    const page = Array.isArray(response?.items)
-      ? response.items
-      : [];
-    total = Number(response?.total ?? total);
+    const page = response?.items;
+    total = Number(response?.total ?? NaN);
+    if (!Array.isArray(page) || page.length > limit || !Number.isSafeInteger(total) || total < 0
+      || (!page.length && offset < total)) {
+      throw new Error("GrantPulse returned an incomplete grant page");
+    }
     items.push(...page);
-    if (!page.length || items.length >= total) {
+    offset += page.length;
+    if (offset >= total) {
       break;
     }
-    offset += page.length;
   }
 
   return {

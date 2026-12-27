@@ -1,6 +1,6 @@
 # Overview
 
-List GrantPulse grant categories with slugs and current open-grant counts, plus the supported eligibility codes. Uses the keyless GrantPulse stats endpoint.
+List GrantPulse grant categories with slugs and current open-grant counts. Uses the keyless GrantPulse stats endpoint.
 
 # Example Use Cases
 
@@ -10,7 +10,7 @@ List GrantPulse grant categories with slugs and current open-grant counts, plus 
 
 # Getting Started
 
-Run the action with no input. No API key or GrantPulse account is needed. The action returns an array of category objects with `category_slug`, `category_name` and `cnt`.
+Run the action with no input. No API key or GrantPulse account is needed. The action returns an array of category objects with `category_slug`, `category_name` and `cnt`. For supported eligibility codes, run **Get Feed Stats** and read `eligibility_options`.
 
 # Troubleshooting
 

@@ -3,7 +3,7 @@ import { makeRequest } from "../../common/http.mjs";
 export default {
   key: "grantpulse-list-agencies",
   name: "List Agencies",
-  description: "List active US federal agencies with open grants, grant counts, USAspending top-tier codes and historical award medians. Free public tier, no API key needed. [See the documentation](https://grants.listingrail.com/api/stats)",
+  description: "List active US federal agencies with open grants, grant counts, USAspending top-tier codes and historical award medians. Free public tier, no API key needed. [See the documentation](https://grants.listingrail.com/federal-grant-alerts-api)",
   version: "0.0.1",
   type: "action",
   ai: "optimized",

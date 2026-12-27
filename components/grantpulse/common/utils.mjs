@@ -1,5 +1,3 @@
-import { MAX_SEEN_IDS } from "./constants.mjs";
-
 export function cleanApiKey(value) {
   return String(value || "").trim();
 }
@@ -248,9 +246,4 @@ export function loadSeenIds(db) {
     }
   }
   return [];
-}
-
-export function saveSeenIds(db, ids) {
-  const unique = Array.from(new Set(ids.map((id) => String(id))));
-  db?.set?.("seenIds", unique.slice(-MAX_SEEN_IDS));
 }
