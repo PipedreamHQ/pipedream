@@ -17,7 +17,9 @@ A free API key includes 250 listings per month and one daily monitor. Self-serve
 2. Connect the Listingrail app in Pipedream with that API key. The connection uses `Authorization: Bearer <key>` against `https://listingrail.com`.
 3. Run **List Sources** to see the 24 portal sources, their countries, accepted kinds and filters.
 4. Run **Get Feed Sample** to download a free 25-row sample for any of 12 portals before spending credits.
-5. Use **Search Listings** for on-demand rows, or **Create Monitor** and **New Listing Changes (Instant)** to receive each daily 06:20 UTC diff.
+5. Use **Search Listings** for on-demand rows. For changes from the daily 06:20 UTC check, choose one trigger.
+   - For webhook delivery, deploy **New Listing Changes (Instant)** directly. It creates its own monitor on activation and needs one available slot.
+   - For polling, use **New Monitor Changes** with an existing monitor ID. Find the ID with **List Monitors**. If you don't have a monitor yet, run **Create Monitor** once and use the returned `id`.
 
 # Troubleshooting
 

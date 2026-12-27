@@ -5,7 +5,7 @@ Create a daily Listingrail data feed monitor for one portal and location. Each c
 # Example Use Cases
 
 - Watch a city market daily and push new listings and price drops to a CRM.
-- Start a monitor for the **New Listing Changes (Instant)** trigger.
+- Use the returned `id` in **New Monitor Changes** to poll this monitor for daily changes.
 - Track a specific price range and bedroom count over time.
 
 # Getting Started
