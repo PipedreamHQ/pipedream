@@ -1,6 +1,5 @@
-import {
-  ConfigurationError, axios,
-} from "@pipedream/platform";
+import { ConfigurationError } from "@pipedream/platform";
+import { makeRequest } from "./common/http.mjs";
 import {
   DEFAULT_PAID_LIMIT,
   DEFAULT_PAID_POLL_LIMIT,
@@ -56,7 +55,7 @@ export default {
     sort: {
       type: "string",
       label: "Sort Order",
-      description: "Order of preview results: `largest_7d` sorts by recent raise size and `latest` sorts by filing date.",
+      description: "Order preview results by filing date, e.g. `latest`, or by recent raise size with `largest_7d` (default).",
       options: SORT_OPTIONS,
       optional: true,
       default: "largest_7d",
@@ -116,9 +115,6 @@ export default {
     },
   },
   methods: {
-    _baseUrl() {
-      return "https://formd.listingrail.com";
-    },
     _authHeaders() {
       try {
         return buildAuthHeaders(this.$auth?.api_key);
@@ -147,14 +143,12 @@ export default {
     _makeRequest({
       $ = this, path, headers = {}, ...args
     } = {}) {
-      return axios($, {
-        baseURL: this._baseUrl(),
+      return makeRequest($, path, {
         headers: {
           ...this._headers(),
           ...headers,
         },
         ...args,
-        url: path,
       });
     },
     /**
@@ -167,14 +161,7 @@ export default {
     getStats({
       $ = this, ...args
     } = {}) {
-      return axios($, {
-        baseURL: this._baseUrl(),
-        headers: {
-          Accept: "application/json",
-        },
-        ...args,
-        url: "/api/stats",
-      });
+      return makeRequest($, "/api/stats", args);
     },
     /**
      * Search operating-startup Form D raises from the keyless public preview.
@@ -192,17 +179,12 @@ export default {
     getPreview({
       $ = this, ...params
     } = {}) {
-      return axios($, {
-        baseURL: this._baseUrl(),
-        headers: {
-          Accept: "application/json",
-        },
-        url: "/api/preview",
+      return makeRequest($, "/api/preview", {
         params: buildPreviewParams(params),
       });
     },
     /**
-     * Download the keyless 10-row sample CSV of operating-startup raises.
+     * Download the keyless sample CSV of operating-startup raises.
      *
      * @param {Object} opts - Request options
      * @param {Object} [opts.$=this] - Pipedream context
@@ -212,13 +194,11 @@ export default {
     async getSampleCsv({
       $ = this, limit = DEFAULT_SAMPLE_LIMIT, ...args
     } = {}) {
-      const response = await axios($, {
-        baseURL: this._baseUrl(),
+      const response = await makeRequest($, "/api/sample.csv", {
         headers: {
           Accept: "text/csv",
         },
         responseType: "text",
-        url: "/api/sample.csv",
         params: {
           limit,
         },

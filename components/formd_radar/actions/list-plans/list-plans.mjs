@@ -1,11 +1,12 @@
-import { makeRequest } from "../../common/http.mjs";
+import formdRadar from "../../formd_radar.app.mjs";
 
 export default {
   key: "formd_radar-list-plans",
   name: "List Plans",
-  description: "List current FormD Radar subscription plans with monthly and annual prices, limits and features from the public stats feed. [See the documentation](https://formd.listingrail.com/)",
-  version: "0.0.2",
+  description: "List current FormD Radar subscription plans with monthly and annual prices, limits and features from the public stats feed. [See the documentation](https://formd.listingrail.com/docs)",
+  version: "0.0.3",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -13,8 +14,9 @@ export default {
   },
   props: {},
   async run({ $ }) {
-    const stats = await makeRequest($, "/api/stats");
-    const plans = stats.plans || [];
+    const plans = await formdRadar.methods.getPlans({
+      $,
+    });
     const monthlyPrices = plans
       .filter((plan) => plan.interval === "month")
       .map((plan) => plan.price_usd)

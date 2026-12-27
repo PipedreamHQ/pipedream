@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 export function cleanApiKey(value) {
   return String(value || "").trim();
 }
@@ -147,13 +149,27 @@ export function parseFilingCsv(text) {
     });
 }
 
+export function digestString(value) {
+  return createHash("sha256").update(value)
+    .digest("hex");
+}
+
 export function filingEventId(row) {
   const raw = String(
     row?.accession_number
       || row?.sec_url
       || `${row?.company_name || "filing"}-${row?.state || ""}-${row?.filed_date || ""}`,
   );
-  return raw.slice(0, 64);
+  return raw.length <= 64
+    ? raw
+    : digestString(raw);
+}
+
+export function filingPageDigest(filings) {
+  return digestString(JSON.stringify(filings.map((row) => [
+    row.filed_date,
+    filingEventId(row),
+  ])));
 }
 
 export function timestampOrNow(dateValue) {
@@ -194,7 +210,7 @@ export function formatUsd(value) {
 export function filingMetadata(row) {
   return {
     id: filingEventId(row),
-    summary: `New Form D raise: ${row.company_name} (${formatUsd(row.total_amount_sold)} sold in ${row.state})`,
+    summary: `New Form D raise: ${row.company_name} (${formatUsd(row.total_amount_sold)} sold in ${row.state})`.replace(/[\r\n]+/g, " "),
     ts: timestampOrNow(row.filed_date),
   };
 }

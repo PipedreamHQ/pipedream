@@ -5,8 +5,9 @@ export default {
   key: "formd_radar-search-filings",
   name: "Search Filings",
   description: "Search operating-startup Form D raises through the paid FormD Radar REST API, with unmasked executive rosters, domains, filters and pagination. Requires a connected FormD Radar API key. [See the documentation](https://formd.listingrail.com/docs)",
-  version: "0.0.1",
+  version: "0.0.2",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

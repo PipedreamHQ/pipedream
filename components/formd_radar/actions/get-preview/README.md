@@ -10,7 +10,7 @@ Get recent operating-startup Form D raises from the free keyless FormD Radar pre
 
 # Getting Started
 
-Choose any optional filters: **Industry**, **US State**, **Minimum Amount Sold (USD)**, **Search**, **Sort Order** and **Maximum Rows** (1 to 60, default 25). Leave industry and state on `All industries` and `All states` to include every sector and state. The action returns an array of filing objects.
+Choose any optional filters: **Industry**, **US State**, **Minimum Amount Sold (USD)**, **Search**, **Sort Order** and **Maximum Rows** (1 to 60, default 25). Use `all` for both industry and state to include every sector and state. The action returns an array of filing objects.
 
 # Troubleshooting
 

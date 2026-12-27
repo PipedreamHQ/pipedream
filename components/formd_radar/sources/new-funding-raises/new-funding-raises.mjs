@@ -1,9 +1,11 @@
 import { DEFAULT_POLLING_SOURCE_TIMER_INTERVAL } from "@pipedream/platform";
-import { makeRequest } from "../../common/http.mjs";
-import { MAX_FIRST_RUN_EVENTS } from "../../common/constants.mjs";
+import {
+  DEFAULT_PREVIEW_POLL_LIMIT,
+  MAX_FIRST_RUN_EVENTS,
+  MAX_PREVIEW_LIMIT,
+} from "../../common/constants.mjs";
 import formdRadar from "../../formd_radar.app.mjs";
 import {
-  buildPreviewParams,
   filingEventId,
   filingMetadata,
 } from "../../common/utils.mjs";
@@ -13,7 +15,7 @@ export default {
   key: "formd_radar-new-funding-raises",
   name: "New Funding Raises",
   description: "Emit new operating-startup Form D raises from the free keyless FormD Radar preview, filtered by industry, state, minimum amount sold, keyword and sort order. Polls every 15 minutes by default and emits each accession number once. [See the documentation](https://formd.listingrail.com/docs)",
-  version: "0.0.2",
+  version: "0.0.3",
   type: "source",
   dedupe: "unique",
   props: {
@@ -24,12 +26,42 @@ export default {
         intervalSeconds: DEFAULT_POLLING_SOURCE_TIMER_INTERVAL,
       },
     },
-    industry: formdRadar.propDefinitions.industry,
-    state: formdRadar.propDefinitions.state,
-    minAmount: formdRadar.propDefinitions.minAmount,
-    search: formdRadar.propDefinitions.search,
-    sort: formdRadar.propDefinitions.sort,
-    pollLimit: formdRadar.propDefinitions.previewPollLimit,
+    industry: {
+      propDefinition: [
+        formdRadar,
+        "industry",
+      ],
+    },
+    state: {
+      propDefinition: [
+        formdRadar,
+        "state",
+      ],
+    },
+    minAmount: {
+      propDefinition: [
+        formdRadar,
+        "minAmount",
+      ],
+    },
+    search: {
+      propDefinition: [
+        formdRadar,
+        "search",
+      ],
+    },
+    sort: {
+      propDefinition: [
+        formdRadar,
+        "sort",
+      ],
+    },
+    pollLimit: {
+      propDefinition: [
+        formdRadar,
+        "previewPollLimit",
+      ],
+    },
   },
   methods: {
     _getPreviewIds() {
@@ -40,19 +72,29 @@ export default {
     },
   },
   async run() {
-    const response = await makeRequest(this, "/api/preview", {
-      params: buildPreviewParams({
-        industry: this.industry,
-        state: this.state,
-        minAmount: this.minAmount,
-        search: this.search,
-        sort: this.sort,
-        limit: this.pollLimit,
-      }),
+    const response = await formdRadar.methods.getPreview({
+      $: this,
+      industry: this.industry,
+      state: this.state,
+      minAmount: this.minAmount,
+      search: this.search,
+      sort: this.sort,
+      limit: this.pollLimit ?? DEFAULT_PREVIEW_POLL_LIMIT,
     });
-    const previous = this._getPreviewIds();
-    const seen = new Set(previous);
     const rows = response.filings;
+    if (!Array.isArray(rows) || rows.length > MAX_PREVIEW_LIMIT) {
+      throw new Error("Expected a FormD Radar preview with up to 60 filings");
+    }
+    const previous = this._getPreviewIds();
+    // Older versions saved just the last preview. Keep the initial window even
+    // when rankings rotate, since skipped setup rows never reached platform dedupe.
+    const initial = Array.isArray(previous)
+      ? previous
+      : previous?.initial;
+    const seen = new Set([
+      ...(initial ?? []),
+      ...(previous?.current ?? []),
+    ]);
     const candidates = previous
       ? rows
       : rows.slice(0, MAX_FIRST_RUN_EVENTS);
@@ -63,7 +105,11 @@ export default {
         seen.add(metadata.id);
       }
     }
-    this._setPreviewIds(rows.map(filingEventId));
+    const current = rows.map(filingEventId);
+    this._setPreviewIds({
+      initial: initial ?? current,
+      current,
+    });
   },
   sampleEmit,
 };
