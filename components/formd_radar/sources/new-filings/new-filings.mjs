@@ -19,7 +19,7 @@ export default {
   key: "formd_radar-new-filings",
   name: "New Filings",
   description: "Emit new operating-startup Form D raises from the paid FormD Radar REST API with unmasked executives, domains and full filing details. Polls every 15 minutes by default, dedupes by accession number and requires a connected FormD Radar API key. [See the documentation](https://formd.listingrail.com/docs)",
-  version: "0.0.3",
+  version: "0.0.4",
   type: "source",
   dedupe: "unique",
   props: {
@@ -88,7 +88,7 @@ export default {
       };
     },
     _setCheckpoint(checkpoint) {
-      this.db.set("checkpoint", checkpoint);
+      return this.db.set("checkpoint", checkpoint);
     },
     async _getPage(offset, limit) {
       const { filings } = await this.formdRadar.searchFilings({
@@ -143,17 +143,7 @@ export default {
     const seen = new Set(checkpoint?.ids);
     const pages = new Set(checkpoint?.pages);
     const suppressed = new Set(checkpoint?.suppressed);
-    let scan = checkpoint?.scan;
-    let remaining = MAX_PAGES_PER_POLL;
-    if (initialStart && scan?.offset) {
-      // If setup shifted, revisit the prefix before declaring the baseline complete.
-      const anchor = await this._getPage(scan.offset - 1, limit);
-      remaining--;
-      if (!anchor.length || filingEventId(anchor[0]) !== scan.tail) {
-        scan = undefined;
-      }
-    }
-
+    const scan = checkpoint?.scan;
     let date = checkpoint?.date;
     let offset = scan?.offset ?? 0;
     let latest = scan?.date;
@@ -164,12 +154,18 @@ export default {
     let headOffset = 0;
     let complete = false;
 
-    for (let page = 0; page < remaining; page++) {
-      const pageOffset = checkingHead
+    for (let page = 0; page < MAX_PAGES_PER_POLL; page++) {
+      // Join resumed setup pages at the last observed ID. A one-row page
+      // can only check the join once per poll or it would never advance.
+      const overlap = scan?.initialStart && offset > 0 && (limit > 1 || page === 0);
+      let pageOffset = checkingHead
         ? headOffset
         : offset;
+      if (overlap) {
+        pageOffset--;
+      }
       const filings = await this._getPage(pageOffset, limit);
-      if (!page && filings.length) {
+      if ((!page || !offset) && filings.length) {
         head = filingEventId(filings[0]);
         if (!offset) {
           latest = filings[0].filed_date;
@@ -193,6 +189,16 @@ export default {
         suppressed,
       });
 
+      // Keep every observation, even if the join moved and we need to restart.
+      if (overlap && (!filings.length || filingEventId(filings[0]) !== tail)) {
+        offset = 0;
+        digest = undefined;
+        head = undefined;
+        tail = undefined;
+        latest = undefined;
+        continue;
+      }
+
       // Serve prepends even if the tail moves as fast as the saved offset.
       // These reads are independent of the contiguous pass being verified.
       if (checkingHead) {
@@ -206,7 +212,7 @@ export default {
         complete = true;
         break;
       }
-      offset += filings.length;
+      offset = pageOffset + filings.length;
       if (initialStart) {
         tail = filingEventId(filings.at(-1));
       }
@@ -241,7 +247,7 @@ export default {
     if (next.suppressed.length > MAX_CHECKPOINT_IDS) {
       throw new Error("Too many existing filings on the initial date. Narrow the source filters.");
     }
-    this._setCheckpoint(next);
+    await this._setCheckpoint(next);
   },
   sampleEmit,
 };

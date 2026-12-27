@@ -41,6 +41,111 @@ function sourceContext(source, pollLimit) {
   };
 }
 
+function setupFeed(t, count, beforeRead) {
+  t.mock.method(Date, "now", () => Date.parse("2026-12-27T18:00:00Z"));
+  const source = sourceContext(paid);
+  const rows = filings(count, "old").map((row, i) => ({
+    ...row,
+    accession_number: `0001234567-26-${String(i).padStart(6, "0")}`,
+    ingested_at: "2026-12-24T00:00:00Z",
+  }));
+  let reads = 0;
+  let calls;
+  source.formdRadar = {
+    searchFilings({
+      offset, limit,
+    }) {
+      assert.ok(++calls <= 5);
+      assert.equal(limit, 100);
+      beforeRead(++reads, offset);
+      return {
+        filings: rows.slice(offset, offset + limit),
+      };
+    },
+  };
+  return {
+    source,
+    rows,
+    async poll() {
+      calls = 0;
+      await paid.run.call(source);
+    },
+  };
+}
+
+for (const count of [
+  550,
+  601,
+]) {
+  test(`setup keeps IDs from request six after deleting the first of ${count} rows`, async (t) => {
+    const {
+      source, rows, poll,
+    } = setupFeed(t, count, (read, offset) => {
+      if (read === 6) {
+        assert.equal(offset, 499);
+        assert.equal(rows[offset + 1].accession_number, "0001234567-26-000500");
+      }
+      if (read === 7) {
+        rows.shift();
+      }
+    });
+    const initial = rows.slice(0, 50)
+      .map(filingEventId);
+    const excluded = rows.slice(50)
+      .map(filingEventId);
+    await poll();
+    assert.equal(source.db.get("checkpoint").scan.offset, 500);
+    for (let i = 0; i < 5; i++) {
+      await poll();
+    }
+    assert.deepEqual(source.emitted, initial);
+    assert.deepEqual(new Set(source.db.get("checkpoint").suppressed), new Set(excluded));
+    // An unobserved same-day ID is new after setup, even with an old ingestion time.
+    const [fresh] = filings(1, "fresh");
+    rows.unshift(fresh);
+    await poll();
+    assert.deepEqual(source.emitted, [
+      ...initial,
+      filingEventId(fresh),
+    ]);
+  });
+}
+
+test("a new filing in the overlap survives emission and request failures", async (t) => {
+  let failRequest = false;
+  const {
+    source, rows, poll,
+  } = setupFeed(t, 601, (read, offset) => {
+    if (failRequest && offset !== 499) {
+      throw new Error("request failed");
+    }
+  });
+  await poll();
+  const saved = source.db.get("checkpoint");
+  const [fresh] = filings(1, "fresh");
+  fresh.ingested_at = new Date(saved.scan.initialStart + 1000).toISOString();
+  rows.splice(500, 0, fresh);
+  const emit = source.$emit;
+  source.$emit = async () => {
+    throw new Error("receipt failed");
+  };
+  await assert.rejects(poll(), /receipt failed/);
+  assert.deepEqual(source.db.get("checkpoint"), saved);
+  source.$emit = emit;
+  failRequest = true;
+  await assert.rejects(poll(), /request failed/);
+  assert.deepEqual(source.db.get("checkpoint"), saved);
+  assert.equal(source.emitted.at(-1), filingEventId(fresh));
+  failRequest = false;
+  await poll();
+  await poll();
+  assert.deepEqual(source.emitted.slice(50), [
+    filingEventId(fresh),
+    filingEventId(fresh),
+  ]);
+  assert.equal(new Set(source.emitted).size, 51);
+});
+
 test("a filing inserted behind the paid offset is seen before advancing the date", async () => {
   const source = sourceContext(paid, 1);
   const rows = filings(1, "old");
