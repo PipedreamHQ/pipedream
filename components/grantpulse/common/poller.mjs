@@ -5,6 +5,7 @@ import {
 } from "./constants.mjs";
 import { fetchGrants } from "./http.mjs";
 import {
+  coversGrantSetup,
   grantEventId,
   grantHistory,
   overlapsGrantTail,
@@ -46,6 +47,7 @@ export async function pollGrants(source, {
   let {
     offset,
     anchor,
+    setupTotal,
   } = scan;
   let complete = false;
 
@@ -89,7 +91,7 @@ export async function pollGrants(source, {
         if (index < boundary) {
           continue;
         }
-        if (overlapsGrantTail(ids, index, tailIds)) {
+        if (overlapsGrantTail(ids, index, tailIds, baseline, setupTotal)) {
           complete = true;
           break;
         }
@@ -122,7 +124,14 @@ export async function pollGrants(source, {
         offset: total - items.length,
       }, MAX_SEARCH_LIMIT, 1);
       page++;
+      setupTotal = total;
       tailIds = tail.items.map(grantEventId);
+    }
+    // The prefix can meet the saved page exactly at the request cap.
+    if (total === setupTotal && offset + tailIds.length === total
+      && coversGrantSetup(baseline, tailIds, setupTotal)) {
+      complete = true;
+      break;
     }
     // A server returning a single row per page must still make progress.
     anchor = items.length > 1
@@ -158,6 +167,7 @@ export async function pollGrants(source, {
     activeIds,
     pendingIds: Array.from(pending),
     tailIds,
+    setupTotal,
     offset,
     anchor,
   });

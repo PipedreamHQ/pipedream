@@ -249,12 +249,25 @@ export function parseSeenIds(raw) {
   return [];
 }
 
-// A single grant may have changed rank. Look for adjacent matches when possible.
-export function overlapsGrantTail(ids, index, tailIds) {
-  if (tailIds.length === 1) {
-    return ids[index] === tailIds[0];
+// The saved last page may overlap the prefix if grants change rank during setup.
+export function coversGrantSetup(baseline, tailIds, setupTotal) {
+  if (setupTotal === undefined || baseline.size + tailIds.length < setupTotal) {
+    return false;
   }
+  const outsidePrefix = new Set(tailIds.filter((id) => !baseline.has(id)));
+  return baseline.size + outsidePrefix.size >= setupTotal;
+}
+
+export function overlapsGrantTail(ids, index, tailIds, baseline, setupTotal) {
   const position = tailIds.indexOf(ids[index]);
+  if (position < 0) {
+    return false;
+  }
+  // Stop before additions between saved IDs enter the baseline. If there is
+  // still a gap, require a pair because a single grant may have changed rank.
+  if (tailIds.length === 1 || coversGrantSetup(baseline, tailIds, setupTotal)) {
+    return true;
+  }
   return index > 0 && position > 0 && ids[index - 1] === tailIds[position - 1];
 }
 
