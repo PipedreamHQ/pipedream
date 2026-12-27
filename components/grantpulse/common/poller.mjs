@@ -34,17 +34,126 @@ export async function pollGrants(source, {
   summaryPrefix,
 }) {
   const scan = source._getScan();
-  const baseline = new Set(scan.baselineIds);
-  const seenIds = scan.seenIds ?? [];
-  const activeIds = scan.activeIds ?? [];
+  const {
+    events, next,
+  } = scan.initialized
+    ? await scanLive(source, params, scan)
+    : await scanSetup(source, params, scan);
+
+  for (const row of events) {
+    await source.$emit(row, {
+      id: grantEventId(row),
+      summary: `${summaryPrefix}: ${summarizeGrant(row)}`,
+      ts: timestampOrNow(row.updated_at || row.open_date || row.close_date),
+    });
+  }
+  await source._setScan(next);
+}
+
+async function scanLive(source, params, scan) {
+  const {
+    baselineIds, seenIds = [], activeIds = [],
+  } = scan;
+  const baseline = new Set(baselineIds);
   const known = new Set(seenIds.concat(activeIds));
+  // Only joined pages count toward overlap. Keep observations separate
+  // so a repeated reply during rewind cannot bridge a gap.
   const pending = new Set(scan.pendingIds);
-  const displaced = new Set(scan.displacedIds);
-  const visited = scan.initialized
-    ? pending
-    : baseline;
+  const observed = new Map(scan.observed);
   const events = [];
-  const firstRun = !scan.initialized && !baseline.size;
+  function visit(id) {
+    pending.add(id);
+    const row = observed.get(id);
+    if (row) {
+      events.push(row);
+    }
+    observed.delete(id);
+  }
+
+  let {
+    anchor, offset, rewinding,
+  } = scan;
+  if (!scan.pendingIds) {
+    offset = 0;
+  }
+  for (let page = 0; page < MAX_POLL_PAGES; page++) {
+    const {
+      items, total,
+    } = await fetchGrants(source, {
+      ...params,
+      offset,
+    }, MAX_SEARCH_LIMIT, 1);
+    const ids = items.map(grantEventId);
+    for (const [index, id] of ids.entries()) {
+      if (!pending.has(id) && !baseline.has(id)) {
+        // Known IDs still count as active, but need no saved payload.
+        observed.set(id, known.has(id)
+          ? null
+          : items[index]);
+      }
+    }
+
+    const joined = !offset || !anchor || ids[0] === anchor || ids.some((id, index) =>
+      pending.has(id) && (index === 0 || pending.has(ids[index - 1])));
+    if (!joined) {
+      // Allow forward progress under small shifts. If even the overlap
+      // misses, restart at the head instead of buffering the whole list.
+      const width = offset + ids.length >= total
+        ? MAX_SEARCH_LIMIT
+        : ids.length;
+      offset = rewinding
+        ? 0
+        : Math.max(0, Math.min(total, offset) - Math.ceil(width / 3));
+      rewinding = true;
+      continue;
+    }
+
+    rewinding = false;
+    ids.forEach(visit);
+    offset += ids.length;
+    if (offset >= total) {
+      // Deliver even rows that left the list before we caught up.
+      for (const id of observed.keys()) {
+        visit(id);
+      }
+      return {
+        events,
+        next: {
+          initialized: true,
+          baselineIds,
+          ...grantHistory(seenIds, pending, baseline),
+          offset: 0,
+        },
+      };
+    }
+    anchor = ids.length > 1
+      ? ids.at(-1)
+      : undefined;
+    if (anchor) {
+      offset--;
+    }
+  }
+  return {
+    events,
+    next: {
+      initialized: true,
+      baselineIds,
+      seenIds,
+      activeIds,
+      pendingIds: Array.from(pending),
+      observed: Array.from(observed),
+      offset,
+      anchor,
+      rewinding,
+    },
+  };
+}
+
+async function scanSetup(source, params, scan) {
+  const baseline = new Set(scan.baselineIds);
+  const displaced = new Set(scan.displacedIds);
+  const events = [];
+  const firstRun = !baseline.size;
   let tailIds = scan.tailIds ?? [];
   let endIds = new Set(scan.endIds);
   let tailGrowth = 0;
@@ -58,17 +167,15 @@ export async function pollGrants(source, {
     setupTotal,
     anchorTotal = setupTotal,
   } = scan;
-  let complete = false;
+  let complete = coversGrantSetup(baseline, tailIds, setupTotal);
 
-  // Older offsets were exclusive. Resume setup from its last ID or restart live scans.
+  // Older setup offsets were exclusive. Resume from the last ID.
   if (offset && !scan.pendingIds) {
     anchor = scan.baselineIds.at(-1);
-    offset = scan.initialized
-      ? 0
-      : offset - 1;
+    offset--;
   }
 
-  for (let page = 0; page < MAX_POLL_PAGES; page++) {
+  for (let page = 0; !complete && page < MAX_POLL_PAGES; page++) {
     const {
       items,
       total,
@@ -108,7 +215,7 @@ export async function pollGrants(source, {
 
     // Single-row pages normally advance without overlap. Recheck the
     // preceding ID on growth before accepting this row into history.
-    if (!scan.initialized && offset && !anchor && total > anchorTotal) {
+    if (offset && !anchor && total > anchorTotal) {
       anchor = Array.from(baseline).at(-1);
       offset--;
       continue;
@@ -119,77 +226,68 @@ export async function pollGrants(source, {
     let boundary = 0;
     if (offset && anchor && (probe || ids[0] !== anchor)) {
       const position = ids.indexOf(anchor);
-      const beforeAnchor = position < 0
-        ? ids.length
-        : position;
-      const shift = probe + beforeAnchor;
+      // A surviving prefix ID still bounds the interval even if it is
+      // isolated by arrivals. A renamed anchor can itself have moved.
+      const prefix = ids.findLastIndex((id) => id !== anchor && baseline.has(id));
+      const shift = probe + ids.length;
       const growth = total - (anchorTotal ?? total);
-      // A surviving anchor fixes the boundary regardless of net growth.
-      // Titles break date ties, so a rename can move the anchor itself.
-      // Only bound the search when the ID is absent, allowing for the
-      // entire saved tail expiring. A rewind never starts a second probe.
+      // Only bound the search when the anchor is absent, allowing for
+      // the entire saved tail expiring. A rewind never starts a second probe.
       const canJoin = position >= 0
         ? anchorTitle === undefined || anchorTitle === items[position].title
         : !rewinding && shift <= growth + tailIds.length && offset + shift < total
           && !ids.some((id) => tailIds.includes(id));
-      if (!scan.initialized && canJoin) {
-        boundary = beforeAnchor;
+      if (canJoin) {
+        boundary = position < 0
+          ? ids.length
+          : position;
         for (const id of ids.slice(0, boundary)) {
           if (!baseline.has(id) && !tailIds.includes(id) && !endIds.has(id)) {
             displaced.add(id);
           }
         }
         if (position < 0) {
-          probe = shift;
+          // Keep the latest fallback across pages without committing
+          // anything after it until the search for the anchor finishes.
+          if (prefix >= 0) {
+            offset += probe + prefix;
+            probe = ids.length - prefix;
+          } else {
+            probe = shift;
+          }
           continue;
         }
-        offset += probe;
-        probe = 0;
-      } else if (probe) {
-        // The probe could not confirm a join. Back up from its starting
-        // point, leaving the skipped pages to be visited normally.
-        probe = 0;
-        boundary = -1;
+      } else if (prefix >= 0) {
+        boundary = prefix;
       } else {
-        boundary = ids.findLastIndex((id, index) => visited.has(id)
-          && (index === 0 || visited.has(ids[index - 1])));
-      }
-      if (boundary < 0) {
-        // Back up a quarter page so repeated small shifts still allow progress.
-        const rewind = Math.ceil((items.length || MAX_SEARCH_LIMIT) / 4);
+        // Retry from the last fallback, then rewind a quarter page at a time.
+        if (!probe) {
+          const rewind = Math.ceil((items.length || MAX_SEARCH_LIMIT) / 4);
+          offset = Math.max(0, Math.min(total, offset) - rewind);
+        }
+        probe = 0;
         rewinding = true;
-        offset = Math.max(0, Math.min(total, offset) - rewind);
         continue;
       }
+      offset += probe;
+      probe = 0;
     }
 
     rewinding = false;
-    for (const [index, row] of items.entries()) {
+    for (let index = boundary; index < ids.length; index++) {
       const id = ids[index];
-      if (!scan.initialized) {
-        // Leave arrivals before a relocated boundary for the first live pass.
-        if (index < boundary) {
-          continue;
-        }
-        if (overlapsGrantTail(ids, index, tailIds, baseline, setupTotal, displaced.size + endIds.size)) {
-          complete = true;
-          break;
-        }
-        displaced.delete(id);
-        endIds.delete(id);
+      if (overlapsGrantTail(ids, index, tailIds, baseline, setupTotal, displaced.size + endIds.size)) {
+        complete = true;
+        break;
       }
-      if (visited.has(id)) {
-        continue;
-      }
-      visited.add(id);
-      if (scan.initialized) {
-        if (baseline.has(id) || known.has(id)) {
-          continue;
+      displaced.delete(id);
+      endIds.delete(id);
+      if (!baseline.has(id)) {
+        baseline.add(id);
+        if (firstRun && events.length < MAX_FIRST_RUN_EVENTS) {
+          events.push(items[index]);
         }
-      } else if (!firstRun || events.length >= MAX_FIRST_RUN_EVENTS) {
-        continue;
       }
-      events.push(row);
     }
 
     offset += items.length;
@@ -210,9 +308,9 @@ export async function pollGrants(source, {
       tailGrowth = tail.total - total;
       tailIds = tail.items.map(grantEventId);
     }
-    // The prefix can meet the saved page exactly at the request cap.
-    if (total === setupTotal && offset + tailIds.length === total
-      && coversGrantSetup(baseline, tailIds, setupTotal)) {
+    // A withdrawal changes offsets and totals, but cannot undo coverage
+    // of the original set by the distinct prefix and sampled tail IDs.
+    if (coversGrantSetup(baseline, tailIds, setupTotal)) {
       complete = true;
       break;
     }
@@ -223,18 +321,8 @@ export async function pollGrants(source, {
     if (anchor) {
       offset--;
     }
-    if (!scan.initialized) {
-      anchorTotal = total;
-      anchorTitle = items.at(-1)?.title;
-    }
-  }
-
-  for (const row of events) {
-    await source.$emit(row, {
-      id: grantEventId(row),
-      summary: `${summaryPrefix}: ${summarizeGrant(row)}`,
-      ts: timestampOrNow(row.updated_at || row.open_date || row.close_date),
-    });
+    anchorTotal = total;
+    anchorTitle = items.at(-1)?.title;
   }
 
   if (complete) {
@@ -252,30 +340,35 @@ export async function pollGrants(source, {
     if (baseline.size + displaced.size === setupTotal) {
       displaced.forEach((id) => baseline.add(id));
     }
-    await source._setScan({
-      initialized: true,
-      baselineIds: Array.from(baseline),
-      ...grantHistory(seenIds, pending, baseline),
-      offset: 0,
-    });
-    return;
+    return {
+      events,
+      next: {
+        initialized: true,
+        baselineIds: Array.from(baseline),
+        seenIds: scan.seenIds ?? [],
+        activeIds: [],
+        offset: 0,
+      },
+    };
   }
-  await source._setScan({
-    initialized: scan.initialized,
-    baselineIds: Array.from(baseline),
-    seenIds,
-    activeIds,
-    pendingIds: Array.from(pending),
-    tailIds,
-    repair,
-    endIds: Array.from(endIds),
-    setupTotal,
-    anchorTotal,
-    probe,
-    displacedIds: Array.from(displaced),
-    offset,
-    anchor,
-    anchorTitle,
-    rewinding,
-  });
+  return {
+    events,
+    next: {
+      initialized: false,
+      baselineIds: Array.from(baseline),
+      seenIds: scan.seenIds ?? [],
+      pendingIds: [],
+      tailIds,
+      repair,
+      endIds: Array.from(endIds),
+      setupTotal,
+      anchorTotal,
+      probe,
+      displacedIds: Array.from(displaced),
+      offset,
+      anchor,
+      anchorTitle,
+      rewinding,
+    },
+  };
 }

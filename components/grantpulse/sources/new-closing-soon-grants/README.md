@@ -6,7 +6,7 @@ The first poll emits up to 50 distinct grants. Setup can span multiple polls. Th
 
 GrantPulse returns pages from a changing list. During setup, the trigger uses grant IDs to recognize pages it has already read. If a grant appears in a part of the list the trigger has never read, there is no snapshot to tell whether it was there at the start. The trigger may treat it as an existing match. Grants changing rank or leaving while others enter can also make the initial list ambiguous.
 
-Once setup finishes, the trigger emits newly seen IDs. A grant that leaves the results before the trigger reaches it can be missed.
+After setup, the trigger keeps new grants it finds while revisiting earlier pages. It may deliver a saved grant at the end of the scan, even if the grant has since left the results. A grant that leaves before the trigger reads it can be missed.
 
 Each event is the full normalized grant object, including days until close, closing-soon flag, eligibility tags, award ceiling, USAspending agency median and official Grants.gov URL.
 

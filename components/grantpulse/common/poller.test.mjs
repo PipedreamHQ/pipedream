@@ -25,6 +25,71 @@ for (const name of [
   "new-closing-soon-grants",
 ]) {
   const { default: source } = await import(`../sources/${name}/${name}.mjs`);
+  for (const drop of [
+    6,
+    650,
+  ]) {
+    test(`${name} retains live rows withdrawn during a rewind after ${drop} expirations`, async () => {
+      const state = {};
+      const emitted = [];
+      const rows = [];
+      let withdraw;
+      async function poll() {
+        let requests = 0;
+        await source.run.call({
+          ...source.methods,
+          db: {
+            get: (key) => structuredClone(state[key]),
+            set(key, value) {
+              state[key] = JSON.parse(JSON.stringify(value));
+            },
+          },
+          search({
+            offset, limit,
+          }) {
+            assert.ok(++requests <= 5);
+            assert.equal(limit, 200);
+            const response = {
+              items: rows.slice(offset, offset + limit),
+              total: rows.length,
+            };
+            if (withdraw) {
+              assert.ok(response.items.includes(withdraw));
+              rows.splice(rows.indexOf(withdraw), 1);
+              withdraw = undefined;
+            }
+            return response;
+          },
+          $emit(row, metadata) {
+            assert.equal(metadata.id, row.id);
+            emitted.push(row.id);
+          },
+        });
+      }
+
+      await poll();
+      const grants = Array.from({
+        length: drop === 6
+          ? 1002
+          : 2500,
+      }, (_, i) => ({
+        id: String(360000 + i),
+        title: `Grant ${360000 + i}`,
+      }));
+      rows.push(...grants);
+      await poll();
+      assert.equal(emitted.length, 996);
+      rows.splice(0, drop);
+      withdraw = rows[state.scan.offset];
+      await poll();
+      for (let i = 0; i < 6; i++) {
+        await poll();
+      }
+      assert.equal(emitted.length, grants.length);
+      assert.deepEqual(new Set(emitted), new Set(grants.map(({ id }) => id)));
+    });
+  }
+
   for (const {
     count,
     index,
@@ -37,11 +102,41 @@ for (const name of [
     tailAfter = 2,
     remove = 0,
     removeAt = count - 48,
+    withdrawTail = false,
   } of [
     {
       count: 997,
       index: 798,
     },
+    ...[
+      {
+        count: 997,
+        withdrawTail: true,
+        indices: [
+          794,
+          795,
+        ],
+      },
+      {
+        count: 998,
+        indices: [
+          795,
+          795,
+        ],
+      },
+      {
+        count: 1200,
+        indices: [
+          ...Array(200).fill(794),
+          ...Array(201).fill(795),
+          1001,
+        ],
+      },
+    ].map((scenario) => ({
+      ...scenario,
+      remove: 1,
+      removeAt: 796,
+    })),
     {
       count: 998,
       indices: [
@@ -210,6 +305,9 @@ for (const name of [
             }
             if (requests === 2) {
               tail = response.items;
+              if (withdrawTail) {
+                rows.splice(rows.indexOf(tail.at(-2)), 1);
+              }
             }
             if (requests === tailAfter && tailArrivals) {
               // Split the last saved pair before or during reconciliation.
