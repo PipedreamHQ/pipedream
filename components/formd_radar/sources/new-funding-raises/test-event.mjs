@@ -1,0 +1,23 @@
+export default {
+  accession_number: "0001234567-26-000001",
+  company_name: "Example Robotics, Inc.",
+  entity_type: "Corporation",
+  city: "Austin",
+  state: "TX",
+  year_of_inc: "2025",
+  industry_group: "Other Technology",
+  total_offering_amount: 5000000,
+  total_amount_sold: 3200000,
+  is_indefinite: false,
+  first_sale_date: "2026-12-10",
+  filed_date: "2026-12-18",
+  is_amendment: false,
+  exemptions: [
+    "06b",
+  ],
+  executive_preview: "Elena V***",
+  executive_title: "Chief Executive Officer",
+  executive_count: 2,
+  domain_hint_masked: "exa•••.com",
+  sec_url: "https://www.sec.gov/Archives/edgar/data/1234567/000123456726000001/0001234567-26-000001-index.htm",
+};
