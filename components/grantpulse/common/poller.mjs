@@ -152,6 +152,10 @@ async function scanLive(source, params, scan) {
 async function scanSetup(source, params, scan) {
   const baseline = new Set(scan.baselineIds);
   const displaced = new Set(scan.displacedIds);
+  const crossed = new Set(scan.crossedIds);
+  const dateField = params.sort === "newest"
+    ? "open_date"
+    : "close_date";
   const observed = new Map(scan.observed);
   const seen = new Set(scan.seenIds);
   const events = [];
@@ -165,6 +169,7 @@ async function scanSetup(source, params, scan) {
     probe = 0,
     anchor,
     anchorTitle,
+    anchorDate,
     rewinding,
     setupTotal,
     anchorTotal = setupTotal,
@@ -186,6 +191,12 @@ async function scanSetup(source, params, scan) {
       offset: repair?.offset ?? offset + probe,
     }, MAX_SEARCH_LIMIT, 1);
     const ids = items.map(grantEventId);
+
+    // A short setup can still span polls after a shift. Only the first
+    // response establishes the count, never a resumed or legacy page.
+    if (firstRun && !page && !offset) {
+      setupTotal = total;
+    }
 
     // A reply can contain arrivals before the anchor or beyond the tail
     // join. Keep their payloads separate from evidence of setup coverage.
@@ -237,23 +248,31 @@ async function scanSetup(source, params, scan) {
     if (offset && anchor && (probe || ids[0] !== anchor)) {
       const position = ids.indexOf(anchor);
       // A surviving prefix ID still bounds the interval even if it is
-      // isolated by arrivals. A renamed anchor can itself have moved.
+      // isolated by arrivals. A title or date edit can move the anchor itself.
       const prefix = ids.findLastIndex((id) => id !== anchor && baseline.has(id));
+      const edited = position >= 0 && (
+        (anchorTitle !== undefined && anchorTitle !== items[position].title)
+        || (anchorDate !== undefined && anchorDate !== items[position][dateField])
+      );
       const shift = probe + ids.length;
       const growth = total - (anchorTotal ?? total);
       // Only bound the search when the anchor is absent, allowing for
       // the entire saved tail expiring. A rewind never starts a second probe.
       const canJoin = position >= 0
-        ? anchorTitle === undefined || anchorTitle === items[position].title
+        ? !edited || (!probe && setupTotal !== undefined)
         : !rewinding && shift <= growth + tailIds.length && offset + shift < total
           && !ids.some((id) => tailIds.includes(id));
       if (canJoin) {
         boundary = position < 0
           ? ids.length
           : position;
-        for (const id of ids.slice(0, boundary)) {
+        for (let index = 0; index < boundary; index++) {
+          const id = ids[index];
           if (!baseline.has(id) && !tailIds.includes(id) && !endIds.has(id)) {
             displaced.add(id);
+            if (edited && index > prefix) {
+              crossed.add(id);
+            }
           }
         }
         if (position < 0) {
@@ -291,6 +310,7 @@ async function scanSetup(source, params, scan) {
         break;
       }
       displaced.delete(id);
+      crossed.delete(id);
       endIds.delete(id);
       if (!baseline.has(id)) {
         baseline.add(id);
@@ -309,14 +329,25 @@ async function scanSetup(source, params, scan) {
     // Save the last page of a multi-poll setup. Grants appended beyond it
     // can then be delivered on the next pass, even with identical dates.
     if (firstRun && !page && total > (items.length - 1) * MAX_POLL_PAGES + 1) {
+      const start = total - items.length;
       const tail = await fetchGrants(source, {
         ...params,
-        offset: total - items.length,
+        offset: start,
       }, MAX_SEARCH_LIMIT, 1);
       page++;
-      setupTotal = total;
-      tailGrowth = tail.total - total;
       tailIds = tail.items.map(grantEventId);
+      const end = start + tailIds.length;
+      if (end < total && end < tail.total) {
+        // A shorter response left part of the original tail unread.
+        // Continue from the sample, within the same request budget.
+        repair = {
+          offset: end,
+          found: true,
+          limit: tail.total - end,
+        };
+      } else {
+        tailGrowth = tail.total - total;
+      }
     }
     // A withdrawal changes offsets and totals, but cannot undo coverage
     // of the original set by the distinct prefix and sampled tail IDs.
@@ -333,6 +364,7 @@ async function scanSetup(source, params, scan) {
     }
     anchorTotal = total;
     anchorTitle = items.at(-1)?.title;
+    anchorDate = items.at(-1)?.[dateField];
   }
 
   if (complete) {
@@ -345,10 +377,14 @@ async function scanSetup(source, params, scan) {
       }
       baseline.add(id);
     }
-    // A rank change can also push the anchor right. Restore the displaced
-    // IDs only when they exactly fill the remaining gap in the original set.
-    if (baseline.size + displaced.size === setupTotal) {
-      displaced.forEach((id) => baseline.add(id));
+    // An edited anchor may have crossed originals while a separate,
+    // unchanged anchor shifted due to arrivals. Require an exact ID fit.
+    const gap = setupTotal - baseline.size;
+    const originals = displaced.size === gap
+      ? displaced
+      : crossed;
+    if (originals.size === gap) {
+      originals.forEach((id) => baseline.add(id));
     }
     // A vanished candidate could be an original if coverage fell short.
     // Leave those IDs for the live pass to discover if still present.
@@ -393,9 +429,11 @@ async function scanSetup(source, params, scan) {
       anchorTotal,
       probe,
       displacedIds: Array.from(displaced),
+      crossedIds: Array.from(crossed),
       offset,
       anchor,
       anchorTitle,
+      anchorDate,
       rewinding,
     },
   };

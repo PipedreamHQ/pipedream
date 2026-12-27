@@ -25,6 +25,146 @@ for (const name of [
   "new-closing-soon-grants",
 ]) {
   const { default: source } = await import(`../sources/${name}/${name}.mjs`);
+  for (const {
+    count, width = 200, laterWidth = width, edit, insertAfter, insertAgain,
+  } of [
+    {
+      count: 201,
+      insertAfter: 1,
+    },
+    {
+      count: 996,
+      insertAfter: 1,
+      insertAgain: 5,
+    },
+    {
+      count: 201,
+      width: 41,
+      insertAfter: 1,
+    },
+    {
+      count: 202,
+      width: 41,
+      laterWidth: 17,
+    },
+    {
+      count: 202,
+      width: 41,
+      laterWidth: 17,
+      insertAfter: 1,
+    },
+    {
+      count: 201,
+      edit: "date",
+    },
+    {
+      count: 400,
+      edit: "date",
+      insertAfter: 2,
+    },
+    {
+      count: 996,
+      edit: "title",
+      insertAfter: 2,
+    },
+  ]) {
+    const scenario = `${count} originals, widths ${width}/${laterWidth}, edit ${edit ?? "none"}, insert after ${insertAfter ?? "none"}`;
+    test(`${name} reconciles setup with ${scenario}`, async () => {
+      const original = Array.from({
+        length: count,
+      }, (_, i) => ({
+        id: String(360000 + i),
+        title: `Grant ${360000 + i}`,
+        open_date: i <= width
+          ? "2026-12-24"
+          : "2026-12-22",
+        close_date: i <= width
+          ? "2026-12-29"
+          : "2026-12-31",
+      }));
+      const rows = original.slice();
+      const arrivals = [];
+      const emitted = [];
+      const state = {};
+      let requests = 0;
+      async function poll() {
+        let calls = 0;
+        await source.run.call({
+          ...source.methods,
+          db: {
+            get: (key) => structuredClone(state[key]),
+            set(key, value) {
+              state[key] = JSON.parse(JSON.stringify(value));
+            },
+          },
+          search({
+            offset, limit, sort,
+          }) {
+            assert.ok(++calls <= 5);
+            assert.equal(limit, 200);
+            const items = rows.slice(offset, offset + (requests
+              ? laterWidth
+              : width));
+            const total = rows.length;
+            if (++requests === 1 && edit) {
+              // Move the last returned ID past one unread original.
+              const moved = {
+                ...rows.splice(width - 1, 1)[0],
+              };
+              if (edit === "title") {
+                moved.title = rows[width - 1].title + "X";
+              } else if (sort === "newest") {
+                moved.open_date = "2026-12-23";
+              } else {
+                moved.close_date = "2026-12-30";
+              }
+              rows.splice(width, 0, moved);
+            }
+            if (requests === insertAfter || requests === insertAgain) {
+              const left = items.at(-2);
+              const arrival = {
+                ...left,
+                id: String(380000 + arrivals.length),
+                title: left.title + "X",
+              };
+              arrivals.push(arrival);
+              rows.splice(rows.indexOf(items.at(-1)), 0, arrival);
+            }
+            return {
+              items,
+              total,
+            };
+          },
+          $emit(row) {
+            emitted.push(row);
+          },
+        });
+      }
+
+      await poll();
+      if (count === 996 || width === 41) {
+        assert.equal(state.scan.setupTotal, count);
+        assert.equal(state.scan.tailIds.length, laterWidth === width
+          ? 0
+          : laterWidth);
+      }
+      for (let i = 0; i < 5 && !state.scan.initialized; i++) {
+        await poll();
+      }
+      assert.ok(state.scan.initialized);
+      assert.deepEqual(emitted, original.slice(0, 50));
+      assert.deepEqual(new Set(state.scan.baselineIds), new Set(original.map(({ id }) => id)));
+      assert.deepEqual(Array.from(new Map(state.scan.observed).values()), arrivals);
+      for (const row of arrivals) {
+        rows.splice(rows.indexOf(row), 1);
+      }
+      for (let i = 0; i < 6; i++) {
+        await poll();
+      }
+      assert.deepEqual(emitted.slice(50), arrivals);
+    });
+  }
+
   for (const drop of [
     6,
     650,
