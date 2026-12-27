@@ -41,7 +41,7 @@ export default {
     idempotencyKey: {
       type: "string",
       label: "Idempotency Key",
-      description: "A unique key for this refund request. Retrying with the same key returns the original refund instead of creating another one. Defaults to a generated UUID.",
+      description: "A unique key for this refund request, e.g. `550e8400-e29b-41d4-a716-446655440000`. Retrying with the same key returns the original refund instead of creating another one. Defaults to a UUID generated for this invocation; retries within the invocation reuse it, but separate runs generate a new key, so provide the same key across runs to deduplicate the same refund request.",
       optional: true,
     },
   },

@@ -8,7 +8,7 @@ import shopifyApp from "../../shopify_developer_app.app.mjs";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const refundResponse = {
+const REFUND_RESPONSE = {
   refundCreate: {
     refund: {
       id: "gid://shopify/Refund/2",
@@ -20,7 +20,7 @@ const refundResponse = {
   },
 };
 
-function createTestApp(graphql = () => refundResponse) {
+function createTestApp(graphql = () => REFUND_RESPONSE) {
   const calls = [];
   const testApp = {
     ...shopifyApp.methods,
@@ -151,7 +151,7 @@ test("retries reuse the supplied idempotency key", async () => {
         },
       });
     }
-    return refundResponse;
+    return REFUND_RESPONSE;
   });
 
   await runAction(testApp, {
@@ -162,4 +162,28 @@ test("retries reuse the supplied idempotency key", async () => {
   assertIdempotentMutation(calls[0].query);
   assert.equal(calls[0].variables.key, "retry-key-456");
   assert.equal(calls[1].variables.key, "retry-key-456");
+});
+
+test("retries reuse the generated idempotency key", async () => {
+  let attempts = 0;
+  const {
+    testApp, calls,
+  } = createTestApp(() => {
+    attempts += 1;
+    if (attempts === 1) {
+      throw Object.assign(new Error("Throttled"), {
+        extensions: {
+          code: "THROTTLED",
+        },
+      });
+    }
+    return REFUND_RESPONSE;
+  });
+
+  await runAction(testApp);
+
+  assert.equal(calls.length, 2);
+  assertIdempotentMutation(calls[0].query);
+  assert.match(calls[0].variables.key, UUID_RE);
+  assert.equal(calls[1].variables.key, calls[0].variables.key);
 });
