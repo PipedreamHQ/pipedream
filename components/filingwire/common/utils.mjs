@@ -1,4 +1,8 @@
 import { createHash } from "node:crypto";
+import {
+  FILING_KIND_OPTIONS,
+  STATE_OPTIONS,
+} from "./constants.mjs";
 
 export function compactParams(params = {}) {
   const result = {};
@@ -55,6 +59,32 @@ export function buildFilingsParams({
     since: String(since || "").trim(),
     limit,
   });
+}
+
+export function splitFilingFilters(filters) {
+  if (filters.state === "ALL") {
+    return STATE_OPTIONS.filter(({ value }) => value !== "ALL")
+      .map(({ value }) => ({
+        ...filters,
+        state: value,
+      }));
+  }
+  if (filters.filingKind === "all") {
+    return FILING_KIND_OPTIONS.filter(({ value }) => value !== "all")
+      .map(({ value }) => ({
+        ...filters,
+        filingKind: value,
+      }));
+  }
+  // Prefix matching can recover tagged rows, but cannot select a missing
+  // code or a code equal to the parent prefix without its descendants.
+  if (/^\d{0,5}$/.test(filters.naics)) {
+    return Array.from({ length: 10 }, (_, digit) => ({
+      ...filters,
+      naics: filters.naics + digit,
+    }));
+  }
+  return [];
 }
 
 export function parseCsv(text) {
@@ -133,31 +163,33 @@ export function previousFilingDay(date) {
   return day.toISOString().slice(0, 10);
 }
 
-export function filingEventId(row = {}) {
-  const raw = String(
-    [
-      row.source_id,
-      row.state,
-      row.filing_kind,
-      row.entity_id || row.entity_name,
-      row.filing_date,
-    ].filter(Boolean)
-      .join(":"),
-  ).toLowerCase();
-  return raw.slice(0, 200) || JSON.stringify(row).toLowerCase();
+function hashIdentity(parts) {
+  return createHash("sha256").update(JSON.stringify(parts))
+    .digest("base64url");
 }
 
-// The Agency feed identifies a filing by registry and entity. Hash the pair
-// so even long registry IDs fit Pipedream's 64-character deduplication key.
+// The sample CSV omits source_id. Distinguish registries by dataset and
+// hash the full identity before applying Pipedream's 64-character limit.
+export function filingEventId(row = {}) {
+  return hashIdentity([
+    row.source_id || row.source_dataset,
+    row.state,
+    row.filing_kind,
+    row.entity_id || [
+      row.entity_name,
+      row.filing_date,
+    ],
+  ]);
+}
+
+// Preserve existing Agency IDs for the registry's unique key.
 export function agencyFilingId(row) {
-  const identity = row.source_id && row.entity_id
-    ? JSON.stringify([
+  return row.source_id && row.entity_id
+    ? hashIdentity([
       row.source_id,
       row.entity_id,
     ])
     : filingEventId(row);
-  return createHash("sha256").update(identity)
-    .digest("base64url");
 }
 
 export function formatFilingKind(kind) {

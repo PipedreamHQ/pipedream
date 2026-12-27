@@ -30,10 +30,16 @@ export default {
     filingKind: {
       type: "string",
       label: "Filing Kind",
-      description: "Filter by filing type: `sales_tax_permit`, `sos_entity`, `business_license` or `all`.",
+      description: "Filter by filing type, e.g. `sales_tax_permit` for permits. Use `sos_entity` for registered entities, `business_license` for licenses or `all` for every kind.",
       options: FILING_KIND_OPTIONS,
       optional: true,
       default: "all",
+    },
+    county: {
+      type: "string",
+      label: "County",
+      description: "Case-insensitive county name, e.g. `Harris` for Harris County, Texas. Leave blank for all counties.",
+      optional: true,
     },
     since: {
       type: "string",
@@ -53,7 +59,7 @@ export default {
     pollLimit: {
       type: "integer",
       label: "Initial Request Size",
-      description: "Rows to request first on each poll, e.g. `100` (1 to 500). A full response can trigger larger or more specific requests to catch up.",
+      description: "Initial request size, e.g. `100` (1 to 500). The first poll emits up to this many filings, capped at 50. Catch-up requests can fetch 500 rows each.",
       optional: true,
       min: 1,
       max: MAX_LIMIT,

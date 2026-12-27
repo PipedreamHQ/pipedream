@@ -1,9 +1,6 @@
 import { DEFAULT_POLLING_SOURCE_TIMER_INTERVAL } from "@pipedream/platform";
+import filingwire from "../../filingwire.app.mjs";
 import { makeRequest } from "../../common/http.mjs";
-import {
-  FILING_KIND_OPTIONS,
-  STATE_OPTIONS,
-} from "../../common/constants.mjs";
 import {
   buildSampleParams,
   filingEventId,
@@ -28,32 +25,28 @@ export default {
       },
     },
     state: {
-      type: "string",
-      label: "US State",
-      description: "Two-letter US state code to filter the sample, e.g. `TX` or `FL`. Choose `ALL` for every active state.",
-      options: STATE_OPTIONS,
-      optional: true,
-      default: "ALL",
+      propDefinition: [
+        filingwire,
+        "state",
+      ],
     },
     naics: {
-      type: "string",
-      label: "NAICS Code",
-      description: "Six-digit NAICS code or prefix filter, e.g. `722511` for restaurants. Leave blank for all industries.",
-      optional: true,
+      propDefinition: [
+        filingwire,
+        "naics",
+      ],
     },
     filingKind: {
-      type: "string",
-      label: "Filing Kind",
-      description: "Filter by filing type: `sales_tax_permit`, `sos_entity`, `business_license` or `all`.",
-      options: FILING_KIND_OPTIONS,
-      optional: true,
-      default: "all",
+      propDefinition: [
+        filingwire,
+        "filingKind",
+      ],
     },
     county: {
-      type: "string",
-      label: "County",
-      description: "Case-insensitive county name filter, e.g. `Harris` for Harris County, Texas. Leave blank for all counties.",
-      optional: true,
+      propDefinition: [
+        filingwire,
+        "county",
+      ],
     },
   },
   async run() {
@@ -74,7 +67,7 @@ export default {
       : String(response?.data || "");
     const rows = parseFilingCsv(text);
     for (const row of rows) {
-      this.$emit(row, {
+      await this.$emit(row, {
         id: filingEventId(row),
         summary: summarizeFiling(row),
         ts: timestampOrNow(row.filing_date),

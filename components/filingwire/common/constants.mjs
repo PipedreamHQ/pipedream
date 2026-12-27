@@ -3,6 +3,10 @@ export const BASE_URL = "https://filings.listingrail.com";
 export const MAX_LIMIT = 500;
 export const MAX_SAMPLE_ROWS = 25;
 export const MAX_FIRST_RUN_EVENTS = 50;
+export const MAX_POLL_REQUESTS = 20;
+export const MAX_STATE_REQUESTS = 5;
+export const MAX_KIND_REQUESTS = 2;
+export const MAX_RECENT_IDS = MAX_LIMIT * MAX_POLL_REQUESTS;
 
 export const DEFAULT_LIMIT = 50;
 export const DEFAULT_POLL_LIMIT = 100;
