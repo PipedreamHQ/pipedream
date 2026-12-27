@@ -33,6 +33,10 @@ for (const name of [
     ],
     afterRequests = 5,
     moveAnchor = false,
+    tailArrivals = 0,
+    tailAfter = 2,
+    remove = 0,
+    removeAt = count - 48,
   } of [
     {
       count: 997,
@@ -68,10 +72,50 @@ for (const name of [
       count: 1001,
       index: 796,
     },
-    {
+    ...[
+      { tailArrivals: 0 },
+      { tailArrivals: 1 },
+      { tailArrivals: 2 },
+      { tailArrivals: 401 },
+      {
+        remove: 1,
+        removeAt: 3,
+      },
+      {
+        indices: [
+          199,
+          199,
+        ],
+        remove: 1,
+        removeAt: 3,
+      },
+      {
+        tailArrivals: 1,
+        tailAfter: 4,
+      },
+      {
+        tailArrivals: 1,
+        remove: 3,
+      },
+    ].map((scenario) => ({
       count: 1001,
       index: 199,
       afterRequests: 1,
+      ...scenario,
+    })),
+    {
+      count: 998,
+      indices: [
+        796,
+        796,
+      ],
+      remove: 1,
+    },
+    {
+      count: 1993,
+      indices: Array(200).fill(1791),
+      afterRequests: 10,
+      remove: 1,
     },
     {
       count: 1993,
@@ -96,7 +140,14 @@ for (const name of [
     },
   ]) {
     const positions = Array.from(new Set(indices)).join(", ");
-    test(`${name} delivers ${indices.length} at ${positions} of ${count} grants`, async () => {
+    let scenario = `${indices.length} at ${positions} of ${count} grants`;
+    if (tailArrivals) {
+      scenario += `, ${tailArrivals} in tail after request ${tailAfter}`;
+    }
+    if (remove) {
+      scenario += `, ${remove} removed at ${removeAt}`;
+    }
+    test(`${name} delivers ${scenario}`, async () => {
       const rows = Array.from({
         length: count,
       }, (_, i) => ({
@@ -112,6 +163,7 @@ for (const name of [
       const state = {};
       const observed = new Set();
       let requests = 0;
+      let tail;
       const poll = async () => {
         const offsets = [];
         await source.run.call({
@@ -154,6 +206,30 @@ for (const name of [
                   id: arrivals[i],
                   title: left.title + "X" + arrivals[i],
                 });
+              }
+            }
+            if (requests === 2) {
+              tail = response.items;
+            }
+            if (requests === tailAfter && tailArrivals) {
+              // Split the last saved pair before or during reconciliation.
+              const left = tail.at(-2);
+              const right = tail.at(-1);
+              for (let i = 0; i < tailArrivals; i++) {
+                const id = String(380000 + arrivals.length);
+                arrivals.push(id);
+                rows.splice(rows.indexOf(right), 0, {
+                  ...left,
+                  id,
+                  title: left.title + "X" + id,
+                });
+              }
+            }
+            if (remove && requests === Math.max(afterRequests, 2)) {
+              const start = rows.findIndex(({ id }) => id === originalIds[removeAt]);
+              assert.ok(start >= 0);
+              for (const row of rows.splice(start, remove)) {
+                assert.ok(observed.has(row.id));
               }
             }
             return response;

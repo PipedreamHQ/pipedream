@@ -6,6 +6,7 @@ import {
 import { fetchGrants } from "./http.mjs";
 import {
   coversGrantSetup,
+  extendGrantTail,
   grantEventId,
   grantHistory,
   overlapsGrantTail,
@@ -45,11 +46,15 @@ export async function pollGrants(source, {
   const events = [];
   const firstRun = !scan.initialized && !baseline.size;
   let tailIds = scan.tailIds ?? [];
-  let tailShortfall = 0;
+  let endIds = new Set(scan.endIds);
+  let tailGrowth = 0;
   let {
     offset,
+    repair,
     probe = 0,
     anchor,
+    anchorTitle,
+    rewinding,
     setupTotal,
     anchorTotal = setupTotal,
   } = scan;
@@ -69,9 +74,37 @@ export async function pollGrants(source, {
       total,
     } = await fetchGrants(source, {
       ...params,
-      offset: offset + probe,
+      offset: repair?.offset ?? offset + probe,
     }, MAX_SEARCH_LIMIT, 1);
     const ids = items.map(grantEventId);
+
+    if (repair) {
+      const result = extendGrantTail(repair, {
+        ids,
+        total,
+        tailIds,
+        baseline,
+        displaced,
+        endIds,
+      });
+      repair = result.next;
+      endIds = result.candidates;
+      continue;
+    }
+
+    // Check growth seen at sampling independently of later displacement.
+    // If the prefix still lines up, overlap the expected last ID. Otherwise
+    // start with the extension. Either way, only the final gap consumes it.
+    if (tailGrowth > 0) {
+      repair = {
+        offset: ids[0] === anchor
+          ? setupTotal - 1
+          : setupTotal,
+        initial: true,
+        limit: tailGrowth,
+      };
+      tailGrowth = 0;
+    }
 
     // Single-row pages normally advance without overlap. Recheck the
     // preceding ID on growth before accepting this row into history.
@@ -85,52 +118,38 @@ export async function pollGrants(source, {
     // unvisited grant behind the offset while another grant replaces it.
     let boundary = 0;
     if (offset && anchor && (probe || ids[0] !== anchor)) {
-      // Only additions in the observed prefix displace its last ID. Growth
-      // also includes additions in the unread gap and the saved tail.
-      const growth = total - (anchorTotal ?? total);
       const position = ids.indexOf(anchor);
       const beforeAnchor = position < 0
         ? ids.length
         : position;
       const shift = probe + beforeAnchor;
-      if (!scan.initialized && items.length && shift <= growth) {
+      const growth = total - (anchorTotal ?? total);
+      // A surviving anchor fixes the boundary regardless of net growth.
+      // Titles break date ties, so a rename can move the anchor itself.
+      // Only bound the search when the ID is absent, allowing for the
+      // entire saved tail expiring. A rewind never starts a second probe.
+      const canJoin = position >= 0
+        ? anchorTitle === undefined || anchorTitle === items[position].title
+        : !rewinding && shift <= growth + tailIds.length && offset + shift < total
+          && !ids.some((id) => tailIds.includes(id));
+      if (!scan.initialized && canJoin) {
         boundary = beforeAnchor;
         for (const id of ids.slice(0, boundary)) {
-          if (!baseline.has(id) && !tailIds.includes(id)) {
+          if (!baseline.has(id) && !tailIds.includes(id) && !endIds.has(id)) {
             displaced.add(id);
           }
         }
-        // A burst can push the anchor beyond a page. Keep the original
-        // offset until we find it or exhaust the possible displacement.
         if (position < 0) {
           probe = shift;
           continue;
         }
         offset += probe;
         probe = 0;
-        // The tail sample can miss at most the prefix growth already
-        // present at that request. Later prefix growth also shifts the
-        // repair offset. Leave appends beyond the shifted end for live scans.
-        const missed = Math.min(tailShortfall, shift);
-        if (missed > 0 && page + 1 < MAX_POLL_PAGES) {
-          const end = await fetchGrants(source, {
-            ...params,
-            offset: setupTotal + shift - missed,
-          }, MAX_SEARCH_LIMIT, 1);
-          page++;
-          for (const id of end.items.slice(0, missed).map(grantEventId)) {
-            if (!tailIds.includes(id)) {
-              tailIds.push(id);
-              displaced.delete(id);
-            }
-          }
-        }
       } else if (probe) {
-        // The anchor disappeared or moved farther than growth explains.
-        // Reconcile from the original join without repeating the probe.
+        // The probe could not confirm a join. Back up from its starting
+        // point, leaving the skipped pages to be visited normally.
         probe = 0;
-        anchorTotal = total;
-        continue;
+        boundary = -1;
       } else {
         boundary = ids.findLastIndex((id, index) => visited.has(id)
           && (index === 0 || visited.has(ids[index - 1])));
@@ -138,12 +157,13 @@ export async function pollGrants(source, {
       if (boundary < 0) {
         // Back up a quarter page so repeated small shifts still allow progress.
         const rewind = Math.ceil((items.length || MAX_SEARCH_LIMIT) / 4);
+        rewinding = true;
         offset = Math.max(0, Math.min(total, offset) - rewind);
         continue;
       }
     }
 
-    tailShortfall = 0;
+    rewinding = false;
     for (const [index, row] of items.entries()) {
       const id = ids[index];
       if (!scan.initialized) {
@@ -151,11 +171,12 @@ export async function pollGrants(source, {
         if (index < boundary) {
           continue;
         }
-        if (overlapsGrantTail(ids, index, tailIds, baseline, setupTotal, displaced)) {
+        if (overlapsGrantTail(ids, index, tailIds, baseline, setupTotal, displaced.size + endIds.size)) {
           complete = true;
           break;
         }
         displaced.delete(id);
+        endIds.delete(id);
       }
       if (visited.has(id)) {
         continue;
@@ -186,7 +207,7 @@ export async function pollGrants(source, {
       }, MAX_SEARCH_LIMIT, 1);
       page++;
       setupTotal = total;
-      tailShortfall = tail.total - total;
+      tailGrowth = tail.total - total;
       tailIds = tail.items.map(grantEventId);
     }
     // The prefix can meet the saved page exactly at the request cap.
@@ -204,6 +225,7 @@ export async function pollGrants(source, {
     }
     if (!scan.initialized) {
       anchorTotal = total;
+      anchorTitle = items.at(-1)?.title;
     }
   }
 
@@ -217,6 +239,14 @@ export async function pollGrants(source, {
 
   if (complete) {
     tailIds.forEach((id) => baseline.add(id));
+    // The sample may also have missed appends. Only extend history by
+    // the distinct shortfall left after joining the prefix and tail.
+    for (const id of endIds) {
+      if (baseline.size >= setupTotal) {
+        break;
+      }
+      baseline.add(id);
+    }
     // A rank change can also push the anchor right. Restore the displaced
     // IDs only when they exactly fill the remaining gap in the original set.
     if (baseline.size + displaced.size === setupTotal) {
@@ -237,11 +267,15 @@ export async function pollGrants(source, {
     activeIds,
     pendingIds: Array.from(pending),
     tailIds,
+    repair,
+    endIds: Array.from(endIds),
     setupTotal,
     anchorTotal,
     probe,
     displacedIds: Array.from(displaced),
     offset,
     anchor,
+    anchorTitle,
+    rewinding,
   });
 }

@@ -258,16 +258,64 @@ export function coversGrantSetup(baseline, tailIds, setupTotal) {
   return baseline.size + outsidePrefix.size >= setupTotal;
 }
 
-export function overlapsGrantTail(ids, index, tailIds, baseline, setupTotal, displaced) {
+// Start at the edge of the sample. If its last ID is absent, also check
+// the previous page for a left shift, then continue forward as needed.
+// Keep one page of lookahead and at most the possible missing IDs.
+export function extendGrantTail(repair, {
+  ids, total, tailIds, baseline, displaced, endIds,
+}) {
+  const anchor = tailIds.at(-1);
+  const hasAnchor = ids.includes(anchor);
+  if (repair.initial && !hasAnchor) {
+    return {
+      candidates: endIds,
+      next: {
+        offset: repair.offset - tailIds.length,
+        ahead: ids,
+        limit: repair.limit,
+      },
+    };
+  }
+  // Only join the buffered page after locating the anchor. It can move
+  // again between reads, in which case resume from this page's end.
+  const page = repair.ahead && hasAnchor
+    ? ids.concat(repair.ahead)
+    : ids;
+  const last = page.findLastIndex((id) => tailIds.includes(id));
+  const candidates = last < 0
+    ? new Set(endIds)
+    : new Set();
+  for (const id of page.slice(last + 1)) {
+    if (candidates.size === repair.limit) {
+      break;
+    }
+    if (!baseline.has(id) && !displaced.has(id)) {
+      candidates.add(id);
+    }
+  }
+  const offset = repair.offset + page.length;
+  const found = repair.found || hasAnchor;
+  if (offset >= total || (found && candidates.size === repair.limit)) {
+    return { candidates };
+  }
+  return {
+    candidates,
+    next: {
+      offset,
+      found,
+      limit: repair.limit,
+    },
+  };
+}
+
+export function overlapsGrantTail(ids, index, tailIds, baseline, setupTotal, candidates) {
   const position = tailIds.indexOf(ids[index]);
   if (position < 0) {
     return false;
   }
-  // Displaced IDs are disjoint from the prefix and tail. Count them for
-  // coverage before letting insertions between saved tail IDs fill the gap.
-  const required = displaced.size
-    ? setupTotal - displaced.size
-    : setupTotal;
+  // Account for unresolved IDs on both sides before admitting anything
+  // between previously observed tail IDs into history.
+  const required = setupTotal - candidates;
   if (tailIds.length === 1 || coversGrantSetup(baseline, tailIds, required)) {
     return true;
   }
