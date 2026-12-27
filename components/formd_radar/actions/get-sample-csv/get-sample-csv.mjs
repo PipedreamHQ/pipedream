@@ -9,7 +9,7 @@ export default {
   key: "formd_radar-get-sample-csv",
   name: "Get Sample CSV",
   description: "Download the free unredacted 10-row sample CSV of operating-startup Form D raises, with executives, inferred domains and SEC filing links. [See the documentation](https://formd.listingrail.com/docs)",
-  version: "0.0.1",
+  version: "0.0.2",
   type: "action",
   annotations: {
     destructiveHint: false,

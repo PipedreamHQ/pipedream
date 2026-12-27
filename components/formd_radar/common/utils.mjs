@@ -52,12 +52,20 @@ export function buildPreviewParams({
   });
 }
 
-export function parseCsv(text) {
+export function parseCsv(text, skipComments = false) {
   const rows = [];
   let row = [];
   let field = "";
   let inQuotes = false;
+  let quoted = false;
   const input = String(text || "");
+  const endField = () => {
+    row.push(quoted
+      ? field
+      : field.trim());
+    field = "";
+    quoted = false;
+  };
 
   for (let i = 0; i < input.length; i++) {
     const ch = input[i];
@@ -74,37 +82,38 @@ export function parseCsv(text) {
       }
       continue;
     }
+    if (skipComments && ch === "#" && !row.length && !field.trim()) {
+      // Only a new record can start a comment. A quoted field may span physical lines.
+      const newline = input.indexOf("\n", i);
+      field = "";
+      if (newline === -1) {
+        break;
+      }
+      i = newline;
+      continue;
+    }
     if (ch === "\"") {
       inQuotes = true;
+      quoted = true;
     } else if (ch === ",") {
-      row.push(field);
-      field = "";
+      endField();
     } else if (ch === "\n") {
-      row.push(field);
+      endField();
       rows.push(row);
       row = [];
-      field = "";
     } else if (ch !== "\r") {
       field += ch;
     }
   }
   if (field.length || row.length) {
-    row.push(field);
+    endField();
     rows.push(row);
   }
   return rows.filter((cells) => cells.some((cell) => cell !== ""));
 }
 
 export function parseFilingCsv(text) {
-  const lines = String(text || "")
-    .replace(/^\uFEFF/, "")
-    .split(/\r?\n/)
-    .filter((line) => line.trim() && !line.trimStart()
-      .startsWith("#"));
-  if (!lines.length) {
-    return [];
-  }
-  const rows = parseCsv(lines.join("\n"));
+  const rows = parseCsv(String(text || "").replace(/^\uFEFF/, ""), true);
   if (rows.length < 2) {
     return [];
   }
@@ -117,9 +126,9 @@ export function parseFilingCsv(text) {
     .map((cells) => {
       const filing = {};
       headers.forEach((header, index) => {
-        const raw = String(cells[index] ?? "").trim();
+        const raw = cells[index] ?? "";
         if (numericFields.has(header)) {
-          if (raw) {
+          if (raw.trim()) {
             filing[header] = Number(raw);
           } else {
             filing[header] = null;
@@ -180,4 +189,12 @@ export function formatUsd(value) {
     return `$${(num / 1e3).toFixed(0)}K`;
   }
   return `$${num.toFixed(0)}`;
+}
+
+export function filingMetadata(row) {
+  return {
+    id: filingEventId(row),
+    summary: `New Form D raise: ${row.company_name} (${formatUsd(row.total_amount_sold)} sold in ${row.state})`,
+    ts: timestampOrNow(row.filed_date),
+  };
 }

@@ -27,7 +27,7 @@ export default {
     industry: {
       type: "string",
       label: "Industry",
-      description: "Filter raises by SEC Form D industry group, e.g. `Other Technology` or `Biotechnology`. Choose `All industries` to include every sector.",
+      description: "Filter raises by SEC Form D industry group, e.g. `Other Technology` or `Biotechnology`. Use `all` to include every sector.",
       options: INDUSTRY_OPTIONS,
       optional: true,
       default: "all",
@@ -35,7 +35,7 @@ export default {
     state: {
       type: "string",
       label: "US State",
-      description: "Filter raises by issuer state code, e.g. `CA`, `NY` or `TX`. Choose `All states` to include every state plus DC.",
+      description: "Filter raises by issuer state code, e.g. `CA`, `NY` or `TX`. Use `all` to include every state plus DC.",
       options: STATE_OPTIONS,
       optional: true,
       default: "all",
@@ -107,8 +107,8 @@ export default {
     },
     filingsPollLimit: {
       type: "integer",
-      label: "Filings Per Check",
-      description: "Maximum full-feed rows to check on each poll, e.g. `100`. Between 1 and 500; defaults to `100`.",
+      label: "Filings Per Page",
+      description: "Number of full-feed rows to request per page, e.g. `100`. Between 1 and 500; defaults to `100`.",
       optional: true,
       min: 1,
       max: MAX_PAID_LIMIT,

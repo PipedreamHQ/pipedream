@@ -1,6 +1,6 @@
 # Overview
 
-List the current FormD Radar subscription plans from the public keyless stats feed. Each plan includes its id, name, monthly price in USD, price in cents, billing interval, annual savings, monthly equivalent price, monthly raise limit and feature list.
+List the current FormD Radar subscription plans from the public keyless stats feed. Each plan includes its id, name, annual savings, monthly raise limit and features. `price_usd` and `price_cents` give the amount billed for the stated `interval` (month or year). `monthly_equiv_usd` gives the monthly equivalent, rounded to whole dollars.
 
 # Example Use Cases
 

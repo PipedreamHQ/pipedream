@@ -4,6 +4,7 @@ export const MAX_PREVIEW_LIMIT = 60;
 export const MAX_SAMPLE_LIMIT = 25;
 export const MAX_PAID_LIMIT = 500;
 export const MAX_FIRST_RUN_EVENTS = 50;
+export const MAX_PAGES_PER_POLL = 5;
 
 export const DEFAULT_PREVIEW_LIMIT = 25;
 export const DEFAULT_SAMPLE_LIMIT = 10;

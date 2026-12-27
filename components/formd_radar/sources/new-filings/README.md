@@ -10,7 +10,7 @@ Poll the paid FormD Radar REST API and emit one Pipedream event for each new ope
 
 # Getting Started
 
-Create a FormD Radar API key at https://formd.listingrail.com/portal on a paid plan, connect the FormD Radar app in Pipedream with that key, then optionally choose **Industry**, **US State**, **Minimum Amount Sold (USD)** and **Search**. Set **Filings Per Check** between 1 and 500 (default 100). The timer runs every 15 minutes by default and duplicate filings are suppressed by accession number.
+Create a FormD Radar API key at https://formd.listingrail.com/portal on a paid plan, connect the FormD Radar app in Pipedream with that key, then optionally choose **Industry**, **US State**, **Minimum Amount Sold (USD)** and **Search**. Set **Filings Per Page** between 1 and 500 (default 100). The timer runs every 15 minutes by default. Each run reads up to five pages and resumes on the next poll if needed. The trigger checks the entire last filing date for new accession numbers. Filings added with an older date can be missed.
 
 # Troubleshooting
 
