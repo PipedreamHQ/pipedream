@@ -103,6 +103,7 @@ for (const name of [
     remove = 0,
     removeAt = count - 48,
     withdrawTail = false,
+    withdrawAfterResume = false,
   } of [
     {
       count: 997,
@@ -166,6 +167,19 @@ for (const name of [
     {
       count: 1001,
       index: 796,
+    },
+    {
+      count: 1001,
+      indices: [
+        796,
+        900,
+      ],
+      withdrawAfterResume: true,
+    },
+    {
+      count: 2200,
+      index: 796,
+      withdrawAfterResume: true,
     },
     ...[
       { tailArrivals: 0 },
@@ -242,6 +256,9 @@ for (const name of [
     if (remove) {
       scenario += `, ${remove} removed at ${removeAt}`;
     }
+    if (withdrawAfterResume) {
+      scenario += ", withdrawn after the second setup poll";
+    }
     test(`${name} delivers ${scenario}`, async () => {
       const rows = Array.from({
         length: count,
@@ -254,6 +271,7 @@ for (const name of [
       }));
       const originalIds = rows.map(({ id }) => id);
       const arrivals = indices.map((_, i) => String(380000 + i));
+      const withdrawn = new Map();
       const emitted = [];
       const state = {};
       const observed = new Set();
@@ -334,6 +352,9 @@ for (const name of [
           },
           $emit(row, metadata) {
             assert.equal(metadata.id, row.id);
+            if (withdrawn.has(row.id)) {
+              assert.deepEqual(row, withdrawn.get(row.id));
+            }
             emitted.push(metadata.id);
           },
         });
@@ -355,6 +376,17 @@ for (const name of [
       }
       assert.deepEqual(emitted, originalIds.slice(0, 50));
       assert.equal(state.scan.initialized, count === 997);
+      if (withdrawAfterResume) {
+        await poll();
+        assert.equal(state.scan.initialized, count === 1001);
+        assert.equal(emitted.length, 50);
+        for (const id of arrivals) {
+          assert.ok(observed.has(id));
+          const index = rows.findIndex((row) => row.id === id);
+          assert.ok(index >= 0);
+          withdrawn.set(id, rows.splice(index, 1)[0]);
+        }
+      }
       for (let i = 0; i < 8; i++) {
         await poll();
       }

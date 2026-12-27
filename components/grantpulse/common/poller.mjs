@@ -152,6 +152,8 @@ async function scanLive(source, params, scan) {
 async function scanSetup(source, params, scan) {
   const baseline = new Set(scan.baselineIds);
   const displaced = new Set(scan.displacedIds);
+  const observed = new Map(scan.observed);
+  const seen = new Set(scan.seenIds);
   const events = [];
   const firstRun = !baseline.size;
   let tailIds = scan.tailIds ?? [];
@@ -184,6 +186,14 @@ async function scanSetup(source, params, scan) {
       offset: repair?.offset ?? offset + probe,
     }, MAX_SEARCH_LIMIT, 1);
     const ids = items.map(grantEventId);
+
+    // A reply can contain arrivals before the anchor or beyond the tail
+    // join. Keep their payloads separate from evidence of setup coverage.
+    for (const [index, id] of ids.entries()) {
+      if (!baseline.has(id) && !seen.has(id)) {
+        observed.set(id, items[index]);
+      }
+    }
 
     if (repair) {
       const result = extendGrantTail(repair, {
@@ -340,6 +350,22 @@ async function scanSetup(source, params, scan) {
     if (baseline.size + displaced.size === setupTotal) {
       displaced.forEach((id) => baseline.add(id));
     }
+    // A vanished candidate could be an original if coverage fell short.
+    // Leave those IDs for the live pass to discover if still present.
+    if (setupTotal === undefined || baseline.size < setupTotal) {
+      observed.clear();
+    }
+  }
+
+  // Only prune after reconciliation. While setup is open, keep unresolved
+  // payloads across polls without counting them as visited or emitted.
+  tailIds.forEach((id) => observed.delete(id));
+  for (const id of observed.keys()) {
+    if (baseline.has(id)) {
+      observed.delete(id);
+    }
+  }
+  if (complete) {
     return {
       events,
       next: {
@@ -347,6 +373,7 @@ async function scanSetup(source, params, scan) {
         baselineIds: Array.from(baseline),
         seenIds: scan.seenIds ?? [],
         activeIds: [],
+        observed: Array.from(observed),
         offset: 0,
       },
     };
@@ -358,6 +385,7 @@ async function scanSetup(source, params, scan) {
       baselineIds: Array.from(baseline),
       seenIds: scan.seenIds ?? [],
       pendingIds: [],
+      observed: Array.from(observed),
       tailIds,
       repair,
       endIds: Array.from(endIds),
