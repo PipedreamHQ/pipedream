@@ -32,7 +32,7 @@ export default {
     freightSegment: {
       type: "string",
       label: "Freight Segment",
-      description: "Optional carrier segment: `insurance` keeps carriers with power units or new authority; `factoring` keeps for-hire or authorized carriers.",
+      description: "Optional carrier segment, e.g. `insurance` for carriers with power units or new authority. The `factoring` segment includes carriers if they have at least one power unit or their operation class contains `FOR HIRE` or `AUTHORIZED` (case insensitive).",
       optional: true,
       options: FREIGHT_SEGMENTS,
     },

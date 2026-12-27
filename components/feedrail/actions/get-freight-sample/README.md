@@ -10,7 +10,7 @@ Retrieve live US FMCSA motor carrier rows from FeedRail's public sample endpoint
 
 # Getting Started
 
-Connect the FeedRail app, optionally enter a two-letter US state code and choose an optional segment. `insurance` keeps carriers with power units or new authority, and `factoring` keeps for-hire or authorized carriers. Choose the maximum number of rows (1 to 50, default 10). No API key is needed.
+Connect the FeedRail app, optionally enter a two-letter US state code and choose an optional segment. `insurance` keeps carriers with power units or new authority. The `factoring` segment includes carriers if they have at least one power unit or their operation class contains `FOR HIRE` or `AUTHORIZED` (case insensitive). Choose the maximum number of rows (1 to 50, default 10). No API key is needed.
 
 # Troubleshooting
 

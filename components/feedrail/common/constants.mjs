@@ -1,4 +1,5 @@
 export const MAX_FIRST_RUN_EVENTS = 50;
+export const MAX_EVENT_ID_LENGTH = 64;
 
 export const FREIGHT_SEGMENTS = [
   {

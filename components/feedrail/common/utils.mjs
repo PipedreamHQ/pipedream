@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { MAX_EVENT_ID_LENGTH } from "./constants.mjs";
+
 export function normalizeFilter(value) {
   return String(value || "").trim()
     .toLowerCase();
@@ -55,19 +58,28 @@ export function applyClientFilter(rows, filterFn) {
   };
 }
 
+function boundedEventId(value) {
+  const id = String(value);
+  if (id.length <= MAX_EVENT_ID_LENGTH) {
+    return id;
+  }
+  return createHash("sha256").update(id)
+    .digest("hex");
+}
+
 export function proptechEventId(row) {
-  return row.url || `${row.source}:${row.listed_at}:${row.address}`;
+  return boundedEventId(row.url || `${row.source}:${row.listed_at}:${row.address}`);
 }
 
 export function freightEventId(row) {
-  return String(row.dot_number);
+  return boundedEventId(row.dot_number);
 }
 
 export function dachEventId(row) {
   if (row.sku_or_ean) {
-    return `${row.portal}:${row.sku_or_ean}`;
+    return boundedEventId(`${row.portal}:${row.sku_or_ean}`);
   }
-  return `${row.portal}:${row.title}:${row.captured_at}`;
+  return boundedEventId(`${row.portal}:${row.title}:${row.captured_at}`);
 }
 
 export function timestampOrNow(value) {
