@@ -11,7 +11,7 @@ on:
 jobs:
   check_version:
     name: Ensure component commits modify component versions
-    runs-on: ubuntu-latest
+    runs-on: Pipedream-Public
 
     permissions: 
       contents: write
@@ -44,7 +44,7 @@ jobs:
 
   verify-typescript-components:
     name: Verify TypeScript components
-    runs-on: ubuntu-latest
+    runs-on: Pipedream-Public
 
     steps:
       - name: Checkout code
@@ -125,7 +125,7 @@ jobs:
 
   publish-typescript-components-dry-run:
     name: Publish TypeScript components
-    runs-on: ubuntu-latest
+    runs-on: Pipedream-Public
 
     steps:
       - name: Checkout code

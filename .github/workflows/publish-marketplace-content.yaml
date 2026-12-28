@@ -8,7 +8,7 @@ on:
 jobs:
   publish-components:
     name: Publish Marketplace Content to Pipedream
-    runs-on: ubuntu-latest
+    runs-on: Pipedream-Public
     steps:
       - name: Checkout code
         uses: actions/checkout@v7

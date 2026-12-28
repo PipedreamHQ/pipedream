@@ -6,7 +6,7 @@ export default {
   key: "snowflake-deleted-user",
   name: "New Deleted User",
   description: "Emit new event when a user is deleted",
-  version: "0.1.6",
+  version: "0.1.7",
   methods: {
     ...common.methods,
     getSqlText() {
