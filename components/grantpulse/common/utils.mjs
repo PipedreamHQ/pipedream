@@ -249,6 +249,29 @@ export function parseSeenIds(raw) {
   return [];
 }
 
+// GrantStore stamps both inserts and edits. The latest first-page write
+// is a lower bound on the search time, never an insertion cursor. An old
+// grant can enter a sliding deadline window without being written again.
+export function grantSetupBounds(items, closingWithinDays) {
+  const updatedBefore = Math.max(...items.map((row) => Date.parse(row.updated_at)));
+  if (!Number.isFinite(updatedBefore)) {
+    return;
+  }
+  if (!closingWithinDays) {
+    return {
+      updatedBefore,
+    };
+  }
+  const first = items[0];
+  const closeThrough = Date.parse(first.close_date) + (closingWithinDays - first.days_until_close) * 86400000;
+  if (Number.isInteger(first.days_until_close) && Number.isFinite(closeThrough)) {
+    return {
+      updatedBefore,
+      closeThrough,
+    };
+  }
+}
+
 // The saved last page may overlap the prefix if grants change rank during setup.
 export function coversGrantSetup(baseline, tailIds, setupTotal) {
   if (setupTotal === undefined || baseline.size + tailIds.length < setupTotal) {

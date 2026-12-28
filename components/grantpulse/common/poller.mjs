@@ -10,6 +10,7 @@ import {
   grantEventId,
   grantHistory,
   grantRun,
+  grantSetupBounds,
   joinGrantHistory,
   overlapsGrantTail,
   parseSeenIds,
@@ -164,6 +165,13 @@ async function scanSetup(source, params, scan) {
   const firstRun = !baseline.size;
   let tailIds = scan.tailIds ?? [];
   let tailGrowth = 0;
+  // Only resume the date check if every saved prefix and sample ID was
+  // verified before its payload was pruned. Older checkpoints lack bounds.
+  let { setupBounds } = scan;
+  const datedIds = new Set(setupBounds && [
+    ...baseline,
+    ...tailIds,
+  ]);
   const endIds = new Set(scan.endIds);
   const neighbors = new Map();
   const predecessors = new Map();
@@ -218,6 +226,8 @@ async function scanSetup(source, params, scan) {
     if (firstRun && !page && !offset) {
       setupTotal = total;
       firstPageSize = items.length;
+      setupBounds = grantSetupBounds(items, params.closingWithinDays);
+      ids.forEach((id) => datedIds.add(id));
     }
 
     // A reply can contain arrivals before the anchor or beyond the tail
@@ -359,6 +369,14 @@ async function scanSetup(source, params, scan) {
           lostAnchorAt ??= baseline.size;
         }
         boundary = prefix;
+        // A familiar ID can itself have moved past unread originals.
+        // As with the expected anchor, keep the skipped range for exact
+        // gap recovery. This fallback alone cannot confirm an arrival.
+        for (const id of ids.slice(0, boundary)) {
+          if (!baseline.has(id) && !tailIds.includes(id) && !endIds.has(id)) {
+            displaced.add(id);
+          }
+        }
       } else {
         // Retry from the last fallback, then rewind a quarter page at a time.
         if (!probe) {
@@ -435,9 +453,11 @@ async function scanSetup(source, params, scan) {
       page++;
       tailIds = tail.items.map(grantEventId);
       const end = start + tailIds.length;
+      if (setupBounds || tail.total > total) {
+        tail.items.forEach((row, index) => observed.set(tailIds[index], row));
+      }
       if (tail.total > total) {
         // The sample itself can straddle the original prefix boundary.
-        tail.items.forEach((row, index) => observed.set(tailIds[index], row));
         const join = tailIds.indexOf(ids.at(-1));
         if (join >= 0) {
           tailIds = tailIds.slice(join);
@@ -473,8 +493,22 @@ async function scanSetup(source, params, scan) {
     anchorDate = items.at(-1)?.[dateField];
   }
 
+  // A later update can be either an edit or an arrival. Classify the
+  // remainder only if earlier writes account for the entire initial set.
+  if (setupBounds) {
+    for (const [id, row] of observed) {
+      if (Date.parse(row.updated_at) < setupBounds.updatedBefore
+        && (setupBounds.closeThrough === undefined || Date.parse(row.close_date) <= setupBounds.closeThrough)) {
+        datedIds.add(id);
+      }
+    }
+  }
+  const datedHistory = setupBounds && datedIds.size === setupTotal;
   let overflow = false;
-  if (complete) {
+  if (datedHistory) {
+    complete = true;
+    baseline = datedIds;
+  } else if (complete) {
     const history = joinGrantHistory(baseline, {
       setupTotal,
       firstPageSize: firstPageSize ?? MAX_FIRST_RUN_EVENTS,
@@ -507,7 +541,7 @@ async function scanSetup(source, params, scan) {
 
   // Only prune after reconciliation. While setup is open, keep unresolved
   // payloads across polls without counting them as visited or emitted.
-  if (!repair) {
+  if (!repair && !datedHistory) {
     tailIds.forEach((id) => observed.delete(id));
   }
   // An overfull interval or a shortfall leaves possible originals for
@@ -531,6 +565,12 @@ async function scanSetup(source, params, scan) {
       },
     };
   }
+  if (setupBounds && ![
+    ...baseline,
+    ...tailIds,
+  ].every((id) => datedIds.has(id))) {
+    setupBounds = undefined;
+  }
   return {
     events,
     next: {
@@ -545,6 +585,7 @@ async function scanSetup(source, params, scan) {
       neighbors: Array.from(neighbors),
       endIds: Array.from(endIds),
       setupTotal,
+      setupBounds,
       anchorTotal,
       probe,
       probeStart,

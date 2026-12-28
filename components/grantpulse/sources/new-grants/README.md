@@ -4,7 +4,9 @@ Poll the keyless GrantPulse REST API and emit one event for each newly seen open
 
 The first poll emits up to 50 distinct grants. Setup can span multiple polls. The trigger remembers the initial matches separately from its cache of 2,000 recent IDs. For large searches it also reads the last page during setup so it can recognize grants added beyond that page on the next pass.
 
-GrantPulse returns pages from a changing list. During setup, the trigger uses grant IDs to recognize pages it has already read. If a grant appears in a part of the list the trigger has never read, there is no snapshot to tell whether it was there at the start. The trigger may treat it as an existing match. Grants changing rank or leaving while others enter can also make the initial list ambiguous.
+GrantPulse uses offsets into a changing list. A date or title edit can move a grant across pages. During setup the trigger compares grant IDs and the initial count. Earlier update times can help identify existing matches. An update time alone cannot tell an edit from a new grant.
+
+The API provides no snapshot. If grants trade places or one replaces another in an unread part of the list, the trigger can miss an arrival or send an older grant. When several grants could fill the same gap, the trigger waits to see them again. A grant withdrawn before then can be missed.
 
 After setup, the trigger keeps new grants it finds while revisiting earlier pages. It may deliver a saved grant at the end of the scan, even if the grant has since left the results. A grant that leaves before the trigger reads it can be missed.
 

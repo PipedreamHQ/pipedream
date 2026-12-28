@@ -28,7 +28,48 @@ for (const name of [
   for (const {
     count, width = 200, laterWidth = width, edit, insertAfter, insertAgain, burst,
     withdrawAfter, withdrawAt, withdrawCount = 1, split, append,
+    moveAt = 1, from = width - 1, to = width, arrivalAt,
   } of [
+    // A previously read grant other than the anchor moves past unread
+    // originals. Include short pages and joins on either side of the sample.
+    {
+      count: 201,
+      edit: "date",
+      from: 198,
+    },
+    ...[
+      1001,
+      1195,
+      1196,
+    ].map((count) => ({
+      count,
+      edit: "date",
+      moveAt: 5,
+      from: 795,
+      to: count - 201,
+    })),
+    // A real arrival on either side of the edited grant. Older writes
+    // fill the initial count even though the skipped range alone cannot.
+    ...[
+      800,
+      801,
+    ].map((arrivalAt) => ({
+      count: 1001,
+      edit: "date",
+      moveAt: 5,
+      from: 752,
+      to: 800,
+      arrivalAt,
+    })),
+    // The edit also exposes an insertion between two sampled grants.
+    {
+      count: 1100,
+      edit: "title",
+      moveAt: 5,
+      from: 734,
+      to: 874,
+      split: 3,
+    },
     // A longer list need not have shifted the sampled tail.
     {
       count: 1001,
@@ -131,24 +172,37 @@ for (const name of [
       insertAfter: 2,
     },
   ]) {
+    const change = edit
+      ? `${edit} at ${from}, arrival at ${arrivalAt ?? "none"}`
+      : "none";
     const scenario = withdrawAfter
       ? `${withdrawCount} withdrawn at ${withdrawAt} after request ${withdrawAfter}`
       : burst
         ? `${burst} arrivals during tail repair`
-        : `${count} originals, widths ${width}/${laterWidth}, edit ${edit ?? "none"}, insert after ${insertAfter ?? "none"}`;
+        : `${count} originals, widths ${width}/${laterWidth}, edit ${change}, insert after ${insertAfter ?? "none"}`;
     test(`${name} reconciles setup with ${scenario}`, async () => {
       const original = Array.from({
         length: count,
       }, (_, i) => ({
         id: String(360000 + i),
         title: `Grant ${360000 + i}`,
-        open_date: i <= width
+        open_date: i <= to
           ? "2026-12-24"
           : "2026-12-22",
-        close_date: i <= width
+        close_date: i <= to
           ? "2026-12-29"
           : "2026-12-31",
       }));
+      if (arrivalAt) {
+        for (const [index, row] of original.entries()) {
+          row.updated_at = index
+            ? "2026-12-27T00:00:00Z"
+            : "2026-12-28T01:00:00Z";
+          row.days_until_close = index <= to
+            ? 1
+            : 3;
+        }
+      }
       const rows = original.slice();
       const arrivals = [];
       const returned = new Set();
@@ -187,19 +241,31 @@ for (const name of [
               : width));
             items.forEach((row) => returned.add(row.id));
             const total = rows.length;
-            if (++requests === 1 && edit) {
-              // Move the last returned ID past one unread original.
+            if (++requests === moveAt && edit) {
+              assert.ok(returned.has(rows[from].id));
               const moved = {
-                ...rows.splice(width - 1, 1)[0],
+                ...rows.splice(from, 1)[0],
               };
               if (edit === "title") {
-                moved.title = rows[width - 1].title + "X";
+                moved.title = rows[to - 1].title + "X";
               } else if (sort === "newest") {
                 moved.open_date = "2026-12-23";
               } else {
                 moved.close_date = "2026-12-30";
               }
-              rows.splice(width, 0, moved);
+              rows.splice(to, 0, moved);
+              if (arrivalAt) {
+                moved.updated_at = "2026-12-28T01:15:00Z";
+                moved.days_until_close = sort === "newest"
+                  ? 1
+                  : 2;
+                insertBefore(rows[arrivalAt], 1);
+                arrivals[0].updated_at = moved.updated_at;
+                arrivals[0].id = "001";
+              }
+              if (split) {
+                insertBefore(original[count - 190], split);
+              }
             }
             if (requests === 1 && append) {
               const row = {
