@@ -258,54 +258,65 @@ export function coversGrantSetup(baseline, tailIds, setupTotal) {
   return baseline.size + outsidePrefix.size >= setupTotal;
 }
 
-// Start at the edge of the sample. If its last ID is absent, also check
-// the previous page for a left shift, then continue forward as needed.
-// Keep one page of lookahead and at most the possible missing IDs.
+// Extend one contiguous interval. A growing list can push the previous
+// page's last ID several pages ahead, even after a successful checkpoint.
 export function extendGrantTail(repair, {
-  ids, total, tailIds, baseline, displaced, endIds,
+  ids, total, tailIds, endIds, neighbors,
 }) {
-  const anchor = tailIds.at(-1);
-  const hasAnchor = ids.includes(anchor);
-  if (repair.initial && !hasAnchor) {
+  const {
+    offset, limit,
+  } = repair;
+  const anchor = repair.anchor ?? Array.from(endIds).at(-1) ?? tailIds.at(-1);
+  const position = ids.indexOf(anchor);
+  const end = offset + ids.length;
+
+  // A probe may reach back into the unread gap. Remember its original
+  // neighbors so later insertions in that interval survive the prefix scan.
+  const seeking = position < 0 && total !== repair.total;
+  const before = seeking
+    ? ids.length
+    : position + 1;
+  for (let i = 1; i < before; i++) {
+    const left = ids[i - 1];
+    if (!neighbors.has(left) && !endIds.has(left) && !tailIds.includes(left)) {
+      neighbors.set(left, ids[i]);
+    }
+  }
+
+  // After a change, check the previous page once for a left shift,
+  // then seek forward. Older checkpoints used initial/found flags.
+  if (seeking) {
+    if (repair.total !== undefined || repair.initial || repair.found) {
+      return {
+        offset: Math.max(0, offset - tailIds.length),
+        anchor,
+        limit,
+      };
+    }
+    if (end < total) {
+      return {
+        offset: end,
+        anchor,
+        limit,
+      };
+    }
+    return;
+  }
+
+  for (const id of ids.slice(position + 1)) {
+    endIds.add(id);
+    if (endIds.size >= limit) {
+      return;
+    }
+  }
+  if (end < total) {
     return {
-      candidates: endIds,
-      next: {
-        offset: repair.offset - tailIds.length,
-        ahead: ids,
-        limit: repair.limit,
-      },
+      offset: end,
+      anchor: ids.at(-1),
+      total,
+      limit,
     };
   }
-  // Only join the buffered page after locating the anchor. It can move
-  // again between reads, in which case resume from this page's end.
-  const page = repair.ahead && hasAnchor
-    ? ids.concat(repair.ahead)
-    : ids;
-  const last = page.findLastIndex((id) => tailIds.includes(id));
-  const candidates = last < 0
-    ? new Set(endIds)
-    : new Set();
-  for (const id of page.slice(last + 1)) {
-    if (candidates.size === repair.limit) {
-      break;
-    }
-    if (!baseline.has(id) && !displaced.has(id)) {
-      candidates.add(id);
-    }
-  }
-  const offset = repair.offset + page.length;
-  const found = repair.found || hasAnchor;
-  if (offset >= total || (found && candidates.size === repair.limit)) {
-    return { candidates };
-  }
-  return {
-    candidates,
-    next: {
-      offset,
-      found,
-      limit: repair.limit,
-    },
-  };
 }
 
 export function overlapsGrantTail(ids, index, tailIds, baseline, setupTotal, candidates) {

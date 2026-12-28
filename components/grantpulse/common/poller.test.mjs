@@ -26,8 +26,30 @@ for (const name of [
 ]) {
   const { default: source } = await import(`../sources/${name}/${name}.mjs`);
   for (const {
-    count, width = 200, laterWidth = width, edit, insertAfter, insertAgain,
+    count, width = 200, laterWidth = width, edit, insertAfter, insertAgain, burst,
   } of [
+    // Split the last observed pair of a short or resumed extension.
+    {
+      count: 1001,
+      laterWidth: 99,
+      insertAfter: 3,
+      burst: 2,
+    },
+    {
+      count: 1001,
+      insertAfter: 1,
+      burst: 401,
+      insertAgain: 5,
+    },
+    // The sample straddles the prefix or ends entirely inside it.
+    ...[
+      603,
+      803,
+    ].map((size) => ({
+      count: 1001,
+      insertAfter: 1,
+      burst: size,
+    })),
     {
       count: 201,
       insertAfter: 1,
@@ -68,7 +90,9 @@ for (const name of [
       insertAfter: 2,
     },
   ]) {
-    const scenario = `${count} originals, widths ${width}/${laterWidth}, edit ${edit ?? "none"}, insert after ${insertAfter ?? "none"}`;
+    const scenario = burst
+      ? `${burst} arrivals during tail repair`
+      : `${count} originals, widths ${width}/${laterWidth}, edit ${edit ?? "none"}, insert after ${insertAfter ?? "none"}`;
     test(`${name} reconciles setup with ${scenario}`, async () => {
       const original = Array.from({
         length: count,
@@ -84,6 +108,7 @@ for (const name of [
       }));
       const rows = original.slice();
       const arrivals = [];
+      const returned = new Set();
       const emitted = [];
       const state = {};
       let requests = 0;
@@ -105,6 +130,7 @@ for (const name of [
             const items = rows.slice(offset, offset + (requests
               ? laterWidth
               : width));
+            items.forEach((row) => returned.add(row.id));
             const total = rows.length;
             if (++requests === 1 && edit) {
               // Move the last returned ID past one unread original.
@@ -122,13 +148,18 @@ for (const name of [
             }
             if (requests === insertAfter || requests === insertAgain) {
               const left = items.at(-2);
-              const arrival = {
-                ...left,
-                id: String(380000 + arrivals.length),
-                title: left.title + "X",
-              };
-              arrivals.push(arrival);
-              rows.splice(rows.indexOf(items.at(-1)), 0, arrival);
+              const size = burst && requests === insertAgain
+                ? 2
+                : burst ?? 1;
+              for (let i = 0; i < size; i++) {
+                const arrival = {
+                  ...left,
+                  id: String(380000 + arrivals.length),
+                  title: left.title + "X" + String(i).padStart(4, "0"),
+                };
+                arrivals.push(arrival);
+                rows.splice(rows.indexOf(items.at(-1)), 0, arrival);
+              }
             }
             return {
               items,
@@ -142,6 +173,10 @@ for (const name of [
       }
 
       await poll();
+      if (burst && insertAgain) {
+        assert.ok(state.scan.repair);
+        assert.equal(state.scan.endIds.at(-1), original.at(-2).id);
+      }
       if (count === 996 || width === 41) {
         assert.equal(state.scan.setupTotal, count);
         assert.equal(state.scan.tailIds.length, laterWidth === width
@@ -154,9 +189,14 @@ for (const name of [
       assert.ok(state.scan.initialized);
       assert.deepEqual(emitted, original.slice(0, 50));
       assert.deepEqual(new Set(state.scan.baselineIds), new Set(original.map(({ id }) => id)));
-      assert.deepEqual(Array.from(new Map(state.scan.observed).values()), arrivals);
-      for (const row of arrivals) {
-        rows.splice(rows.indexOf(row), 1);
+      const pending = new Map(state.scan.observed);
+      const fetched = arrivals.filter((row) => returned.has(row.id));
+      assert.deepEqual(new Set(pending.values()), new Set(fetched));
+      if (!burst) {
+        assert.deepEqual(Array.from(pending.values()), arrivals);
+        for (const row of arrivals) {
+          rows.splice(rows.indexOf(row), 1);
+        }
       }
       for (let i = 0; i < 6; i++) {
         await poll();

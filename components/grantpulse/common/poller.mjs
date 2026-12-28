@@ -161,11 +161,13 @@ async function scanSetup(source, params, scan) {
   const events = [];
   const firstRun = !baseline.size;
   let tailIds = scan.tailIds ?? [];
-  let endIds = new Set(scan.endIds);
   let tailGrowth = 0;
+  const endIds = new Set(scan.endIds);
+  const neighbors = new Map(scan.neighbors);
   let {
     offset,
     repair,
+    successor,
     probe = 0,
     anchor,
     anchorTitle,
@@ -174,7 +176,11 @@ async function scanSetup(source, params, scan) {
     setupTotal,
     anchorTotal = setupTotal,
   } = scan;
-  let complete = coversGrantSetup(baseline, tailIds, setupTotal);
+  // An older checkpoint may already have sampled across the prefix.
+  if (probe && tailIds.includes(anchor)) {
+    tailIds = tailIds.slice(tailIds.indexOf(anchor));
+  }
+  let complete = !repair && coversGrantSetup(baseline, tailIds, setupTotal);
 
   // Older setup offsets were exclusive. Resume from the last ID.
   if (offset && !scan.pendingIds) {
@@ -206,29 +212,46 @@ async function scanSetup(source, params, scan) {
       }
     }
 
+    // A wider prefix response can already reach the sampled interval.
+    // Use it as the first repair page instead of crossing the same IDs twice.
+    if (tailGrowth && ids.some((id) => tailIds.includes(id))) {
+      repair = {
+        offset,
+        limit: tailGrowth,
+        anchor: tailIds.at(-1),
+      };
+      tailGrowth = 0;
+    }
     if (repair) {
-      const result = extendGrantTail(repair, {
+      repair = extendGrantTail(repair, {
         ids,
         total,
         tailIds,
-        baseline,
-        displaced,
         endIds,
+        neighbors,
       });
-      repair = result.next;
-      endIds = result.candidates;
+      if (!repair && endIds.has(anchor)) {
+        // Even the end of the sample is inside the first page's range.
+        tailIds = [
+          anchor,
+        ];
+      }
       continue;
     }
 
-    // Check growth seen at sampling independently of later displacement.
-    // If the prefix still lines up, overlap the expected last ID. Otherwise
-    // start with the extension. Either way, only the final gap consumes it.
-    if (tailGrowth > 0) {
+    if (tailGrowth) {
+      // If the prefix stayed put, overlap the sample's last ID to check
+      // for appends. Otherwise start immediately beyond the sample.
+      const shifted = ids[0] !== anchor;
       repair = {
-        offset: ids[0] === anchor
-          ? setupTotal - 1
-          : setupTotal,
+        offset: shifted
+          ? setupTotal
+          : setupTotal - 1,
+        total: shifted
+          ? setupTotal + tailGrowth
+          : undefined,
         initial: true,
+        anchor: tailIds.at(-1),
         limit: tailGrowth,
       };
       tailGrowth = 0;
@@ -258,17 +281,26 @@ async function scanSetup(source, params, scan) {
       const growth = total - (anchorTotal ?? total);
       // Only bound the search when the anchor is absent, allowing for
       // the entire saved tail expiring. A rewind never starts a second probe.
+      const sampleBeforeAnchor = endIds.size > 0 && shift <= growth;
       const canJoin = position >= 0
         ? !edited || (!probe && setupTotal !== undefined)
         : !rewinding && shift <= growth + tailIds.length && offset + shift < total
-          && !ids.some((id) => tailIds.includes(id));
+          && (sampleBeforeAnchor || !ids.some((id) => tailIds.includes(id)));
       if (canJoin) {
         boundary = position < 0
           ? ids.length
           : position;
         for (let index = 0; index < boundary; index++) {
           const id = ids[index];
-          if (!baseline.has(id) && !tailIds.includes(id) && !endIds.has(id)) {
+          // Older repairs omitted known IDs from the extension. Crossing
+          // the sample before the prefix anchor proves the same overlap.
+          if (!edited && endIds.size && id === tailIds.at(-1)) {
+            tailIds = [
+              anchor,
+            ];
+          }
+          endIds.delete(id);
+          if (!baseline.has(id) && !tailIds.includes(id)) {
             displaced.add(id);
             if (edited && index > prefix) {
               crossed.add(id);
@@ -309,6 +341,12 @@ async function scanSetup(source, params, scan) {
         complete = true;
         break;
       }
+      // Two IDs returned together during a repair can now be pages
+      // apart. Keep intervening arrivals in observed for live delivery.
+      if (successor && id !== successor) {
+        continue;
+      }
+      successor = neighbors.get(id);
       displaced.delete(id);
       crossed.delete(id);
       endIds.delete(id);
@@ -337,21 +375,29 @@ async function scanSetup(source, params, scan) {
       page++;
       tailIds = tail.items.map(grantEventId);
       const end = start + tailIds.length;
-      if (end < total && end < tail.total) {
-        // A shorter response left part of the original tail unread.
-        // Continue from the sample, within the same request budget.
+      if (tail.total > total) {
+        // The sample itself can straddle the original prefix boundary.
+        tail.items.forEach((row, index) => observed.set(tailIds[index], row));
+        const join = tailIds.indexOf(ids.at(-1));
+        if (join >= 0) {
+          tailIds = tailIds.slice(join);
+        }
+      }
+      if (end === total) {
+        tailGrowth = tail.total - end;
+      } else if (end < tail.total) {
+        // A change in page width left a partial suffix.
         repair = {
           offset: end,
-          found: true,
+          total: tail.total,
+          anchor: tailIds.at(-1),
           limit: tail.total - end,
         };
-      } else {
-        tailGrowth = tail.total - total;
       }
     }
     // A withdrawal changes offsets and totals, but cannot undo coverage
     // of the original set by the distinct prefix and sampled tail IDs.
-    if (coversGrantSetup(baseline, tailIds, setupTotal)) {
+    if (!repair && coversGrantSetup(baseline, tailIds, setupTotal)) {
       complete = true;
       break;
     }
@@ -395,7 +441,9 @@ async function scanSetup(source, params, scan) {
 
   // Only prune after reconciliation. While setup is open, keep unresolved
   // payloads across polls without counting them as visited or emitted.
-  tailIds.forEach((id) => observed.delete(id));
+  if (!repair) {
+    tailIds.forEach((id) => observed.delete(id));
+  }
   for (const id of observed.keys()) {
     if (baseline.has(id)) {
       observed.delete(id);
@@ -424,6 +472,8 @@ async function scanSetup(source, params, scan) {
       observed: Array.from(observed),
       tailIds,
       repair,
+      successor,
+      neighbors: Array.from(neighbors),
       endIds: Array.from(endIds),
       setupTotal,
       anchorTotal,
