@@ -258,6 +258,15 @@ export function coversGrantSetup(baseline, tailIds, setupTotal) {
   return baseline.size + outsidePrefix.size >= setupTotal;
 }
 
+// Follow only the original links. Edits or duplicate IDs can form cycles.
+export function grantRun(neighbors, start) {
+  const run = new Set();
+  for (let id = start; id && !run.has(id); id = neighbors.get(id)) {
+    run.add(id);
+  }
+  return run;
+}
+
 // Extend one contiguous interval. A growing list can push the previous
 // page's last ID several pages ahead, even after a successful checkpoint.
 export function extendGrantTail(repair, {
@@ -274,36 +283,53 @@ export function extendGrantTail(repair, {
   // neighbors so later insertions in that interval survive the prefix scan.
   const seeking = position < 0 && total !== repair.total;
   const before = seeking
-    ? ids.length
-    : position + 1;
-  for (let i = 1; i < before; i++) {
-    const left = ids[i - 1];
+    ? ids.slice()
+    : ids.slice(0, position + 1);
+  // A full rewind can end immediately before the page we just read.
+  if (seeking && repair.following?.total === total && repair.following.offset === end) {
+    before.push(repair.following.id);
+  }
+  for (let i = 1; i < before.length; i++) {
+    const left = before[i - 1];
     if (!neighbors.has(left) && !endIds.has(left) && !tailIds.includes(left)) {
-      neighbors.set(left, ids[i]);
+      neighbors.set(left, before[i]);
     }
   }
 
   // After a change, check the previous page once for a left shift,
   // then seek forward. Older checkpoints used initial/found flags.
+  let extension = ids.slice(position + 1);
   if (seeking) {
     if (repair.total !== undefined || repair.initial || repair.found) {
       return {
         offset: Math.max(0, offset - tailIds.length),
+        following: ids[0] && {
+          offset,
+          total,
+          id: ids[0],
+        },
         anchor,
         limit,
       };
     }
+    // The anchor may be displaced by several pages. Only if the search
+    // reaches the end without it can we use the last surviving overlap.
+    const overlap = ids.findLastIndex((id) => endIds.has(id) || tailIds.includes(id));
+    const suffix = overlap < 0
+      ? repair.suffix?.concat(ids)
+      : ids.slice(overlap + 1);
     if (end < total) {
       return {
         offset: end,
         anchor,
         limit,
+        suffix: suffix?.slice(0, limit - endIds.size),
       };
     }
-    return;
+    extension = suffix ?? [];
   }
 
-  for (const id of ids.slice(position + 1)) {
+  for (const id of extension) {
     endIds.add(id);
     if (endIds.size >= limit) {
       return;

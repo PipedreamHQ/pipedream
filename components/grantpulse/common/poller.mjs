@@ -9,6 +9,7 @@ import {
   extendGrantTail,
   grantEventId,
   grantHistory,
+  grantRun,
   overlapsGrantTail,
   parseSeenIds,
   summarizeGrant,
@@ -335,17 +336,31 @@ async function scanSetup(source, params, scan) {
     }
 
     rewinding = false;
+    let remaining;
     for (let index = boundary; index < ids.length; index++) {
       const id = ids[index];
-      if (overlapsGrantTail(ids, index, tailIds, baseline, setupTotal, displaced.size + endIds.size)) {
-        complete = true;
-        break;
-      }
+      const candidates = displaced.size + endIds.size;
+      const overlap = overlapsGrantTail(ids, index, tailIds, baseline, setupTotal, candidates);
       // Two IDs returned together during a repair can now be pages
       // apart. Keep intervening arrivals in observed for live delivery.
       if (successor && id !== successor) {
-        continue;
+        // A withdrawal can remove several consecutive neighbors. Rejoin
+        // only at a survivor of this run, even across a checkpoint.
+        remaining ??= grantRun(neighbors, successor);
+        if (remaining.has(id)) {
+          while (successor !== id) {
+            baseline.add(successor);
+            successor = neighbors.get(successor);
+          }
+        } else if (!overlap) {
+          continue;
+        }
       }
+      if (overlap) {
+        complete = true;
+        break;
+      }
+      remaining = undefined;
       successor = neighbors.get(id);
       displaced.delete(id);
       crossed.delete(id);
@@ -423,14 +438,21 @@ async function scanSetup(source, params, scan) {
       }
       baseline.add(id);
     }
-    // An edited anchor may have crossed originals while a separate,
-    // unchanged anchor shifted due to arrivals. Require an exact ID fit.
+    // A withdrawn endpoint can lack a surviving neighbor on one side.
+    // Prefer the observed run, then check for originals crossed by an
+    // edited anchor. Only restore IDs that fill the exact shortfall.
     const gap = setupTotal - baseline.size;
-    const originals = displaced.size === gap
-      ? displaced
-      : crossed;
-    if (originals.size === gap) {
-      originals.forEach((id) => baseline.add(id));
+    if (gap > 0) {
+      const missing = new Set([
+        ...neighbors.keys(),
+        ...neighbors.values(),
+      ].filter((id) => !baseline.has(id) && !displaced.has(id)));
+      const originals = [
+        missing,
+        displaced,
+        crossed,
+      ].find((ids) => ids.size === gap);
+      originals?.forEach((id) => baseline.add(id));
     }
     // A vanished candidate could be an original if coverage fell short.
     // Leave those IDs for the live pass to discover if still present.

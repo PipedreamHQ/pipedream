@@ -27,7 +27,43 @@ for (const name of [
   const { default: source } = await import(`../sources/${name}/${name}.mjs`);
   for (const {
     count, width = 200, laterWidth = width, edit, insertAfter, insertAgain, burst,
+    withdrawAfter, withdrawAt, withdrawCount = 1, split,
   } of [
+    // Drop the sample anchor or the last IDs of a shorter extension.
+    {
+      count: 1001,
+      insertAfter: 1,
+      withdrawAfter: 2,
+      withdrawAt: 999,
+    },
+    {
+      count: 1001,
+      laterWidth: 90,
+      withdrawAfter: 3,
+      withdrawAt: 979,
+      withdrawCount: 2,
+    },
+    // A second burst moves the sample past a page of previously unread
+    // grants. Lose a neighbor on that page before the prefix catches up.
+    ...[
+      {
+        withdrawAt: 600,
+      },
+      {
+        withdrawAt: 795,
+        withdrawCount: 2,
+        split: 201,
+      },
+      {
+        withdrawAt: 798,
+        split: 401,
+      },
+    ].map((scenario) => ({
+      count: 1001,
+      insertAfter: 1,
+      withdrawAfter: 5,
+      ...scenario,
+    })),
     // Split the last observed pair of a short or resumed extension.
     {
       count: 1001,
@@ -90,9 +126,11 @@ for (const name of [
       insertAfter: 2,
     },
   ]) {
-    const scenario = burst
-      ? `${burst} arrivals during tail repair`
-      : `${count} originals, widths ${width}/${laterWidth}, edit ${edit ?? "none"}, insert after ${insertAfter ?? "none"}`;
+    const scenario = withdrawAfter
+      ? `${withdrawCount} withdrawn at ${withdrawAt} after request ${withdrawAfter}`
+      : burst
+        ? `${burst} arrivals during tail repair`
+        : `${count} originals, widths ${width}/${laterWidth}, edit ${edit ?? "none"}, insert after ${insertAfter ?? "none"}`;
     test(`${name} reconciles setup with ${scenario}`, async () => {
       const original = Array.from({
         length: count,
@@ -112,6 +150,18 @@ for (const name of [
       const emitted = [];
       const state = {};
       let requests = 0;
+      function insertBefore(right, size) {
+        const left = rows[rows.indexOf(right) - 1];
+        for (let i = 0; i < size; i++) {
+          const arrival = {
+            ...left,
+            id: String(380000 + arrivals.length),
+            title: left.title + "X" + String(i).padStart(4, "0"),
+          };
+          arrivals.push(arrival);
+          rows.splice(rows.indexOf(right), 0, arrival);
+        }
+      }
       async function poll() {
         let calls = 0;
         await source.run.call({
@@ -147,18 +197,20 @@ for (const name of [
               rows.splice(width, 0, moved);
             }
             if (requests === insertAfter || requests === insertAgain) {
-              const left = items.at(-2);
-              const size = burst && requests === insertAgain
+              insertBefore(items.at(-1), burst && requests === insertAgain
                 ? 2
-                : burst ?? 1;
-              for (let i = 0; i < size; i++) {
-                const arrival = {
-                  ...left,
-                  id: String(380000 + arrivals.length),
-                  title: left.title + "X" + String(i).padStart(4, "0"),
-                };
-                arrivals.push(arrival);
-                rows.splice(rows.indexOf(items.at(-1)), 0, arrival);
+                : burst ?? 1);
+            }
+            if (withdrawAfter === 5 && requests === 2) {
+              insertBefore(original[199], 201);
+            }
+            if (requests === withdrawAfter) {
+              const right = original[withdrawAt];
+              if (split) {
+                insertBefore(right, split);
+              }
+              for (const row of rows.splice(rows.indexOf(right), withdrawCount)) {
+                assert.ok(items.includes(row));
               }
             }
             return {
@@ -173,6 +225,10 @@ for (const name of [
       }
 
       await poll();
+      if (withdrawAfter === 3) {
+        // The last survivor and the rest of the suffix span two polls.
+        assert.deepEqual(state.scan.repair.suffix, original.slice(981, 983).map((row) => row.id));
+      }
       if (burst && insertAgain) {
         assert.ok(state.scan.repair);
         assert.equal(state.scan.endIds.at(-1), original.at(-2).id);
@@ -192,7 +248,7 @@ for (const name of [
       const pending = new Map(state.scan.observed);
       const fetched = arrivals.filter((row) => returned.has(row.id));
       assert.deepEqual(new Set(pending.values()), new Set(fetched));
-      if (!burst) {
+      if (!burst && !withdrawAfter) {
         assert.deepEqual(Array.from(pending.values()), arrivals);
         for (const row of arrivals) {
           rows.splice(rows.indexOf(row), 1);
