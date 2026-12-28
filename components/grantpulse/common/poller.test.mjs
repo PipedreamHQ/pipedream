@@ -27,8 +27,13 @@ for (const name of [
   const { default: source } = await import(`../sources/${name}/${name}.mjs`);
   for (const {
     count, width = 200, laterWidth = width, edit, insertAfter, insertAgain, burst,
-    withdrawAfter, withdrawAt, withdrawCount = 1, split,
+    withdrawAfter, withdrawAt, withdrawCount = 1, split, append,
   } of [
+    // A longer list need not have shifted the sampled tail.
+    {
+      count: 1001,
+      append: true,
+    },
     // Drop the sample anchor or the last IDs of a shorter extension.
     {
       count: 1001,
@@ -196,6 +201,15 @@ for (const name of [
               }
               rows.splice(width, 0, moved);
             }
+            if (requests === 1 && append) {
+              const row = {
+                ...original.at(-1),
+                id: "appended",
+                title: "Last",
+              };
+              rows.push(row);
+              arrivals.push(row);
+            }
             if (requests === insertAfter || requests === insertAgain) {
               insertBefore(items.at(-1), burst && requests === insertAgain
                 ? 2
@@ -258,6 +272,137 @@ for (const name of [
         await poll();
       }
       assert.deepEqual(emitted.slice(50), arrivals);
+    });
+  }
+
+  for (const {
+    remove, at, size, keep, rewind = false,
+  } of [
+    // The sample probe starts inside the later insertion. Both sides
+    // of the original pair survive, even when the insertion spans polls.
+    {
+      remove: 599,
+      at: 798,
+      size: 3,
+      keep: 205,
+    },
+    {
+      remove: 599,
+      at: 700,
+      size: 401,
+      rewind: true,
+      keep: 605,
+    },
+    // Losing the left or right separator exposes more candidates than
+    // there are slots. Do not flush this ambiguous interval on withdrawal.
+    {
+      remove: 199,
+      at: 199,
+      size: 0,
+      keep: 0,
+    },
+    {
+      remove: 599,
+      at: 600,
+      size: 201,
+      keep: 202,
+    },
+  ]) {
+    test(`${name} withdraws setup arrivals at ${at} after losing ${remove}`, async () => {
+      const original = Array.from({
+        length: 1001,
+      }, (_, i) => ({
+        id: String(360000 + i),
+        title: `Grant ${360000 + i}`,
+        open_date: "2026-12-24",
+        close_date: "2026-12-29",
+      }));
+      const rows = original.slice();
+      const arrivals = [];
+      const emitted = [];
+      const returned = new Set();
+      let scan;
+      let requests = 0;
+      function insert(index, count, label) {
+        const left = original[index - 1];
+        const right = original[index];
+        assert.ok(returned.has(left) && returned.has(right));
+        const batch = Array.from({
+          length: count,
+        }, (_, i) => ({
+          ...left,
+          id: label + i,
+          title: left.title + label + String(i).padStart(4, "0"),
+        }));
+        rows.splice(rows.indexOf(right), 0, ...batch);
+        arrivals.push(...batch);
+      }
+      async function poll() {
+        let calls = 0;
+        await source.run.call({
+          ...source.methods,
+          db: {
+            get: (key) => key === "scan" && scan,
+            set(key, value) {
+              scan = JSON.parse(JSON.stringify(value));
+              assert.ok(scan.baselineIds.length <= original.length);
+            },
+          },
+          search({
+            limit, offset,
+          }) {
+            assert.equal(limit, 200);
+            assert.ok(++calls <= 5);
+            const items = rows.slice(offset, offset + limit);
+            const total = rows.length;
+            items.forEach((row) => returned.add(row));
+            if (++requests === 1) {
+              insert(199, 1, "Y");
+            } else if (requests === 2) {
+              insert(199, 201, "X");
+            } else if (requests === 5) {
+              insert(at, size, "Z");
+              rows.splice(rows.indexOf(original[remove]), 1);
+              if (rewind) {
+                insert(900, 2, "T");
+              }
+            } else if (rewind && offset === 399) {
+              // Force an unjoined page. Two originals seen only there
+              // disappear before the rewind rejoins the prefix.
+              rows.splice(rows.indexOf(original[395]), 1);
+            } else if (rewind && offset === 598) {
+              for (const index of [
+                500,
+                530,
+              ]) {
+                assert.ok(items.includes(original[index]));
+                rows.splice(rows.indexOf(original[index]), 1);
+              }
+            }
+            return {
+              items,
+              total,
+            };
+          },
+          $emit(row) {
+            emitted.push(row);
+          },
+        });
+      }
+      for (let i = 0; !scan?.initialized && i < 10; i++) {
+        await poll();
+      }
+      assert.ok(scan.initialized);
+      assert.deepEqual(emitted, original.slice(0, 50));
+      const saved = new Map(scan.observed);
+      const known = original.filter((row) => !rewind || (row !== original[500] && row !== original[530]));
+      assert.deepEqual(new Set(scan.baselineIds), new Set(known.map((row) => row.id)));
+      assert.ok(arrivals.slice(0, keep).every((row) => returned.has(row)));
+      assert.deepEqual(new Set(saved.values()), new Set(arrivals.slice(0, keep)));
+      rows.length = 0;
+      await poll();
+      await poll();
+      assert.deepEqual(emitted.slice(50), Array.from(saved.values()));
     });
   }
 

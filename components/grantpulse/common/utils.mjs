@@ -267,10 +267,65 @@ export function grantRun(neighbors, start) {
   return run;
 }
 
+// Reserve the initial page and sampled suffix before filling a broken
+// join. Never admit more IDs than the first response counted.
+export function joinGrantHistory(prefix, {
+  setupTotal, firstPageSize, lostAnchorAt, tailIds, endIds, predecessors, confirmed, displaced,
+}) {
+  const suffix = new Set(tailIds);
+  let broken = lostAnchorAt !== undefined;
+  for (const id of grantRun(predecessors, predecessors.get(tailIds[0]))) {
+    if (displaced.has(id) || confirmed.has(id)) {
+      break;
+    }
+    suffix.add(id);
+    broken ||= !prefix.has(id);
+  }
+
+  // With both boundaries intact the extension can include appends.
+  // Use only the distinct shortfall left after joining the two sides.
+  if (broken) {
+    endIds.forEach((id) => suffix.add(id));
+  }
+  const ids = new Set(prefix);
+  suffix.forEach((id) => ids.add(id));
+  const overflow = ids.size > setupTotal;
+  if (overflow) {
+    // Count from the surviving side. If the prefix anchor vanished,
+    // keep the prefix already read and work backwards from the suffix.
+    const middle = Array.from(prefix);
+    const fixed = middle.splice(0, lostAnchorAt ?? firstPageSize);
+    if (lostAnchorAt !== undefined) {
+      middle.reverse();
+    }
+    ids.clear();
+    for (const id of [
+      ...fixed,
+      ...suffix,
+      ...middle,
+    ]) {
+      if (ids.size >= setupTotal) {
+        break;
+      }
+      ids.add(id);
+    }
+  }
+  for (const id of endIds) {
+    if (ids.size >= setupTotal) {
+      break;
+    }
+    ids.add(id);
+  }
+  return {
+    ids,
+    overflow,
+  };
+}
+
 // Extend one contiguous interval. A growing list can push the previous
 // page's last ID several pages ahead, even after a successful checkpoint.
 export function extendGrantTail(repair, {
-  ids, total, tailIds, endIds, neighbors,
+  ids, total, tailIds, endIds, neighbors, predecessors,
 }) {
   const {
     offset, limit,
@@ -291,8 +346,12 @@ export function extendGrantTail(repair, {
   }
   for (let i = 1; i < before.length; i++) {
     const left = before[i - 1];
-    if (!neighbors.has(left) && !endIds.has(left) && !tailIds.includes(left)) {
-      neighbors.set(left, before[i]);
+    const right = before[i];
+    // Preserve the first adjacency in both directions. A later probe can
+    // start inside an insertion and see only its right-hand neighbor.
+    if (!neighbors.has(left) && !predecessors.has(right) && !endIds.has(left) && !tailIds.includes(left)) {
+      neighbors.set(left, right);
+      predecessors.set(right, left);
     }
   }
 

@@ -10,6 +10,7 @@ import {
   grantEventId,
   grantHistory,
   grantRun,
+  joinGrantHistory,
   overlapsGrantTail,
   parseSeenIds,
   summarizeGrant,
@@ -151,7 +152,7 @@ async function scanLive(source, params, scan) {
 }
 
 async function scanSetup(source, params, scan) {
-  const baseline = new Set(scan.baselineIds);
+  let baseline = new Set(scan.baselineIds);
   const displaced = new Set(scan.displacedIds);
   const crossed = new Set(scan.crossedIds);
   const dateField = params.sort === "newest"
@@ -164,12 +165,25 @@ async function scanSetup(source, params, scan) {
   let tailIds = scan.tailIds ?? [];
   let tailGrowth = 0;
   const endIds = new Set(scan.endIds);
-  const neighbors = new Map(scan.neighbors);
+  const neighbors = new Map();
+  const predecessors = new Map();
+  // Older checkpoints could have two incoming links to the same ID.
+  for (const [left, right] of scan.neighbors ?? []) {
+    if (!predecessors.has(right)) {
+      neighbors.set(left, right);
+      predecessors.set(right, left);
+    }
+  }
+  const confirmed = new Set(scan.confirmedIds);
+  const between = new Set(scan.betweenIds);
   let {
     offset,
     repair,
     successor,
     probe = 0,
+    probeStart = displaced.size,
+    lostAnchorAt,
+    firstPageSize,
     anchor,
     anchorTitle,
     anchorDate,
@@ -203,13 +217,25 @@ async function scanSetup(source, params, scan) {
     // response establishes the count, never a resumed or legacy page.
     if (firstRun && !page && !offset) {
       setupTotal = total;
+      firstPageSize = items.length;
     }
 
     // A reply can contain arrivals before the anchor or beyond the tail
     // join. Keep their payloads separate from evidence of setup coverage.
+    let left;
     for (const [index, id] of ids.entries()) {
       if (!baseline.has(id) && !seen.has(id)) {
         observed.set(id, items[index]);
+      }
+      // A split in the sample can be visible beyond the prefix join.
+      const position = tailIds.indexOf(id);
+      if (position >= 0) {
+        if (left !== undefined && ids[left] === tailIds[position - 1]) {
+          for (let i = left + 1; i < index; i++) {
+            confirmed.add(ids[i]);
+          }
+        }
+        left = index;
       }
     }
 
@@ -230,6 +256,7 @@ async function scanSetup(source, params, scan) {
         tailIds,
         endIds,
         neighbors,
+        predecessors,
       });
       if (!repair && endIds.has(anchor)) {
         // Even the end of the sample is inside the first page's range.
@@ -291,6 +318,9 @@ async function scanSetup(source, params, scan) {
         boundary = position < 0
           ? ids.length
           : position;
+        if (!probe) {
+          probeStart = displaced.size;
+        }
         for (let index = 0; index < boundary; index++) {
           const id = ids[index];
           // Older repairs omitted known IDs from the extension. Crossing
@@ -319,7 +349,15 @@ async function scanSetup(source, params, scan) {
           }
           continue;
         }
+        // An unchanged anchor closes this probe only. Older uncertain
+        // displacements may still be originals in a different interval.
+        if (!edited && growth > 0) {
+          Array.from(displaced).slice(probeStart).forEach((id) => confirmed.add(id));
+        }
       } else if (prefix >= 0) {
+        if (position < 0) {
+          lostAnchorAt ??= baseline.size;
+        }
         boundary = prefix;
       } else {
         // Retry from the last fallback, then rewind a quarter page at a time.
@@ -353,8 +391,15 @@ async function scanSetup(source, params, scan) {
             successor = neighbors.get(successor);
           }
         } else if (!overlap) {
+          if (!baseline.has(id)) {
+            between.add(id);
+          }
           continue;
         }
+      }
+      if (id === successor && between.size) {
+        between.forEach((candidate) => confirmed.add(candidate));
+        between.clear();
       }
       if (overlap) {
         complete = true;
@@ -428,16 +473,20 @@ async function scanSetup(source, params, scan) {
     anchorDate = items.at(-1)?.[dateField];
   }
 
+  let overflow = false;
   if (complete) {
-    tailIds.forEach((id) => baseline.add(id));
-    // The sample may also have missed appends. Only extend history by
-    // the distinct shortfall left after joining the prefix and tail.
-    for (const id of endIds) {
-      if (baseline.size >= setupTotal) {
-        break;
-      }
-      baseline.add(id);
-    }
+    const history = joinGrantHistory(baseline, {
+      setupTotal,
+      firstPageSize: firstPageSize ?? MAX_FIRST_RUN_EVENTS,
+      lostAnchorAt,
+      tailIds,
+      endIds,
+      predecessors,
+      confirmed,
+      displaced,
+    });
+    baseline = history.ids;
+    overflow = history.overflow;
     // A withdrawn endpoint can lack a surviving neighbor on one side.
     // Prefer the observed run, then check for originals crossed by an
     // edited anchor. Only restore IDs that fill the exact shortfall.
@@ -446,18 +495,13 @@ async function scanSetup(source, params, scan) {
       const missing = new Set([
         ...neighbors.keys(),
         ...neighbors.values(),
-      ].filter((id) => !baseline.has(id) && !displaced.has(id)));
+      ].filter((id) => !baseline.has(id) && !displaced.has(id) && !confirmed.has(id)));
       const originals = [
         missing,
-        displaced,
+        new Set(Array.from(displaced).filter((id) => !confirmed.has(id))),
         crossed,
       ].find((ids) => ids.size === gap);
       originals?.forEach((id) => baseline.add(id));
-    }
-    // A vanished candidate could be an original if coverage fell short.
-    // Leave those IDs for the live pass to discover if still present.
-    if (setupTotal === undefined || baseline.size < setupTotal) {
-      observed.clear();
     }
   }
 
@@ -466,8 +510,11 @@ async function scanSetup(source, params, scan) {
   if (!repair) {
     tailIds.forEach((id) => observed.delete(id));
   }
+  // An overfull interval or a shortfall leaves possible originals for
+  // live rediscovery. Neither invalidates an independently closed interval.
+  const unresolved = overflow || baseline.size !== setupTotal;
   for (const id of observed.keys()) {
-    if (baseline.has(id)) {
+    if (baseline.has(id) || (complete && unresolved && (setupTotal === undefined || !confirmed.has(id)))) {
       observed.delete(id);
     }
   }
@@ -500,6 +547,11 @@ async function scanSetup(source, params, scan) {
       setupTotal,
       anchorTotal,
       probe,
+      probeStart,
+      lostAnchorAt,
+      firstPageSize,
+      confirmedIds: Array.from(confirmed),
+      betweenIds: Array.from(between),
       displacedIds: Array.from(displaced),
       crossedIds: Array.from(crossed),
       offset,
