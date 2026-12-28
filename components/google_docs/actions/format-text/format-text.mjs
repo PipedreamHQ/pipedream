@@ -135,7 +135,7 @@ export default {
     removeHighlight: {
       type: "boolean",
       label: "Remove Highlight",
-      description: "Set to `true` to clear an existing highlight (background color) from the matched text, resetting it to the document's default. Use this instead of leaving **Highlight Color** empty (which is ignored) or setting `#FFFFFF` (which paints a white highlight rather than clearing it). Cannot be combined with **Highlight Color**. Example: `true`.",
+      description: "Set to `true` to clear an existing highlight (background color) from the matched text by making its background transparent, including one inherited from the paragraph style. Use this instead of leaving **Highlight Color** empty (which is ignored) or setting `#FFFFFF` (which paints a white highlight rather than clearing it). Cannot be combined with **Highlight Color**. Example: `true`.",
       optional: true,
     },
     link: {
@@ -248,8 +248,9 @@ export default {
       throw new ConfigurationError("Remove Highlight and Highlight Color cannot be used together. Set only one of them.");
     }
     if (removeHighlight) {
-      // Naming the field in the mask while leaving it out of the style resets it.
-      builder.fields.push("backgroundColor");
+      // An empty OptionalColor is transparent. Resetting the field instead would let a
+      // highlight from the paragraph's named style show through again.
+      builder.set("backgroundColor", {});
     }
 
     if (builder.isEmpty) {
