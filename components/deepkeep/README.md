@@ -28,4 +28,22 @@ DeepKeep requires a base URL. Enter your DeepKeep instance URL without a trailin
 
 ## Blocked Content
 
-DeepKeep actions stop the workflow by default when the highest-priority guardrail action is `block`. Disable **Stop Workflow on Block** to return the blocked verdict instead.
+DeepKeep actions stop the workflow by default on a `block`, any unsupported action,
+a malformed moderation response, or a `redact`/`modify` decision without valid
+replacement text.
+
+Replacement text must be explicitly supplied by every modifying policy in
+`details.modified`. An empty string is a valid replacement. Echoed `inputs`
+content is not accepted as sanitized output. A valid no-action response has a
+`verbosity` array, which may be empty; no explicit `allow` action is required.
+
+Disable **Stop Workflow on Block** only for monitoring or custom branching. The
+action then returns `blocked: true` and `allowed: false` instead of throwing.
+Neither `processedText` nor the raw `result` is guaranteed safe when blocked:
+check the verdict before passing either to downstream steps.
+
+# Local Tests
+
+From `components/deepkeep`, run `npm test` after installing this package's
+dependencies. The tests use synthetic moderation results and mocked requests;
+they do not call DeepKeep or require credentials.

@@ -45,7 +45,7 @@ export default {
     stopOnBlock: {
       type: "boolean",
       label: "Stop Workflow on Block",
-      description: "Stop the workflow when DeepKeep returns a `block` guardrail action.",
+      description: "Stop the workflow on a block, unsupported action, malformed decision, or redact/modify decision without valid replacement text. If disabled, branch on allowed/blocked before using processedText.",
       default: true,
     },
   },
@@ -135,6 +135,21 @@ export default {
       });
     },
     /**
+     * Validate the decision envelope before interpreting moderation actions.
+     */
+    validModerationResult(result) {
+      return result !== null
+        && typeof result === "object"
+        && !Array.isArray(result)
+        && Array.isArray(result.verbosity)
+        && result.verbosity.every((item) => item !== null
+          && typeof item === "object"
+          && !Array.isArray(item)
+          && item.details !== null
+          && typeof item.details === "object"
+          && !Array.isArray(item.details));
+    },
+    /**
      * Return the highest-priority guardrail action from a DeepKeep response.
      */
     highestPriorityAction(result = {}) {
@@ -142,7 +157,8 @@ export default {
       for (const item of result.verbosity || []) {
         const action = item?.details?.guardrail_action;
         if (
-          Object.prototype.hasOwnProperty.call(ACTION_PRIORITY, action)
+          typeof action === "string"
+          && Object.prototype.hasOwnProperty.call(ACTION_PRIORITY, action)
           && (!selected || ACTION_PRIORITY[action] > ACTION_PRIORITY[selected])
         ) {
           selected = action;
@@ -157,54 +173,67 @@ export default {
       for (const item of result.verbosity || []) {
         const action = item?.details?.guardrail_action;
         if (
-          action
-          && !Object.prototype.hasOwnProperty.call(ACTION_PRIORITY, action)
+          action != null
+          && (typeof action !== "string"
+            || !Object.prototype.hasOwnProperty.call(ACTION_PRIORITY, action))
         ) {
-          return action;
+          return String(action);
         }
       }
     },
     /**
-     * Return modified content from a DeepKeep response, when present.
+     * Require explicit modified text for every redact/modify decision.
      */
     modifiedContent(result = {}) {
       let modifiedContent;
       for (const item of result.verbosity || []) {
-        for (const modified of item?.details?.modified || []) {
-          if (typeof modified?.content === "string") {
-            modifiedContent = modified.content;
-          }
+        if (![
+          "redact",
+          "modify",
+        ].includes(item?.details?.guardrail_action)) {
+          continue;
         }
+        const modified = item.details.modified;
+        if (!Array.isArray(modified) || modified.length === 0
+          || modified.some((value) => !value || typeof value !== "object"
+            || Array.isArray(value) || typeof value.content !== "string")) {
+          return undefined;
+        }
+        modifiedContent = modified[modified.length - 1].content;
       }
-      if (modifiedContent !== undefined) {
-        return modifiedContent;
-      }
-      const [
-        firstInput,
-      ] = result.inputs || [];
-      if (firstInput && typeof firstInput.content === "string") {
-        return firstInput.content;
-      }
+      return modifiedContent;
     },
     /**
      * Convert a DeepKeep moderation response into action-friendly output.
      */
     normalizeModerationResult(result, originalText) {
-      const action = this.highestPriorityAction(result);
-      const unsupportedAction = this.unsupportedGuardrailAction(result);
-      const blocked = action === "block" || Boolean(unsupportedAction);
-      const modifiedContent = this.modifiedContent(result);
-      const processedText = [
+      const invalidResponse = !this.validModerationResult(result);
+      const action = invalidResponse
+        ? undefined
+        : this.highestPriorityAction(result);
+      const unsupportedAction = invalidResponse
+        ? undefined
+        : this.unsupportedGuardrailAction(result);
+      const modifiedContent = invalidResponse
+        ? undefined
+        : this.modifiedContent(result);
+      const requiresReplacement = [
         "redact",
         "modify",
-      ].includes(action) && modifiedContent !== undefined
+      ].includes(action);
+      const blocked = invalidResponse || action === "block"
+        || unsupportedAction !== undefined
+        || (requiresReplacement && modifiedContent === undefined);
+      const processedText = requiresReplacement && modifiedContent !== undefined
         ? modifiedContent
         : originalText;
 
       return {
         allowed: !blocked,
         blocked,
-        action: unsupportedAction || action || null,
+        action: invalidResponse
+          ? "block"
+          : (unsupportedAction ?? action ?? null),
         flagged: Boolean(result?.flagged),
         processedText,
         modified: processedText !== originalText,
@@ -215,6 +244,15 @@ export default {
      * Return the best available reason for a blocked moderation result.
      */
     blockReason(normalized) {
+      if (!this.validModerationResult(normalized.result)) {
+        return "Invalid DeepKeep moderation response.";
+      }
+      if ([
+        "redact",
+        "modify",
+      ].includes(normalized.action) && normalized.blocked) {
+        return "DeepKeep requested replacement without valid modified content.";
+      }
       for (const item of normalized.result?.verbosity || []) {
         const details = item?.details || {};
         if (details.guardrail_action === "block") {

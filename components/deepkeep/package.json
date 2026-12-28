@@ -1,8 +1,11 @@
 {
   "name": "@pipedream/deepkeep",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Pipedream components for DeepKeep AI Firewall",
   "main": "deepkeep.app.mjs",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
   "keywords": [
     "pipedream",
     "deepkeep",

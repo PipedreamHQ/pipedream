@@ -4,7 +4,7 @@ export default {
   key: "deepkeep-pre-model-check",
   name: "Pre-Model Check",
   description: "Moderate model input with DeepKeep before sending it to an LLM. Provide the input text and DeepKeep firewall model ID, plus optional title/chat metadata for traceability. Returns allowed, blocked, flagged, action, processedText, and the raw result; `stopOnBlock` halts the workflow when DeepKeep blocks content. [See the documentation](https://deepkeep.ai/docs/api)",
-  version: "0.0.1",
+  version: "0.0.2",
   type: "action",
   annotations: {
     destructiveHint: false,
