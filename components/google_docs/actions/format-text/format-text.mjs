@@ -8,8 +8,8 @@ import utils from "../../common/utils.mjs";
 export default {
   key: "google_docs-format-text",
   name: "Format Text",
-  description: "Apply character formatting (bold, italic, underline, strikethrough, font, size, color, link) to text in a Google Doc. Locate the text with **Find Text**, or pass an explicit **Start Index** and **End Index**. Use **Find Document** to resolve a document's name to its ID. [See the documentation](https://developers.google.com/workspace/docs/api/reference/rest/v1/documents/request#UpdateTextStyleRequest)",
-  version: "0.1.0",
+  description: "Apply character formatting (bold, italic, underline, strikethrough, font, size, color, link) to text in a Google Doc, or clear an existing highlight with **Remove Highlight**. Locate the text with **Find Text**, or pass an explicit **Start Index** and **End Index**. Use **Find Document** to resolve a document's name to its ID. [See the documentation](https://developers.google.com/workspace/docs/api/reference/rest/v1/documents/request#UpdateTextStyleRequest)",
+  version: "0.2.0",
   ai: "optimized",
   annotations: {
     destructiveHint: false,
@@ -129,7 +129,13 @@ export default {
     backgroundColor: {
       type: "string",
       label: "Highlight Color",
-      description: "Highlight (background) color as a hex code, e.g. `#FFFF00`.",
+      description: "Highlight (background) color as a hex code, e.g. `#FFFF00`. To clear an existing highlight use **Remove Highlight** instead. Cannot be combined with **Remove Highlight**.",
+      optional: true,
+    },
+    removeHighlight: {
+      type: "boolean",
+      label: "Remove Highlight",
+      description: "Set to `true` to clear an existing highlight (background color) from the matched text, resetting it to the document's default. Use this instead of leaving **Highlight Color** empty (which is ignored) or setting `#FFFFFF` (which paints the text white). Cannot be combined with **Highlight Color**. Example: `true`.",
       optional: true,
     },
     link: {
@@ -167,6 +173,7 @@ export default {
       fontWeight,
       foregroundColor,
       backgroundColor,
+      removeHighlight,
       link,
     } = this;
 
@@ -236,6 +243,14 @@ export default {
       }
       builder.set(name, color);
     });
+
+    if (removeHighlight && backgroundColor) {
+      throw new ConfigurationError("Remove Highlight and Highlight Color cannot be used together. Set only one of them.");
+    }
+    if (removeHighlight) {
+      // Naming the field in the mask while leaving it out of the style resets it.
+      builder.fields.push("backgroundColor");
+    }
 
     if (builder.isEmpty) {
       throw new ConfigurationError("Provide at least one formatting option (for example Bold, Font Size, or Text Color).");
