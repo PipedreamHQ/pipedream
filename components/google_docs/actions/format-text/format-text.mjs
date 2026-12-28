@@ -8,7 +8,7 @@ import utils from "../../common/utils.mjs";
 export default {
   key: "google_docs-format-text",
   name: "Format Text",
-  description: "Apply character formatting (bold, italic, underline, strikethrough, font, size, color, link) to text in a Google Doc, or clear an existing highlight with **Remove Highlight**. Locate the text with **Find Text**, or pass an explicit **Start Index** and **End Index**. Use **Find Document** to resolve a document's name to its ID. [See the documentation](https://developers.google.com/workspace/docs/api/reference/rest/v1/documents/request#UpdateTextStyleRequest)",
+  description: "Apply character formatting (bold, italic, underline, strikethrough, small caps, superscript/subscript, font, size, text color, highlight, link) to text in a Google Doc, including adding a highlight or removing one with **Remove Highlight**. For headings, alignment or line spacing use **Format Paragraph**; for a table cell's background use **Format Table Cell**. Locate the text with **Find Text** (only the first match unless **Occurrence** is `all`; errors if the text is not found), or pass an explicit **Start Index** and **End Index**. Use **Find Document** to resolve a document's name to its ID. Returns the document ID, the ranges styled and the fields updated (plus suggestion IDs with **Suggest Changes**), not the document text. Example: Find Text `Q3 revenue` with Remove Highlight `true` clears the highlight on the first match (`rangesUpdated: 1`). [See the documentation](https://developers.google.com/workspace/docs/api/reference/rest/v1/documents/request#UpdateTextStyleRequest)",
   version: "0.2.0",
   ai: "optimized",
   annotations: {
@@ -135,7 +135,7 @@ export default {
     removeHighlight: {
       type: "boolean",
       label: "Remove Highlight",
-      description: "Set to `true` to clear an existing highlight (background color) from the matched text, resetting it to the document's default. Use this instead of leaving **Highlight Color** empty (which is ignored) or setting `#FFFFFF` (which paints the text white). Cannot be combined with **Highlight Color**. Example: `true`.",
+      description: "Set to `true` to clear an existing highlight (background color) from the matched text, resetting it to the document's default. Use this instead of leaving **Highlight Color** empty (which is ignored) or setting `#FFFFFF` (which paints a white highlight rather than clearing it). Cannot be combined with **Highlight Color**. Example: `true`.",
       optional: true,
     },
     link: {
