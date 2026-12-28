@@ -190,20 +190,23 @@ export default {
       };
     });
 
+    // Quote the sheet name for A1 notation, doubling any apostrophe
+    const quotedSheetName = `'${this.sheetName.replace(/'/g, "''")}'`;
+
     for (const {
       rowNum, fullRow, cellUpdates,
     } of writes) {
       if (fullRow) {
         await this.googleSheets.updateRow(
           this.spreadsheetId,
-          this.sheetName,
+          quotedSheetName,
           rowNum,
           fullRow,
         );
       } else {
         await this.googleSheets.updateRowCells(
           this.spreadsheetId,
-          this.sheetName,
+          quotedSheetName,
           rowNum,
           cellUpdates,
         );
