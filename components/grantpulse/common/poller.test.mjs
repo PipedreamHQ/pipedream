@@ -2,6 +2,10 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import {
+  grantSetupBounds,
+  initialGrantMatch,
+} from "./utils.mjs";
 
 const platform = `
   export const DEFAULT_POLLING_SOURCE_TIMER_INTERVAL = 900;
@@ -344,8 +348,22 @@ for (const name of [
   // Sort again after each write, as GrantStore does. IDs have no relation
   // to arrival time or to the position of a grant in either search.
   for (const {
-    count, insert = [], move, close, withdraw, burst,
+    count, insert = [], move, close, withdraw, burst, olderBatches,
   } of [
+    // The first page may be older than every write in the unread gap.
+    {
+      count: 998,
+      insert: [
+        796,
+      ],
+      olderBatches: true,
+    },
+    {
+      count: 1195,
+      move: 795,
+      close: 900,
+      olderBatches: true,
+    },
     {
       count: 2200,
       insert: [
@@ -394,7 +412,10 @@ for (const name of [
     },
   ]) {
     const scenario = `${count} grants, inserts after [${insert}], closure at ${close ?? "none"}`;
-    test(`${name} preserves setup membership across polls with ${scenario}`, async () => {
+    const batch = olderBatches
+      ? " in older batches"
+      : "";
+    test(`${name} preserves setup membership across polls with ${scenario}${batch}`, async () => {
       const closing = name === "new-closing-soon-grants";
       const initial = Array.from({
         length: count,
@@ -414,6 +435,13 @@ for (const name of [
           ? "2026-12-27T00:00:00Z"
           : "2026-12-28T01:00:00Z",
       }));
+      if (olderBatches) {
+        for (const [index, row] of initial.entries()) {
+          row.updated_at = index < 200
+            ? "2026-12-25T00:00:00Z"
+            : "2026-12-26T00:00:00Z";
+        }
+      }
       const rows = new Map(initial.map((row) => [
         row.id,
         row,
@@ -1028,5 +1056,129 @@ for (const name of [
       assert.deepEqual(new Set(state.scan.baselineIds), new Set(originalIds));
     });
   }
+}
+
+test("setup requires a strictly earlier write and a reliable server day for closing dates", () => {
+  const row = {
+    close_date: "2026-12-29",
+    days_until_close: 1,
+  };
+  const first = [
+    {
+      close_date: "",
+      days_until_close: null,
+    },
+    row,
+  ];
+  const bounds = grantSetupBounds(first, 14);
+  assert.equal(bounds.updatedBefore, Date.parse("2026-12-27T10:00:00Z"));
+  assert.equal(bounds.closeThrough, Date.parse("2027-01-11"));
+  const match = (close_date, updated_at) => initialGrantMatch({
+    close_date,
+    updated_at,
+  }, bounds);
+  assert.equal(match("2027-01-11", "2026-12-27T09:59:59Z"), true);
+  assert.equal(match("2027-01-12", "2026-12-27T09:59:59Z"), false);
+  assert.equal(match("2027-01-12", "2026-12-27T10:00:00Z"), undefined);
+  assert.equal(match("2027-01-12", "2026-12-29T01:00:00Z"), undefined);
+  assert.equal(match("2027-01-12", "2026-12-27T09:00:00"), undefined);
+  assert.equal(match("2027-01-12", undefined), undefined);
+  assert.equal(match("2027-02-29", "2026-12-25T00:00:00Z"), undefined);
+  assert.equal(match("", "2026-12-25T00:00:00Z"), undefined);
+  assert.equal(grantSetupBounds([
+    row,
+    {
+      ...row,
+      days_until_close: 0,
+    },
+  ], 14), undefined);
+  const undated = [
+    {
+      updated_at: "2026-12-26T10:00:00Z",
+    },
+  ];
+  assert.equal(grantSetupBounds(undated, 14), undefined);
+  assert.equal(grantSetupBounds(undated).updatedBefore, Date.parse(undated[0].updated_at));
+});
+
+for (const {
+  count, entrants, withdraw,
+} of [
+  {
+    count: 998,
+    entrants: 1,
+  },
+  {
+    count: 2200,
+    entrants: 250,
+  },
+  {
+    count: 2200,
+    entrants: 250,
+    withdraw: true,
+  },
+]) {
+  const scenario = withdraw
+    ? "withdrawn"
+    : "active";
+  test(`closing window delivers ${entrants} ${scenario} entrants after ${count} expirations`, async () => {
+    const { default: source } = await import("../sources/new-closing-soon-grants/new-closing-soon-grants.mjs");
+    const rows = (size, close_date, days_until_close) => Array.from({
+      length: size,
+    }, (_, i) => ({
+      id: `${close_date}/${i}`,
+      title: `Grant ${100000 + i}`,
+      close_date,
+      days_until_close,
+      updated_at: "2026-12-26T00:00:00Z",
+    }));
+    const initial = rows(count, "2026-12-28", 0);
+    const fresh = rows(entrants, "2027-01-12", 14);
+    const sent = [];
+    let state;
+    let results = initial;
+    let passes = 0;
+    for (let poll = 1; passes < 2; poll++) {
+      assert.ok(poll < 15);
+      const live = state?.initialized;
+      let calls = 0;
+      await source.run.call({
+        ...source.methods,
+        days: 14,
+        db: {
+          get: (key) => key === "scan" && state,
+          set(key, value) {
+            state = JSON.parse(JSON.stringify(value));
+          },
+        },
+        search({
+          offset, limit, closing_within_days,
+        }) {
+          assert.ok(++calls <= 5);
+          assert.equal(limit, 200);
+          assert.equal(closing_within_days, 14);
+          return {
+            total: results.length,
+            items: results.slice(offset, offset + limit),
+          };
+        },
+        $emit(row) {
+          sent.push(row.id);
+        },
+      });
+      if (!live) {
+        assert.deepEqual(sent, initial.slice(0, 50).map((row) => row.id));
+        results = withdraw && state.initialized
+          ? []
+          : fresh;
+      } else if (!state.pendingIds) {
+        passes++;
+      }
+    }
+    const ids = fresh.map((row) => row.id);
+    assert.equal(sent.length, 50 + entrants);
+    assert.deepEqual(new Set(sent.slice(50)), new Set(ids));
+    assert.ok(ids.every((id) => !state.baselineIds.includes(id)));
+  });
 }
 hooks.deregister();

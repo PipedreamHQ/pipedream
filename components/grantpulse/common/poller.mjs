@@ -12,12 +12,12 @@ import {
   grantHistory,
   grantRun,
   grantSetupBounds,
+  initialGrantMatch,
   joinGrantHistory,
   overlapsGrantTail,
   parseSeenIds,
   summarizeGrant,
   timestampOrNow,
-  wasInitialGrant,
 } from "./utils.mjs";
 
 export const POLL_METHODS = {
@@ -94,7 +94,7 @@ async function scanLive(source, params, scan) {
   // when the entire initial set is known, even if a candidate has left.
   function restoreOriginals(ids, items) {
     for (const [index, id] of ids.entries()) {
-      if (verified.has(id) || !wasInitialGrant(items[index], setupBounds)) {
+      if (verified.has(id) || !initialGrantMatch(items[index], setupBounds)) {
         continue;
       }
       verified.add(id);
@@ -221,6 +221,7 @@ async function scanSetup(source, params, scan) {
     ? "open_date"
     : "close_date";
   const observed = new Map(scan.provisionalRows);
+  const windowEntries = new Set();
   const seen = new Set(scan.seenIds);
   const events = [];
   const firstRun = !baseline.size;
@@ -264,10 +265,20 @@ async function scanSetup(source, params, scan) {
   function observe(id, row) {
     // Record evidence on first sight, before another reply can overwrite
     // the same grant with a newer edit or move it across a page boundary.
-    if (setupBounds && verified.size < setupTotal && wasInitialGrant(row, setupBounds)) {
-      verified.add(id);
+    if (verified.has(id) || windowEntries.has(id)) {
+      return;
     }
-    if (!verified.has(id) && !seen.has(id)) {
+    if (setupBounds && verified.size < setupTotal) {
+      const match = initialGrantMatch(row, setupBounds);
+      if (match === true) {
+        verified.add(id);
+        return;
+      }
+      if (match === false) {
+        windowEntries.add(id);
+      }
+    }
+    if (!seen.has(id)) {
       observed.set(id, row);
     }
   }
@@ -578,6 +589,15 @@ async function scanSetup(source, params, scan) {
     complete = true;
     baseline = verified;
   } else if (complete) {
+    // Entrants can serve as page anchors, but cannot fill a historical
+    // slot, even when expirations leave the original count unreachable.
+    for (const id of windowEntries) {
+      baseline.delete(id);
+      endIds.delete(id);
+      crossed.delete(id);
+      confirmed.add(id);
+    }
+    tailIds = tailIds.filter((id) => !windowEntries.has(id));
     const history = joinGrantHistory(baseline, {
       setupTotal,
       firstPageSize: firstPageSize ?? MAX_FIRST_RUN_EVENTS,
@@ -616,6 +636,9 @@ async function scanSetup(source, params, scan) {
   for (const [id, row] of observed) {
     if (verified.has(id)) {
       observed.delete(id);
+    } else if (windowEntries.has(id)) {
+      // Keep the proving row across checkpoints and until live delivery.
+      continue;
     } else if (baseline.has(id)
       || (!complete && !repair && tailIds.includes(id))
       || (complete && unresolved && (setupTotal === undefined || !confirmed.has(id)))) {

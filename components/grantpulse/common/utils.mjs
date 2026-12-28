@@ -249,35 +249,84 @@ export function parseSeenIds(raw) {
   return [];
 }
 
-// GrantStore stamps both inserts and edits. The latest first-page write
-// is a lower bound on the search time, never an insertion cursor. An old
-// grant can enter a sliding deadline window without being written again.
-export function grantSetupBounds(items, closingWithinDays) {
-  const updatedBefore = Math.max(...items.map((row) => Date.parse(row.updated_at))
-    .filter(Number.isFinite));
-  if (!Number.isFinite(updatedBefore)) {
+const DAY_MS = 86400000;
+
+function writeTime(row) {
+  // An unzoned time would be interpreted in the polling client's timezone.
+  return /(?:Z|[+-]\d{2}:\d{2})$/.test(row.updated_at)
+    ? Date.parse(row.updated_at)
+    : NaN;
+}
+
+function deadline(row) {
+  // GrantStore computes days_until_close from the first ten characters.
+  if (typeof row.close_date !== "string") {
     return;
   }
-  if (!closingWithinDays) {
-    return {
-      updatedBefore,
-    };
-  }
-  for (const row of items) {
-    const days = closingWithinDays - row.days_until_close;
-    const closeThrough = Date.parse(row.close_date) + days * 86400000;
-    if (Number.isInteger(row.days_until_close) && Number.isFinite(closeThrough)) {
-      return {
-        updatedBefore,
-        closeThrough,
-      };
-    }
+  const day = row.close_date.slice(0, 10);
+  const time = Date.parse(day);
+  if (Number.isFinite(time) && new Date(time).toISOString()
+    .startsWith(day + "T")) {
+    return time;
   }
 }
 
-export function wasInitialGrant(row, bounds) {
-  return Date.parse(row.updated_at) < bounds.updatedBefore
-    && (bounds.closeThrough === undefined || Date.parse(row.close_date) <= bounds.closeThrough);
+function serverDay(items, closingWithinDays) {
+  let day;
+  for (const row of items) {
+    const days = row.days_until_close;
+    const close = deadline(row);
+    if (close === undefined || !Number.isSafeInteger(days) || days < 0
+      || (closingWithinDays && days > closingWithinDays)) {
+      continue;
+    }
+    const candidate = new Date(close - days * DAY_MS).getTime();
+    if (!Number.isFinite(candidate)) {
+      continue;
+    }
+    if (day !== undefined && day !== candidate) {
+      // A reply spanning midnight does not establish a single cutoff.
+      return;
+    }
+    day = candidate;
+  }
+  return day;
+}
+
+// GrantStore stamps both inserts and edits. The latest first-page write
+// and the earliest possible start of the server day (UTC+14) independently
+// bound the first search. Neither search is ordered by write time.
+export function grantSetupBounds(items, closingWithinDays) {
+  const day = serverDay(items, closingWithinDays);
+  const earliest = day === undefined
+    ? -Infinity
+    : day - 14 * 3600000;
+  const writes = items.map(writeTime)
+    .filter(Number.isFinite);
+  const updatedBefore = Math.max(earliest, ...writes);
+  if (!Number.isFinite(updatedBefore) || (closingWithinDays && day === undefined)) {
+    return;
+  }
+  return {
+    updatedBefore,
+    closeThrough: closingWithinDays
+      ? day + closingWithinDays * DAY_MS
+      : undefined,
+  };
+}
+
+// A later write could be an edit. Only an earlier write can establish
+// whether this deadline was inside or outside the initial window.
+export function initialGrantMatch(row, bounds) {
+  if (writeTime(row) < bounds.updatedBefore) {
+    if (bounds.closeThrough === undefined) {
+      return true;
+    }
+    const close = deadline(row);
+    if (close !== undefined) {
+      return close <= bounds.closeThrough;
+    }
+  }
 }
 
 // The saved last page may overlap the prefix if grants change rank during setup.
