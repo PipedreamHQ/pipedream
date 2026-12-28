@@ -341,6 +341,192 @@ for (const name of [
     });
   }
 
+  // Sort again after each write, as GrantStore does. IDs have no relation
+  // to arrival time or to the position of a grant in either search.
+  for (const {
+    count, insert = [], move, close, withdraw, burst,
+  } of [
+    {
+      count: 2200,
+      insert: [
+        850,
+      ],
+    },
+    {
+      count: 1992,
+      insert: [
+        1650,
+      ],
+      withdraw: true,
+    },
+    {
+      count: 3200,
+      insert: [
+        996,
+        1900,
+      ],
+      close: 590,
+      withdraw: true,
+    },
+    {
+      count: 3200,
+      insert: [
+        1100,
+      ],
+      burst: 310,
+    },
+    ...[
+      900, // An unread original leaves a hole in the initial count.
+      796, // Losing the anchor hides another original until live polling.
+    ].map((close) => ({
+      count: 1195,
+      move: 795,
+      close,
+    })),
+    {
+      count: 1195,
+      move: 795,
+      close: 796,
+      withdraw: true,
+      insert: [
+        850,
+      ],
+    },
+  ]) {
+    const scenario = `${count} grants, inserts after [${insert}], closure at ${close ?? "none"}`;
+    test(`${name} preserves setup membership across polls with ${scenario}`, async () => {
+      const closing = name === "new-closing-soon-grants";
+      const initial = Array.from({
+        length: count,
+      }, (_, i) => ({
+        id: String(300000 + (197 * i) % 10007),
+        title: `Grant ${300000 + i}`,
+        open_date: i < count - 200
+          ? "2026-12-24"
+          : "2026-12-22",
+        close_date: i < count - 200
+          ? "2026-12-29"
+          : "2026-12-31",
+        days_until_close: i < count - 200
+          ? 1
+          : 3,
+        updated_at: i
+          ? "2026-12-27T00:00:00Z"
+          : "2026-12-28T01:00:00Z",
+      }));
+      const rows = new Map(initial.map((row) => [
+        row.id,
+        row,
+      ]));
+      const batches = insert.map((at, index) => ({
+        ...initial[at],
+        id: index
+          ? "999999"
+          : "001",
+        title: initial[at].title + " A",
+        updated_at: index
+          ? "2026-12-28T01:30:00Z"
+          : "2026-12-28T01:15:00Z",
+      }));
+      const arrivals = burst
+        ? Array.from({
+          length: burst,
+        }, (_, i) => ({
+          ...batches[0],
+          id: `new-${i}`,
+          title: batches[0].title + String(i).padStart(3, "0"),
+        }))
+        : batches;
+      const sent = [];
+      const read = new Set();
+      let state;
+      let passes = 0;
+      for (let poll = 1; passes < 2; poll++) {
+        assert.ok(poll <= 15);
+        const live = state?.initialized;
+        const results = Array.from(rows.values()).sort((a, b) => (closing
+          ? a.close_date.localeCompare(b.close_date)
+          : b.open_date.localeCompare(a.open_date)) || a.title.localeCompare(b.title));
+        let calls = 0;
+        await source.run.call({
+          ...source.methods,
+          days: 14,
+          db: {
+            get: (key) => key === "scan" && state,
+            set(key, value) {
+              assert.equal(key, "scan");
+              state = JSON.parse(JSON.stringify(value));
+            },
+          },
+          search({
+            offset, limit, sort,
+          }) {
+            assert.ok(++calls <= 5);
+            assert.equal(limit, 200);
+            assert.equal(sort, closing
+              ? "close_date"
+              : "newest");
+            const items = results.slice(offset, offset + limit);
+            items.forEach((row) => read.add(row.id));
+            return {
+              total: results.length,
+              items,
+            };
+          },
+          $emit(row) {
+            sent.push(row);
+          },
+        });
+        assert.ok(state.baselineIds.length <= count);
+        assert.ok(state.seenIds.length <= 2000);
+        if (!live) {
+          assert.deepEqual(sent, initial.slice(0, 50));
+          if (poll === 1) {
+            if (close !== undefined) {
+              rows.delete(initial[close].id);
+            }
+            if (move !== undefined) {
+              const row = initial[move];
+              rows.set(row.id, {
+                ...row,
+                ...closing
+                  ? {
+                    close_date: "2026-12-30",
+                    days_until_close: 2,
+                  }
+                  : {
+                    open_date: "2026-12-23",
+                  },
+                updated_at: "2026-12-28T01:15:00Z",
+              });
+            }
+          }
+          if (batches[poll - 1]) {
+            assert.ok(!state.initialized);
+            if (burst) {
+              arrivals.forEach((row) => rows.set(row.id, row));
+            } else {
+              const row = batches[poll - 1];
+              rows.set(row.id, row);
+            }
+          }
+          if ((state.initialized && withdraw) || (burst && poll === 2)) {
+            for (const row of arrivals) {
+              assert.ok(read.has(row.id));
+              rows.delete(row.id);
+            }
+          }
+        } else if (!state.pendingIds) {
+          passes++;
+        }
+      }
+      assert.deepEqual(sent.slice(50), arrivals);
+      assert.equal(state.provisionalRows, undefined);
+      const old = initial.filter((row) => read.has(row.id));
+      assert.deepEqual(new Set(state.baselineIds), new Set(old.map((row) => row.id)));
+    });
+  }
+
   for (const {
     remove, at, size, keep, rewind = false,
   } of [

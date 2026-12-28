@@ -1,6 +1,7 @@
 import {
   MAX_FIRST_RUN_EVENTS,
   MAX_POLL_PAGES,
+  MAX_POLL_ROWS,
   MAX_SEARCH_LIMIT,
 } from "./constants.mjs";
 import { fetchGrants } from "./http.mjs";
@@ -16,6 +17,7 @@ import {
   parseSeenIds,
   summarizeGrant,
   timestampOrNow,
+  wasInitialGrant,
 } from "./utils.mjs";
 
 export const POLL_METHODS = {
@@ -53,17 +55,71 @@ export async function pollGrants(source, {
   await source._setScan(next);
 }
 
+// Once setup joins, store verified IDs first. Only the count and the
+// original bounds need to travel with a partially verified baseline.
+function liveHistory(baseline, verified, setupBounds, setupTotal) {
+  if (setupBounds && verified.size < setupTotal) {
+    return {
+      baselineIds: [
+        ...verified,
+        ...Array.from(baseline).filter((id) => !verified.has(id)),
+      ],
+      verifiedCount: verified.size,
+      setupBounds,
+      setupTotal,
+    };
+  }
+  return {
+    baselineIds: Array.from(baseline),
+  };
+}
+
 async function scanLive(source, params, scan) {
   const {
-    baselineIds, seenIds = [], activeIds = [],
+    baselineIds, seenIds = [], activeIds = [], setupBounds, setupTotal, verifiedCount,
   } = scan;
   const baseline = new Set(baselineIds);
+  const verified = new Set(setupBounds && baselineIds.slice(0, verifiedCount));
+  const provisional = new Set(setupBounds && baselineIds.slice(verifiedCount));
+  const deferred = new Map(scan.provisionalRows);
   const known = new Set(seenIds.concat(activeIds));
   // Only joined pages count toward overlap. Keep observations separate
   // so a repeated reply during rewind cannot bridge a gap.
   const pending = new Set(scan.pendingIds);
   const observed = new Map(scan.observed);
   const events = [];
+
+  // A shift can hide an original until a live scan. Reserve its slot
+  // before visiting any rows on this page. Release saved payloads only
+  // when the entire initial set is known, even if a candidate has left.
+  function restoreOriginals(ids, items) {
+    for (const [index, id] of ids.entries()) {
+      if (verified.has(id) || !wasInitialGrant(items[index], setupBounds)) {
+        continue;
+      }
+      verified.add(id);
+      baseline.add(id);
+      provisional.delete(id);
+      deferred.delete(id);
+      observed.delete(id);
+      // With several unverified IDs the displaced ID is uncertain.
+      // Let live rediscovery handle it until every slot is proven.
+      if (baseline.size > setupTotal) {
+        const candidate = provisional.values().next().value;
+        provisional.delete(candidate);
+        baseline.delete(candidate);
+        pending.delete(candidate);
+      }
+      if (verified.size === setupTotal) {
+        for (const [candidate, row] of deferred) {
+          observed.set(candidate, row);
+        }
+        deferred.clear();
+        break;
+      }
+    }
+  }
+
   function visit(id) {
     pending.add(id);
     const row = observed.get(id);
@@ -87,8 +143,12 @@ async function scanLive(source, params, scan) {
       offset,
     }, MAX_SEARCH_LIMIT, 1);
     const ids = items.map(grantEventId);
+    if (setupBounds && verified.size < setupTotal) {
+      restoreOriginals(ids, items);
+    }
     for (const [index, id] of ids.entries()) {
       if (!pending.has(id) && !baseline.has(id)) {
+        deferred.delete(id);
         // Known IDs still count as active, but need no saved payload.
         observed.set(id, known.has(id)
           ? null
@@ -123,7 +183,7 @@ async function scanLive(source, params, scan) {
         events,
         next: {
           initialized: true,
-          baselineIds,
+          ...liveHistory(baseline, verified, setupBounds, setupTotal),
           ...grantHistory(seenIds, pending, baseline),
           offset: 0,
         },
@@ -140,10 +200,11 @@ async function scanLive(source, params, scan) {
     events,
     next: {
       initialized: true,
-      baselineIds,
+      ...liveHistory(baseline, verified, setupBounds, setupTotal),
       seenIds,
       activeIds,
       pendingIds: Array.from(pending),
+      provisionalRows: Array.from(deferred),
       observed: Array.from(observed),
       offset,
       anchor,
@@ -159,19 +220,19 @@ async function scanSetup(source, params, scan) {
   const dateField = params.sort === "newest"
     ? "open_date"
     : "close_date";
-  const observed = new Map(scan.observed);
+  const observed = new Map(scan.provisionalRows);
   const seen = new Set(scan.seenIds);
   const events = [];
   const firstRun = !baseline.size;
   let tailIds = scan.tailIds ?? [];
   let tailGrowth = 0;
-  // Only resume the date check if every saved prefix and sample ID was
-  // verified before its payload was pruned. Older checkpoints lack bounds.
+  // The prefix tracks progress, not membership. Old checkpoints with
+  // bounds verified the whole prefix and sample before saving them.
   let { setupBounds } = scan;
-  const datedIds = new Set(setupBounds && [
+  const verified = new Set(scan.verifiedIds ?? (setupBounds && [
     ...baseline,
     ...tailIds,
-  ]);
+  ]));
   const endIds = new Set(scan.endIds);
   const neighbors = new Map();
   const predecessors = new Map();
@@ -199,6 +260,23 @@ async function scanSetup(source, params, scan) {
     setupTotal,
     anchorTotal = setupTotal,
   } = scan;
+
+  function observe(id, row) {
+    // Record evidence on first sight, before another reply can overwrite
+    // the same grant with a newer edit or move it across a page boundary.
+    if (setupBounds && verified.size < setupTotal && wasInitialGrant(row, setupBounds)) {
+      verified.add(id);
+    }
+    if (!verified.has(id) && !seen.has(id)) {
+      observed.set(id, row);
+    }
+  }
+
+  // Older saves can also contain earlier writes outside the joined pages.
+  for (const [id, row] of scan.observed ?? []) {
+    observe(id, row);
+  }
+
   // An older checkpoint may already have sampled across the prefix.
   if (probe && tailIds.includes(anchor)) {
     tailIds = tailIds.slice(tailIds.indexOf(anchor));
@@ -227,16 +305,16 @@ async function scanSetup(source, params, scan) {
       setupTotal = total;
       firstPageSize = items.length;
       setupBounds = grantSetupBounds(items, params.closingWithinDays);
-      ids.forEach((id) => datedIds.add(id));
+      if (setupBounds) {
+        ids.forEach((id) => verified.add(id));
+      }
     }
 
     // A reply can contain arrivals before the anchor or beyond the tail
     // join. Keep their payloads separate from evidence of setup coverage.
     let left;
     for (const [index, id] of ids.entries()) {
-      if (!baseline.has(id) && !seen.has(id)) {
-        observed.set(id, items[index]);
-      }
+      observe(id, items[index]);
       // A split in the sample can be visible beyond the prefix join.
       const position = tailIds.indexOf(id);
       if (position >= 0) {
@@ -454,7 +532,7 @@ async function scanSetup(source, params, scan) {
       tailIds = tail.items.map(grantEventId);
       const end = start + tailIds.length;
       if (setupBounds || tail.total > total) {
-        tail.items.forEach((row, index) => observed.set(tailIds[index], row));
+        tail.items.forEach((row, index) => observe(tailIds[index], row));
       }
       if (tail.total > total) {
         // The sample itself can straddle the original prefix boundary.
@@ -493,21 +571,12 @@ async function scanSetup(source, params, scan) {
     anchorDate = items.at(-1)?.[dateField];
   }
 
-  // A later update can be either an edit or an arrival. Classify the
-  // remainder only if earlier writes account for the entire initial set.
-  if (setupBounds) {
-    for (const [id, row] of observed) {
-      if (Date.parse(row.updated_at) < setupBounds.updatedBefore
-        && (setupBounds.closeThrough === undefined || Date.parse(row.close_date) <= setupBounds.closeThrough)) {
-        datedIds.add(id);
-      }
-    }
-  }
-  const datedHistory = setupBounds && datedIds.size === setupTotal;
+  // Reserve every independently verified match before using positional
+  // evidence to fill any remaining slots. A closure can leave a gap.
   let overflow = false;
-  if (datedHistory) {
+  if (setupBounds && verified.size === setupTotal) {
     complete = true;
-    baseline = datedIds;
+    baseline = verified;
   } else if (complete) {
     const history = joinGrantHistory(baseline, {
       setupTotal,
@@ -516,6 +585,7 @@ async function scanSetup(source, params, scan) {
       tailIds,
       endIds,
       predecessors,
+      verified,
       confirmed,
       displaced,
     });
@@ -532,23 +602,29 @@ async function scanSetup(source, params, scan) {
       ].filter((id) => !baseline.has(id) && !displaced.has(id) && !confirmed.has(id)));
       const originals = [
         missing,
-        new Set(Array.from(displaced).filter((id) => !confirmed.has(id))),
-        crossed,
+        new Set(Array.from(displaced).filter((id) => !baseline.has(id) && !confirmed.has(id))),
+        new Set(Array.from(crossed).filter((id) => !baseline.has(id))),
       ].find((ids) => ids.size === gap);
       originals?.forEach((id) => baseline.add(id));
     }
   }
 
-  // Only prune after reconciliation. While setup is open, keep unresolved
-  // payloads across polls without counting them as visited or emitted.
-  if (!repair && !datedHistory) {
-    tailIds.forEach((id) => observed.delete(id));
-  }
-  // An overfull interval or a shortfall leaves possible originals for
-  // live rediscovery. Neither invalidates an independently closed interval.
+  // Keep at most one poll's worth of provisional rows, separate from
+  // delivery. Drop unresolved payloads after the first complete live pass.
   const unresolved = overflow || baseline.size !== setupTotal;
-  for (const id of observed.keys()) {
-    if (baseline.has(id) || (complete && unresolved && (setupTotal === undefined || !confirmed.has(id)))) {
+  const provisionalRows = [];
+  for (const [id, row] of observed) {
+    if (verified.has(id)) {
+      observed.delete(id);
+    } else if (baseline.has(id)
+      || (!complete && !repair && tailIds.includes(id))
+      || (complete && unresolved && (setupTotal === undefined || !confirmed.has(id)))) {
+      if (setupBounds && provisionalRows.length < MAX_POLL_ROWS) {
+        provisionalRows.push([
+          id,
+          row,
+        ]);
+      }
       observed.delete(id);
     }
   }
@@ -557,19 +633,14 @@ async function scanSetup(source, params, scan) {
       events,
       next: {
         initialized: true,
-        baselineIds: Array.from(baseline),
+        ...liveHistory(baseline, verified, setupBounds, setupTotal),
         seenIds: scan.seenIds ?? [],
         activeIds: [],
+        provisionalRows,
         observed: Array.from(observed),
         offset: 0,
       },
     };
-  }
-  if (setupBounds && ![
-    ...baseline,
-    ...tailIds,
-  ].every((id) => datedIds.has(id))) {
-    setupBounds = undefined;
   }
   return {
     events,
@@ -578,6 +649,7 @@ async function scanSetup(source, params, scan) {
       baselineIds: Array.from(baseline),
       seenIds: scan.seenIds ?? [],
       pendingIds: [],
+      provisionalRows,
       observed: Array.from(observed),
       tailIds,
       repair,
@@ -586,6 +658,7 @@ async function scanSetup(source, params, scan) {
       endIds: Array.from(endIds),
       setupTotal,
       setupBounds,
+      verifiedIds: setupBounds && Array.from(verified),
       anchorTotal,
       probe,
       probeStart,

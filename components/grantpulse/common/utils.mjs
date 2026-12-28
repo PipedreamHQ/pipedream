@@ -253,7 +253,8 @@ export function parseSeenIds(raw) {
 // is a lower bound on the search time, never an insertion cursor. An old
 // grant can enter a sliding deadline window without being written again.
 export function grantSetupBounds(items, closingWithinDays) {
-  const updatedBefore = Math.max(...items.map((row) => Date.parse(row.updated_at)));
+  const updatedBefore = Math.max(...items.map((row) => Date.parse(row.updated_at))
+    .filter(Number.isFinite));
   if (!Number.isFinite(updatedBefore)) {
     return;
   }
@@ -262,14 +263,21 @@ export function grantSetupBounds(items, closingWithinDays) {
       updatedBefore,
     };
   }
-  const first = items[0];
-  const closeThrough = Date.parse(first.close_date) + (closingWithinDays - first.days_until_close) * 86400000;
-  if (Number.isInteger(first.days_until_close) && Number.isFinite(closeThrough)) {
-    return {
-      updatedBefore,
-      closeThrough,
-    };
+  for (const row of items) {
+    const days = closingWithinDays - row.days_until_close;
+    const closeThrough = Date.parse(row.close_date) + days * 86400000;
+    if (Number.isInteger(row.days_until_close) && Number.isFinite(closeThrough)) {
+      return {
+        updatedBefore,
+        closeThrough,
+      };
+    }
   }
+}
+
+export function wasInitialGrant(row, bounds) {
+  return Date.parse(row.updated_at) < bounds.updatedBefore
+    && (bounds.closeThrough === undefined || Date.parse(row.close_date) <= bounds.closeThrough);
 }
 
 // The saved last page may overlap the prefix if grants change rank during setup.
@@ -290,10 +298,11 @@ export function grantRun(neighbors, start) {
   return run;
 }
 
-// Reserve the initial page and sampled suffix before filling a broken
-// join. Never admit more IDs than the first response counted.
+// Verified IDs take precedence over either side of a broken join.
+// Never admit more IDs than the first response counted.
 export function joinGrantHistory(prefix, {
-  setupTotal, firstPageSize, lostAnchorAt, tailIds, endIds, predecessors, confirmed, displaced,
+  setupTotal, firstPageSize, lostAnchorAt, tailIds, endIds, predecessors,
+  confirmed, displaced, verified,
 }) {
   const suffix = new Set(tailIds);
   let broken = lostAnchorAt !== undefined;
@@ -310,7 +319,8 @@ export function joinGrantHistory(prefix, {
   if (broken) {
     endIds.forEach((id) => suffix.add(id));
   }
-  const ids = new Set(prefix);
+  const ids = new Set(verified);
+  prefix.forEach((id) => ids.add(id));
   suffix.forEach((id) => ids.add(id));
   const overflow = ids.size > setupTotal;
   if (overflow) {
@@ -323,6 +333,7 @@ export function joinGrantHistory(prefix, {
     }
     ids.clear();
     for (const id of [
+      ...verified,
       ...fixed,
       ...suffix,
       ...middle,
