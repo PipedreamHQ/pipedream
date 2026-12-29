@@ -8,7 +8,7 @@ jobs:
   # See https://pnpm.io/continuous-integration#github-actions
   publish:
     name: pnpm publish
-    runs-on: ubuntu-latest
+    runs-on: Pipedream-Public
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}
     steps:

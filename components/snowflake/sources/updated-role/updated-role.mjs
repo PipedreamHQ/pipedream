@@ -6,7 +6,7 @@ export default {
   key: "snowflake-updated-role",
   name: "New Update Role",
   description: "Emit new event when a role is updated",
-  version: "0.1.6",
+  version: "0.1.7",
   methods: {
     ...common.methods,
     getLookUpKey() {
