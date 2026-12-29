@@ -374,7 +374,7 @@ export default {
     checklistFields: {
       type: "string[]",
       label: "Checklist Fields",
-      description: "Fields to include on each checklist. `all` or a list of: `idBoard`, `idCard`, `name`, `pos`.",
+      description: "Fields to include on each checklist. `all` or a list of: `idBoard`, `idCard`, `name`, `pos`. Example: `[\"name\", \"idCard\"]`.",
       optional: true,
       options: [
         "all",
@@ -387,7 +387,7 @@ export default {
     checkItems: {
       type: "string",
       label: "Check Items",
-      description: "Whether to include checklist items in the response. One of: `all`, `none`.",
+      description: "Whether to include checklist items in the response. One of: `all`, `none`. Example: `all`.",
       optional: true,
       options: [
         "all",
@@ -397,7 +397,7 @@ export default {
     checkItemFields: {
       type: "string[]",
       label: "Check Item Fields",
-      description: "Fields to include on each checklist item. `all` or a list of: `name`, `nameData`, `pos`, `state`, `type`.",
+      description: "Fields to include on each checklist item. `all` or a list of: `name`, `nameData`, `pos`, `state`, `type`. Example: `[\"name\", \"state\"]`.",
       optional: true,
       options: [
         "all",
