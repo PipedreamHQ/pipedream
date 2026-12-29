@@ -32,13 +32,22 @@ export default {
       description: "The file to copy",
     },
     destinationFolder: {
-      type: "string",
+      propDefinition: [
+        googleDrive,
+        "folderId",
+        (c) => ({
+          drive: c.drive,
+        }),
+      ],
       label: "Destination Folder",
-      description: "The ID of the folder to create the copy in, which can be in My Drive or a shared drive. Use **Find Folder** to get a folder's ID. If omitted, Google Drive chooses the location, usually the source file's folder. Set this if you can't add files to that folder.",
+      description: "The ID of the folder to create the copy in, which can be in My Drive or a shared drive. Use **Find Folder** to get a folder's ID (e.g. `1AbCdEfGhIjKlMnOpQrStUvWxYz`). If omitted, Google Drive chooses the location, usually the source file's folder. Set this if you can't add files to that folder.",
       optional: true,
     },
     name: {
-      type: "string",
+      propDefinition: [
+        googleDrive,
+        "fileName",
+      ],
       label: "New File Name",
       description: "The name of the copy (e.g. `Acme - Statement of Work`). If omitted, the copy is named `Copy of <original name>`.",
       optional: true,
