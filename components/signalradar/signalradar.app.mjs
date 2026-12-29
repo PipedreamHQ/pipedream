@@ -17,7 +17,7 @@ export default {
     sinceDays: {
       type: "integer",
       label: "Since Days",
-      description: "Lookback window in UTC days (1 to 365).",
+      description: "Lookback window in UTC days (1 to 365). Example: `14`.",
       min: 1,
       max: 365,
       optional: true,
@@ -39,7 +39,7 @@ export default {
     ats: {
       type: "string",
       label: "ATS Platform",
-      description: "Restrict hiring velocity queries to a specific indexed ATS platform.",
+      description: "Restrict hiring velocity queries to a specific indexed ATS platform. Example: `greenhouse`.",
       options: [
         "workday",
         "greenhouse",
@@ -51,13 +51,13 @@ export default {
     minDeltaJobs: {
       type: "integer",
       label: "Minimum Net Job Delta",
-      description: "Only return companies with at least this net role change over the window.",
+      description: "Only return companies with at least this net role change over the window. Example: `5`.",
       optional: true,
     },
     limit: {
       type: "integer",
       label: "Limit",
-      description: "Maximum trend rows returned (1 to 100).",
+      description: "Maximum trend rows returned (1 to 100). Example: `25`.",
       min: 1,
       max: 100,
       optional: true,

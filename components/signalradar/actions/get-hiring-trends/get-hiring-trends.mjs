@@ -11,6 +11,7 @@ export default {
     readOnlyHint: true,
   },
   type: "action",
+  ai: "optimized",
   props: {
     signalradar,
     domain: {
@@ -37,6 +38,7 @@ export default {
         signalradar,
         "sinceDays",
       ],
+      description: "Lookback window in UTC days, from 1 to 35. Example: `30`.",
       max: 35,
       default: 30,
     },
