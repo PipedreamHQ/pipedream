@@ -117,8 +117,8 @@ const UPDATE_PRODUCT = `
 `;
 
 const REFUND_ORDER = `
-mutation RefundLineItem($input: RefundInput!) {
-    refundCreate(input: $input) {
+mutation RefundLineItem($input: RefundInput!, $key: String!) {
+    refundCreate(input: $input) @idempotent(key: $key) {
       refund {
         id
         totalRefundedSet {

@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import Shopify from "shopify-api-node";
 import get from "lodash.get";
 import retry from "async-retry";
@@ -573,8 +574,11 @@ export default {
     updateOrder(variables) {
       return this._makeGraphQlRequest(mutations.UPDATE_ORDER, variables);
     },
-    createRefund(variables) {
-      return this._makeGraphQlRequest(mutations.REFUND_CREATE, variables);
+    createRefund(variables = {}) {
+      return this._makeGraphQlRequest(mutations.REFUND_CREATE, {
+        ...variables,
+        key: variables.key || randomUUID(),
+      });
     },
     cancelOrder(variables) {
       return this._makeGraphQlRequest(mutations.ORDER_CANCEL, variables);

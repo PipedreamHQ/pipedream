@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import commonApp from "@pipedream/shopify";
 import Shopify from "shopify-api-node";
 import queries from "./common/queries.mjs";
@@ -208,8 +209,11 @@ export default {
     updateCustomer(variables) {
       return this._makeGraphQlRequest(mutations.UPDATE_CUSTOMER, variables);
     },
-    refundOrder(variables) {
-      return this._makeGraphQlRequest(mutations.REFUND_ORDER, variables);
+    refundOrder(variables = {}) {
+      return this._makeGraphQlRequest(mutations.REFUND_ORDER, {
+        ...variables,
+        key: variables.key || randomUUID(),
+      });
     },
     updateFulfillmentTrackingInfo(variables) {
       return this._makeGraphQlRequest(mutations.UPDATE_FULFILLMENT_TRACKING_INFO, variables);
