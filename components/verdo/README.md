@@ -21,7 +21,7 @@ With Verdo on Pipedream, a workflow can open a decision, wait for the team, and 
 ## Actions
 
 - **Create Decision**: opens a decision with a question and 2 to 10 options. Optional: voting method, authority mode, deadline, participants, anonymous voting, a Slack channel for the vote card, tags and an idempotency key.
-- **Get Decision**: a decision's status, outcome and vote breakdown.
+- **Get Decision**: a decision's status, the chosen option (`outcome_option_label`), the approval level (`authorization.level`) and the vote breakdown. Its `outcome` field is the later review of how the decision turned out, not the chosen option. In the **New Decision Settled** event, `data.outcome` is the chosen option.
 - **List Decisions**: up to 25 decisions, newest first, filtered by title text, status, tags or creator.
 - **Search Decisions**: decided decisions on a similar question. Records for reference, never approval to repeat a decision.
 - **Cancel Decision**: withdraws a draft or active decision the same API key created. Cancelling decides nothing.

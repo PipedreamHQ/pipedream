@@ -192,12 +192,38 @@ test("Get Decision reads one decision", async () => {
     decision: {
       decision_id: "d 1",
       status: "decided",
-      outcome: "Yes",
+      outcome: null,
+      outcome_option_label: "Yes",
     },
   });
   assert.equal(calls[0].path, "/zapier/decisions/d%201");
-  assert.equal(result.outcome, "Yes");
+  assert.equal(result.outcome_option_label, "Yes");
   assert.equal(summary, "Decision d 1 is decided: Yes");
+});
+
+test("Get Decision never shows the review verdict as the chosen option", async () => {
+  const reviewed = await runAction(getDecision, {
+    decisionId: "d1",
+  }, {
+    decision: {
+      decision_id: "d1",
+      status: "implemented",
+      outcome: "failed",
+      outcome_option_label: "Yes",
+    },
+  });
+  assert.equal(reviewed.summary, "Decision d1 is implemented: Yes");
+  const none = await runAction(getDecision, {
+    decisionId: "d1",
+  }, {
+    decision: {
+      decision_id: "d1",
+      status: "decided",
+      outcome: "failed",
+      outcome_option_label: null,
+    },
+  });
+  assert.equal(none.summary, "Decision d1 is decided");
 });
 
 test("List Decisions joins filters with commas", async () => {
