@@ -374,7 +374,7 @@ export default {
     checklistFields: {
       type: "string[]",
       label: "Checklist Fields",
-      description: "Fields to include on each checklist. `all` or a list of: `idBoard`, `idCard`, `name`, `pos`.",
+      description: "Fields to include on each checklist. `all` or a list of: `idBoard`, `idCard`, `name`, `pos`. Example: `[\"name\", \"idCard\"]`.",
       optional: true,
       options: [
         "all",
@@ -382,6 +382,30 @@ export default {
         "idCard",
         "name",
         "pos",
+      ],
+    },
+    checkItems: {
+      type: "string",
+      label: "Check Items",
+      description: "Whether to include checklist items in the response. One of: `all`, `none`. Example: `all`.",
+      optional: true,
+      options: [
+        "all",
+        "none",
+      ],
+    },
+    checkItemFields: {
+      type: "string[]",
+      label: "Check Item Fields",
+      description: "Fields to include on each checklist item. `all` or a list of: `name`, `nameData`, `pos`, `state`, `type`. Example: `[\"name\", \"state\"]`.",
+      optional: true,
+      options: [
+        "all",
+        "name",
+        "nameData",
+        "pos",
+        "state",
+        "type",
       ],
     },
     labels: {
@@ -401,36 +425,22 @@ export default {
     },
   },
   methods: {
-    getSignerUri() {
-      return this.$auth.oauth_signer_uri;
-    },
-    getToken() {
-      const {
-        oauth_access_token: key,
-        oauth_refresh_token: secret,
-      } = this.$auth;
-      return {
-        key,
-        secret,
-      };
-    },
     getUrl(path) {
       return `https://api.trello.com/1${path}`;
     },
     _makeRequest({
       $ = this, path, ...args
     } = {}) {
-      const signConfig = {
-        token: this.getToken(),
-        oauthSignerUri: this.getSignerUri(),
-      };
-
       const config = {
         ...args,
         url: this.getUrl(path),
+        headers: {
+          ...(args.headers || {}),
+          "Authorization": `Bearer ${this.$auth.oauth_access_token}`,
+        },
       };
 
-      return axios($, config, signConfig);
+      return axios($, config);
     },
     post(args = {}) {
       return this._makeRequest({

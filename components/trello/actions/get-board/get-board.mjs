@@ -6,7 +6,7 @@ export default {
   key: "trello-get-board",
   name: "Get Board",
   description: "Request a single board. [See the documentation](https://developer.atlassian.com/cloud/trello/rest/api-group-boards/#api-boards-id-get).",
-  version: "0.0.6",
+  version: "0.0.7",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -56,14 +56,14 @@ export default {
     fields: {
       type: "string[]",
       label: "Fields",
-      description: "The fields of the board to be included in the response. Valid values: all or a comma-separated list of specific fields.",
+      description: "The board fields to include in the response. Accepts a list of field names. To include every field, the list should contain the single value `all`. Example: `[\"name\", \"desc\"]`.",
       options: fields.board,
       optional: true,
     },
     labels: {
       type: "string",
       label: "Labels",
-      description: "This is a nested resource. Specify what labels to include in the response. One of: `all` or `none`",
+      description: "This is a nested resource. A single value, not a list: `all` or `none`. Example: `all`.",
       optional: true,
       options: [
         "all",
@@ -73,7 +73,7 @@ export default {
     lists: {
       type: "string",
       label: "Lists",
-      description: "This is a nested resource. Specify what lists to include in the response.",
+      description: "This is a nested resource. A single value, not a list: `all`, `closed`, `none`, or `open`. Example: `open`.",
       optional: true,
       options: [
         "all",
@@ -85,7 +85,7 @@ export default {
     members: {
       type: "string",
       label: "Members",
-      description: "This is a nested resource. Specify what members to include in the response.",
+      description: "This is a nested resource. A single value, not a list: `none`, `normal`, `admins`, `owners`, or `all`. Example: `admins`.",
       optional: true,
       options: [
         "none",

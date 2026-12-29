@@ -1,16 +1,18 @@
+import { ConfigurationError } from "@pipedream/platform";
 import app from "../../trello.app.mjs";
 
 export default {
   key: "trello-search-checklists",
   name: "Search Checklists",
   description: "Find a checklist on a particular board or card by name. [See the documentation here](https://developer.atlassian.com/cloud/trello/rest/api-group-boards/#api-boards-id-checklists-get) and [here](https://developer.atlassian.com/cloud/trello/rest/api-group-cards/#api-cards-id-checklists-get).",
-  version: "0.2.7",
+  version: "0.2.8",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: true,
   },
   type: "action",
+  ai: "optimized",
   props: {
     app,
     type: {
@@ -21,14 +23,12 @@ export default {
         "board",
         "card",
       ],
-      reloadProps: true,
     },
     boardId: {
       propDefinition: [
         app,
         "board",
       ],
-      hidden: true,
     },
     cardId: {
       propDefinition: [
@@ -40,8 +40,7 @@ export default {
       ],
       type: "string",
       label: "Card ID",
-      description: "The ID of the card",
-      hidden: true,
+      description: "The ID of the card. Use **Get Cards On A Board** and pass the returned card's `id`. The card must belong to the board in `boardId`, which supplies the card options. Required when Type is `card`; not allowed when Type is `board`. Example: `60d5ecb5b4e5a2001f8e4c2a`.",
     },
     query: {
       type: "string",
@@ -49,58 +48,28 @@ export default {
       description: "The query to search for",
     },
     checkItems: {
-      type: "string",
-      label: "Check Items",
-      description: "Whether to display checklist items in the result. Select `all` or `none`.",
-      optional: true,
-      options: [
-        "all",
-        "none",
+      propDefinition: [
+        app,
+        "checkItems",
       ],
-      reloadProps: true,
-      hidden: true,
+      description: "Whether to include checklist items in a card search: `all` or `none`. A board search accepts only `none`, which has no effect. Example: `all`.",
     },
     checkItemFields: {
-      type: "string[]",
-      label: "CheckItem Fields",
-      description: "Fields to include in the results. `all` or a list of: `name`, `nameData`, `pos`, `state`, `type`",
-      options: [
-        "all",
-        "name",
-        "nameData",
-        "pos",
-        "state",
-        "type",
+      propDefinition: [
+        app,
+        "checkItemFields",
       ],
-      optional: true,
-      hidden: true,
+      label: "CheckItem Fields",
+      description: "Fields to include on each checklist item: `all`, or a list of `name`, `nameData`, `pos`, `state`, `type`. Only allowed when Type is `card` and Check Items is not `none`. Example: `[\"name\", \"state\"]`.",
     },
     fields: {
-      type: "string[]",
-      label: "Fields",
-      description: "Fields to include in the results. `all` or a list of: `idBoard`, `idCard`, `name`, `pos`. Eg: `idBoard,idCard,name,pos`. Eg: `all`.",
-      options: [
-        "all",
-        "idBoard",
-        "idCard",
-        "name",
-        "pos",
+      propDefinition: [
+        app,
+        "checklistFields",
       ],
-      optional: true,
-      hidden: true,
+      label: "Fields",
+      description: "Fields to include on each checklist: `all`, or a list of `idBoard`, `idCard`, `name`, `pos`. Only allowed when Type is `card`. Example: `[\"name\", \"idCard\"]`.",
     },
-  },
-  additionalProps(props) {
-    const isCardSearch = this.type === "card";
-    props.boardId.hidden = false;
-    props.cardId.hidden = !isCardSearch;
-    props.checkItems.hidden = !isCardSearch;
-    props.checkItemFields.hidden = !isCardSearch;
-    props.fields.hidden = !isCardSearch;
-
-    props.checkItemFields.hidden = !(this.checkItems === "all");
-
-    return {};
   },
   async run({ $ }) {
     const {
@@ -113,6 +82,16 @@ export default {
       checkItemFields,
       fields,
     } = this;
+
+    if (type === "card" && !cardId) {
+      throw new ConfigurationError("Card ID is required when Type is `card`.");
+    }
+    if (type === "board" && (cardId || (checkItems && checkItems !== "none") || checkItemFields?.length || fields?.length)) {
+      throw new ConfigurationError("Card ID, Check Items, CheckItem Fields and Fields are only allowed when Type is `card`.");
+    }
+    if (checkItems === "none" && checkItemFields?.length) {
+      throw new ConfigurationError("CheckItem Fields cannot be used when Check Items is `none`.");
+    }
 
     let checklists = null;
     let matches = [];

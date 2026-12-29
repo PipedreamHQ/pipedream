@@ -5,7 +5,7 @@ export default {
   key: "trello-get-card-checklists",
   name: "Get Card Checklists",
   description: "Gets the checklists on a card, including checklist items. [See the documentation](https://developer.atlassian.com/cloud/trello/rest/api-group-cards/#api-cards-id-checklists-get).",
-  version: "0.0.2",
+  version: "0.0.3",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -36,28 +36,16 @@ export default {
       optional: false,
     },
     checkItems: {
-      type: "string",
-      label: "Check Items",
-      description: "Whether to include checklist items in the response. One of: `all`, `none`.",
-      optional: true,
-      default: "all",
-      options: [
-        "all",
-        "none",
+      propDefinition: [
+        common.props.app,
+        "checkItems",
       ],
+      default: "all",
     },
     checkItemFields: {
-      type: "string[]",
-      label: "Check Item Fields",
-      description: "Fields to include on each checklist item. `all` or a list of: `name`, `nameData`, `pos`, `state`, `type`.",
-      optional: true,
-      options: [
-        "all",
-        "name",
-        "nameData",
-        "pos",
-        "state",
-        "type",
+      propDefinition: [
+        common.props.app,
+        "checkItemFields",
       ],
     },
     fields: {
