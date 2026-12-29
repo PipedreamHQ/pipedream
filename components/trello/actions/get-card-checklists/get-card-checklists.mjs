@@ -36,28 +36,16 @@ export default {
       optional: false,
     },
     checkItems: {
-      type: "string",
-      label: "Check Items",
-      description: "Whether to include checklist items in the response. One of: `all`, `none`.",
-      optional: true,
-      default: "all",
-      options: [
-        "all",
-        "none",
+      propDefinition: [
+        common.props.app,
+        "checkItems",
       ],
+      default: "all",
     },
     checkItemFields: {
-      type: "string[]",
-      label: "Check Item Fields",
-      description: "Fields to include on each checklist item. `all` or a list of: `name`, `nameData`, `pos`, `state`, `type`.",
-      optional: true,
-      options: [
-        "all",
-        "name",
-        "nameData",
-        "pos",
-        "state",
-        "type",
+      propDefinition: [
+        common.props.app,
+        "checkItemFields",
       ],
     },
     fields: {

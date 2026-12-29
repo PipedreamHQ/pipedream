@@ -12,6 +12,7 @@ export default {
     readOnlyHint: true,
   },
   type: "action",
+  ai: "optimized",
   props: {
     app,
     type: {
@@ -39,7 +40,7 @@ export default {
       ],
       type: "string",
       label: "Card ID",
-      description: "The ID of the card. Required when Type is `card`. Not allowed when Type is `board`.",
+      description: "The ID of the card. Use **Get Cards On A Board** and pass the returned card's `id`. The card must belong to the board in `boardId`, which supplies the card options. Required when Type is `card`; not allowed when Type is `board`. Example: `60d5ecb5b4e5a2001f8e4c2a`.",
     },
     query: {
       type: "string",
@@ -47,41 +48,27 @@ export default {
       description: "The query to search for",
     },
     checkItems: {
-      type: "string",
-      label: "Check Items",
-      description: "Whether to display checklist items in the result. Select `all` or `none`. Only allowed when Type is `card`.",
-      optional: true,
-      options: [
-        "all",
-        "none",
+      propDefinition: [
+        app,
+        "checkItems",
       ],
+      description: "Whether to include checklist items in a card search: `all` or `none`. A board search accepts only `none`, which has no effect. Example: `all`.",
     },
     checkItemFields: {
-      type: "string[]",
-      label: "CheckItem Fields",
-      description: "Fields to include in the results. `all` or a list of: `name`, `nameData`, `pos`, `state`, `type`. Only allowed when Type is `card` and Check Items is not `none`.",
-      options: [
-        "all",
-        "name",
-        "nameData",
-        "pos",
-        "state",
-        "type",
+      propDefinition: [
+        app,
+        "checkItemFields",
       ],
-      optional: true,
+      label: "CheckItem Fields",
+      description: "Fields to include on each checklist item: `all`, or a list of `name`, `nameData`, `pos`, `state`, `type`. Only allowed when Type is `card` and Check Items is not `none`. Example: `[\"name\", \"state\"]`.",
     },
     fields: {
-      type: "string[]",
-      label: "Fields",
-      description: "Fields to include in the results. `all` or a list of: `idBoard`, `idCard`, `name`, `pos`. Eg: `idBoard,idCard,name,pos`. Eg: `all`. Only allowed when Type is `card`.",
-      options: [
-        "all",
-        "idBoard",
-        "idCard",
-        "name",
-        "pos",
+      propDefinition: [
+        app,
+        "checklistFields",
       ],
-      optional: true,
+      label: "Fields",
+      description: "Fields to include on each checklist: `all`, or a list of `idBoard`, `idCard`, `name`, `pos`. Only allowed when Type is `card`. Example: `[\"name\", \"idCard\"]`.",
     },
   },
   async run({ $ }) {
@@ -99,7 +86,7 @@ export default {
     if (type === "card" && !cardId) {
       throw new ConfigurationError("Card ID is required when Type is `card`.");
     }
-    if (type === "board" && (cardId || checkItems || checkItemFields?.length || fields?.length)) {
+    if (type === "board" && (cardId || (checkItems && checkItems !== "none") || checkItemFields?.length || fields?.length)) {
       throw new ConfigurationError("Card ID, Check Items, CheckItem Fields and Fields are only allowed when Type is `card`.");
     }
     if (checkItems === "none" && checkItemFields?.length) {
