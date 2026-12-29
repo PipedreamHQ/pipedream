@@ -1,6 +1,7 @@
 import { axios } from "@pipedream/platform";
 import {
-  PAGE_OPTIONS_LIMIT, SECTION_BATCH_SIZE, THROTTLE_RETRY_DELAYS_MS,
+  MAX_SCAN_SECTIONS, PAGE_OPTIONS_LIMIT, SCAN_TIME_BUDGET_MS, SECTION_BATCH_SIZE,
+  THROTTLE_RETRY_DELAYS_MS,
 } from "./common/constants.mjs";
 import utils from "./common/utils.mjs";
 
@@ -140,23 +141,33 @@ export default {
     // in _makeRequest. That lets an absolute @odata.nextLink go through the normal
     // auth and error handling. Don't reorder the spread in _makeRequest.
     async _getNextLink({
-      $, nextLink,
+      $, nextLink, deadline,
     }) {
       return this._scanRequest(() => this._makeRequest({
         $,
         path: "",
         url: nextLink,
-      }));
+      }), deadline);
     },
     async _sleep(ms) {
       return new Promise((resolve) => setTimeout(resolve, ms));
+    },
+    _scanBudgetError(sectionCount) {
+      const count = sectionCount
+        ? ` The account has ${sectionCount} sections.`
+        : "";
+      return new Error(`Scanning every section for pages took too long and was stopped.${count} Use **Search Sections** to find the section, then call **Search Pages** again with \`sectionId\` set.`);
     },
     // OneNote allows about 120 requests/min and 400/hour per user and, on 429, sends
     // no Retry-After header, so back off on a fixed schedule. If the budget is still
     // exhausted, fail with a message that points the caller at `sectionId` rather than
     // silently returning a partial scan.
-    async _scanRequest(request) {
+    // The deadline is checked before every attempt (first requests, continuations and
+    // retries), so a scan can't start new work after the budget is spent. It can't
+    // interrupt a request already in flight.
+    async _scanRequest(request, deadline) {
       for (let attempt = 0; ; attempt++) {
+        if (deadline && Date.now() > deadline) throw this._scanBudgetError();
         try {
           return await request();
         } catch (err) {
@@ -164,20 +175,23 @@ export default {
           if (attempt >= THROTTLE_RETRY_DELAYS_MS.length) {
             throw new Error("OneNote rate limit reached while scanning every section for pages (OneNote allows about 120 requests per minute and 400 per hour). Set `sectionId` to search a single section instead; use **Search Sections** to find the section ID.");
           }
-          await this._sleep(THROTTLE_RETRY_DELAYS_MS[attempt]);
+          const delay = THROTTLE_RETRY_DELAYS_MS[attempt];
+          if (deadline && Date.now() + delay > deadline) throw this._scanBudgetError();
+          await this._sleep(delay);
         }
       }
     },
-    async _getAllSections($) {
+    async _getAllSections($, deadline) {
       const sections = [];
       let response = await this._scanRequest(() => this.getSections({
         $,
-      }));
+      }), deadline);
       sections.push(...(response.value ?? []));
       while (response["@odata.nextLink"]) {
         response = await this._getNextLink({
           $,
           nextLink: response["@odata.nextLink"],
+          deadline,
         });
         sections.push(...(response.value ?? []));
       }
@@ -185,7 +199,7 @@ export default {
     },
     // Up to `limit` pages of one section, following continuations (Graph caps $top at 100).
     async _getSectionPagesUpTo({
-      $, sectionId, params, limit,
+      $, sectionId, params, limit, deadline,
     }) {
       let response = await this._scanRequest(() => this.getSectionPages({
         $,
@@ -194,12 +208,13 @@ export default {
           ...params,
           "$top": Math.min(limit, 100),
         },
-      }));
+      }), deadline);
       const pages = (response.value ?? []).slice();
       while (response["@odata.nextLink"] && pages.length < limit) {
         response = await this._getNextLink({
           $,
           nextLink: response["@odata.nextLink"],
+          deadline,
         });
         pages.push(...(response.value ?? []));
       }
@@ -212,7 +227,9 @@ export default {
      * as Microsoft recommends, then merges, orders (default last modified, newest
      * first) and pages the results itself. `$filter` and `$expand` are applied to
      * each section query. Pass `allowFallback: false` to surface the 20266 error
-     * instead of scanning.
+     * instead of scanning. The scan fails fast (rather than returning partial results)
+     * when the account has more than MAX_SCAN_SECTIONS sections or the scan exceeds
+     * SCAN_TIME_BUDGET_MS.
      */
     async getPages({
       sectionId, allowFallback = true, ...args
@@ -244,9 +261,14 @@ export default {
       } = params;
       const limit = skip + top;
       if (orderby) sectionParams["$orderby"] = orderby;
-      const sections = await this._getAllSections($);
+      const deadline = Date.now() + SCAN_TIME_BUDGET_MS;
+      const sections = await this._getAllSections($, deadline);
+      if (sections.length > MAX_SCAN_SECTIONS) {
+        throw new Error(`This account has ${sections.length} sections, too many to scan for pages in one request (limit ${MAX_SCAN_SECTIONS}). Use **Search Sections** to find the section you need, then call **Search Pages** again with \`sectionId\` set.`);
+      }
       const pages = [];
       for (let i = 0; i < sections.length; i += SECTION_BATCH_SIZE) {
+        if (Date.now() > deadline) throw this._scanBudgetError(sections.length);
         const batch = await Promise.all(
           sections.slice(i, i + SECTION_BATCH_SIZE).map((section) =>
             this._getSectionPagesUpTo({
@@ -254,6 +276,7 @@ export default {
               sectionId: section.id,
               params: sectionParams,
               limit,
+              deadline,
             })),
         );
         pages.push(...batch.flat());

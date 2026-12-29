@@ -49,5 +49,14 @@ export const THROTTLE_RETRY_DELAYS_MS = [
   18000,
 ];
 
+// The fallback scan makes about one request per section, and OneNote throttles at
+// roughly 120 requests/minute and 400/hour. Above this many sections the scan can't
+// finish within a caller's read timeout, so fail fast instead. Tunable.
+export const MAX_SCAN_SECTIONS = 100;
+
+// Wall-clock budget for the fallback scan. Aborting beats running into the caller's
+// read timeout or the gateway's ~295s limit.
+export const SCAN_TIME_BUDGET_MS = 60000;
+
 // Options returned per page of the Page ID picker.
 export const PAGE_OPTIONS_LIMIT = 100;
