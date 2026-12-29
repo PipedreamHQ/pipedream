@@ -10,7 +10,7 @@ on:
 jobs:
   push_to_supabase:
     name: Push registry app files to Supabase if they have been modified
-    runs-on: ubuntu-latest
+    runs-on: Pipedream-Public
 
     permissions:
       contents: write
