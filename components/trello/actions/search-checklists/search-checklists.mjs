@@ -1,3 +1,4 @@
+import { ConfigurationError } from "@pipedream/platform";
 import app from "../../trello.app.mjs";
 
 export default {
@@ -21,14 +22,12 @@ export default {
         "board",
         "card",
       ],
-      reloadProps: true,
     },
     boardId: {
       propDefinition: [
         app,
         "board",
       ],
-      hidden: true,
     },
     cardId: {
       propDefinition: [
@@ -40,8 +39,7 @@ export default {
       ],
       type: "string",
       label: "Card ID",
-      description: "The ID of the card",
-      hidden: true,
+      description: "The ID of the card. Required when Type is `card`. Not allowed when Type is `board`.",
     },
     query: {
       type: "string",
@@ -51,19 +49,17 @@ export default {
     checkItems: {
       type: "string",
       label: "Check Items",
-      description: "Whether to display checklist items in the result. Select `all` or `none`.",
+      description: "Whether to display checklist items in the result. Select `all` or `none`. Only allowed when Type is `card`.",
       optional: true,
       options: [
         "all",
         "none",
       ],
-      reloadProps: true,
-      hidden: true,
     },
     checkItemFields: {
       type: "string[]",
       label: "CheckItem Fields",
-      description: "Fields to include in the results. `all` or a list of: `name`, `nameData`, `pos`, `state`, `type`",
+      description: "Fields to include in the results. `all` or a list of: `name`, `nameData`, `pos`, `state`, `type`. Only allowed when Type is `card` and Check Items is not `none`.",
       options: [
         "all",
         "name",
@@ -73,12 +69,11 @@ export default {
         "type",
       ],
       optional: true,
-      hidden: true,
     },
     fields: {
       type: "string[]",
       label: "Fields",
-      description: "Fields to include in the results. `all` or a list of: `idBoard`, `idCard`, `name`, `pos`. Eg: `idBoard,idCard,name,pos`. Eg: `all`.",
+      description: "Fields to include in the results. `all` or a list of: `idBoard`, `idCard`, `name`, `pos`. Eg: `idBoard,idCard,name,pos`. Eg: `all`. Only allowed when Type is `card`.",
       options: [
         "all",
         "idBoard",
@@ -87,20 +82,7 @@ export default {
         "pos",
       ],
       optional: true,
-      hidden: true,
     },
-  },
-  additionalProps(props) {
-    const isCardSearch = this.type === "card";
-    props.boardId.hidden = false;
-    props.cardId.hidden = !isCardSearch;
-    props.checkItems.hidden = !isCardSearch;
-    props.checkItemFields.hidden = !isCardSearch;
-    props.fields.hidden = !isCardSearch;
-
-    props.checkItemFields.hidden = !(this.checkItems === "all");
-
-    return {};
   },
   async run({ $ }) {
     const {
@@ -113,6 +95,16 @@ export default {
       checkItemFields,
       fields,
     } = this;
+
+    if (type === "card" && !cardId) {
+      throw new ConfigurationError("Card ID is required when Type is `card`.");
+    }
+    if (type === "board" && (cardId || checkItems || checkItemFields?.length || fields?.length)) {
+      throw new ConfigurationError("Card ID, Check Items, CheckItem Fields and Fields are only allowed when Type is `card`.");
+    }
+    if (checkItems === "none" && checkItemFields?.length) {
+      throw new ConfigurationError("CheckItem Fields cannot be used when Check Items is `none`.");
+    }
 
     let checklists = null;
     let matches = [];
