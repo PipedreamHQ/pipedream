@@ -3,8 +3,8 @@ import googleDrive from "../../google_drive.app.mjs";
 export default {
   key: "google_drive-copy-file",
   name: "Copy File",
-  description: "Create a copy of the specified file. [See the documentation](https://developers.google.com/drive/api/v3/reference/files/copy) for more information",
-  version: "0.1.30",
+  description: "Create a copy of the specified file, optionally in a different folder and with a new name. Set **Destination Folder** to place the copy directly in that folder, for example when you can't add files to the source file's folder. [See the documentation](https://developers.google.com/drive/api/v3/reference/files/copy) for more information",
+  version: "0.2.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -31,9 +31,30 @@ export default {
       ],
       description: "The file to copy",
     },
+    destinationFolder: {
+      type: "string",
+      label: "Destination Folder",
+      description: "The ID of the folder to create the copy in, which can be in My Drive or a shared drive. Use **Find Folder** to get a folder's ID. If omitted, Google Drive chooses the location, usually the source file's folder. Set this if you can't add files to that folder.",
+      optional: true,
+    },
+    name: {
+      type: "string",
+      label: "New File Name",
+      description: "The name of the copy (e.g. `Acme - Statement of Work`). If omitted, the copy is named `Copy of <original name>`.",
+      optional: true,
+    },
   },
   async run({ $ }) {
-    const resp = await this.googleDrive.copyFile(this.fileId);
+    const resp = await this.googleDrive.copyFile(this.fileId, {
+      requestBody: {
+        name: this.name || undefined,
+        parents: this.destinationFolder
+          ? [
+            this.destinationFolder,
+          ]
+          : undefined,
+      },
+    });
     $.export("$summary", `Successfully created a copy of the file, "${resp.name}"`);
     return resp;
   },
