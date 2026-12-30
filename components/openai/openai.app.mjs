@@ -30,12 +30,12 @@ export default {
     },
     responsesModelId: {
       label: "Model",
-      description: "The ID of the vision-capable model to use with the Responses API (e.g. `gpt-4o`, `gpt-4.1`, `gpt-4.1-mini`, `gpt-5`)",
+      description: "The ID of the vision-capable model to use with the Responses API (e.g. `gpt-6-luna`, `gpt-5`)",
       type: "string",
       async options() {
-        return (await this.getChatCompletionModels({})).map((model) => model.id);
+        return (await this.getResponsesModels({})).map((model) => model.id);
       },
-      default: "gpt-4o",
+      default: "gpt-6-luna",
     },
     embeddingsModelId: {
       label: "Model",
@@ -368,6 +368,12 @@ export default {
         $,
       });
       return models.filter((model) => model.id.match(/4o|o[1-9]|4\.1|gpt-5/gi));
+    },
+    async getResponsesModels({ $ }) {
+      const models = await this.models({
+        $,
+      });
+      return models.filter((model) => model.id.match(/4o|o[1-9]|4\.1|gpt-[56]/gi));
     },
     async getCompletionModels({ $ }) {
       const models = await this.models({
