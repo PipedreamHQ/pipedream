@@ -6,6 +6,7 @@ export default {
   description: "Run the SME combined check in one call: EU VAT number validation, IBAN structure validation, email format and mail server check, plus company data. Charges 20 credits. [See the documentation](https://onomark.com/developers/)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -14,36 +15,40 @@ export default {
   props: {
     onomark,
     vatCountryCode: {
-      type: "string",
-      label: "VAT Country Code",
-      description: "EU member state code of the VAT number to check. Example: `IE`",
+      propDefinition: [
+        onomark,
+        "vatCountryCode",
+      ],
     },
     vatNumber: {
-      type: "string",
-      label: "VAT Number",
-      description: "The VAT number without the country prefix. Example: `6388047V`",
-    },
-    requesterCountryCode: {
-      type: "string",
-      label: "Requester Country Code",
-      description: "Optional. Your own country code. Provide together with your VAT number to receive the official consultation number. Example: `ES`",
-      optional: true,
-    },
-    requesterVatNumber: {
-      type: "string",
-      label: "Requester VAT Number",
-      description: "Optional. Your own VAT number. It must be a real VAT number: the EU VIES service rejects fictitious requester numbers",
-      optional: true,
+      propDefinition: [
+        onomark,
+        "vatNumber",
+      ],
     },
     iban: {
-      type: "string",
-      label: "IBAN",
-      description: "IBAN, with or without spaces. Example: `DE89 3704 0044 0532 0130 00`",
+      propDefinition: [
+        onomark,
+        "iban",
+      ],
     },
     email: {
-      type: "string",
-      label: "Email",
-      description: "Email address to check. Mailbox existence is never claimed. Example: `someone@example.com`",
+      propDefinition: [
+        onomark,
+        "email",
+      ],
+    },
+    requesterCountryCode: {
+      propDefinition: [
+        onomark,
+        "requesterCountryCode",
+      ],
+    },
+    requesterVatNumber: {
+      propDefinition: [
+        onomark,
+        "requesterVatNumber",
+      ],
     },
   },
   async run({ $ }) {
@@ -57,7 +62,7 @@ export default {
     if (this.requesterVatNumber) {
       vat.requester_vat_number = this.requesterVatNumber;
     }
-    const response = await this.onomark.smeBundle({
+    const response = await this.onomark.runSmeCheck({
       $,
       data: {
         vat,
