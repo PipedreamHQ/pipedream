@@ -3,6 +3,7 @@ import constants from "./common/constants.mjs";
 import {
   ASSISTANTS_MODEL_EXCLUDED,
   ASSISTANTS_MODEL_INCLUDE_SUBSTRINGS,
+  DEFAULT_CHAT_MODEL,
   FINE_TUNING_MODEL_OPTIONS, TTS_MODELS,
 } from "./common/models.mjs";
 
@@ -26,16 +27,16 @@ export default {
       async options() {
         return (await this.getChatCompletionModels({})).map((model) => model.id);
       },
-      default: "gpt-5-mini",
+      default: DEFAULT_CHAT_MODEL,
     },
     responsesModelId: {
       label: "Model",
       description: "The ID of the vision-capable model to use with the Responses API (e.g. `gpt-6-luna`)",
       type: "string",
       async options() {
-        return (await this.getResponsesModels({})).map((model) => model.id);
+        return (await this.getChatCompletionModels({})).map((model) => model.id);
       },
-      default: "gpt-6-luna",
+      default: DEFAULT_CHAT_MODEL,
     },
     embeddingsModelId: {
       label: "Model",
@@ -364,12 +365,6 @@ export default {
       return models.sort((a, b) => b?.created - a?.created);
     },
     async getChatCompletionModels({ $ }) {
-      const models = await this.models({
-        $,
-      });
-      return models.filter((model) => model.id.match(/4o|o[1-9]|4\.1|gpt-5/gi));
-    },
-    async getResponsesModels({ $ }) {
       const models = await this.models({
         $,
       });

@@ -4,7 +4,7 @@ import constants from "../../common/constants.mjs";
 export default {
   ...common,
   name: "Summarize Text",
-  version: "0.1.13",
+  version: "0.2.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

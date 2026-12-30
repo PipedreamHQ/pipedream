@@ -9,7 +9,7 @@ const langOptions = lang.LANGUAGES.map((l) => ({
 export default {
   ...common,
   name: "Translate Text (Whisper)",
-  version: "0.1.13",
+  version: "0.2.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

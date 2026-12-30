@@ -79,7 +79,8 @@ export default {
         best_of: this.bestOf,
         user: this.user,
       };
-      if (this.modelId.startsWith("o1") || this.modelId.startsWith("o3") || this.modelId.startsWith("o4")) {
+      // Reasoning models reject `max_tokens`
+      if (/^(o[1-9]|gpt-[56])/.test(this.modelId)) {
         args.max_completion_tokens = this.maxTokens;
       } else {
         args.max_tokens = this.maxTokens;

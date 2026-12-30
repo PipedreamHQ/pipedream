@@ -6,7 +6,7 @@ import { WEB_SEARCH_CHAT_MODELS } from "../../common/models.mjs";
 export default {
   ...common,
   name: "Chat using Web Search",
-  version: "0.0.11",
+  version: "0.1.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -162,7 +162,7 @@ export default {
       truncation: this.truncation,
       tools: [
         {
-          type: "web_search_preview",
+          type: "web_search",
           user_location: {
             type: "approximate",
             city: this.city,

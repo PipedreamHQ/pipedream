@@ -5,14 +5,14 @@ import constants from "../../common/constants.mjs";
 export default {
   ...common,
   name: "Chat",
-  version: "0.3.7",
+  version: "0.4.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: false,
   },
   key: "openai-chat",
-  description: "The Chat API, using the `gpt-3.5-turbo` or `gpt-4` model. [See the documentation](https://platform.openai.com/docs/api-reference/chat)",
+  description: "Send a message to an OpenAI model with the Chat Completions API and receive a response. [See the documentation](https://platform.openai.com/docs/api-reference/chat)",
   type: "action",
   props: {
     openai,
@@ -150,12 +150,18 @@ export default {
   },
   async run({ $ }) {
     const args = await this._getChatArgs();
+    const tools = this._buildTools();
+
+    // GPT-6 Luna supports functions in Chat Completions only with reasoning off
+    if (tools && this.modelId === "gpt-6-luna") {
+      args.reasoning_effort = "none";
+    }
 
     const response = await this.openai.createChatCompletion({
       $,
       data: {
         ...args,
-        tools: this._buildTools(),
+        tools,
       },
     });
 

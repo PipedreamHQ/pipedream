@@ -10,7 +10,7 @@ export default {
   ...common,
   key: "openai-chat-with-responses-api",
   name: "Chat With Responses API",
-  version: "0.0.6",
+  version: "0.1.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -78,7 +78,7 @@ export default {
       options: [
         {
           label: "Web Search",
-          value: "web_search_preview",
+          value: "web_search",
         },
         {
           label: "File Search",
@@ -109,7 +109,7 @@ export default {
         schema: {
           type: "string",
           label: "JSON Schema",
-          description: "Define the schema that the model's output must adhere to.  Only supported models are `gpt-4o-mini`, `gpt-4o-mini-2024-07-18`, `gpt-4o-2024-08-06` and later.",
+          description: "Define the schema that the model's output must adhere to. The model must support [Structured Outputs](https://platform.openai.com/docs/guides/structured-outputs).",
         },
       };
     }

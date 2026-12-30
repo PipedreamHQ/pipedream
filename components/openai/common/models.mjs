@@ -1,3 +1,6 @@
+// Default model for the chat, Responses API and web search actions
+export const DEFAULT_CHAT_MODEL = "gpt-6-luna";
+
 export const FINE_TUNING_MODEL_OPTIONS = [
   {
     label: "gpt-3.5-turbo-1106 (recommended)",
@@ -62,8 +65,7 @@ export const ASSISTANTS_MODEL_EXCLUDED = [
 
 // Supported models in the "Chat using Web Search" action
 export const WEB_SEARCH_CHAT_MODELS = [
-  "gpt-4o",
-  "gpt-4o-mini",
+  DEFAULT_CHAT_MODEL,
 ];
 
 // Supported models in the "Create Transcription" action

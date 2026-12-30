@@ -5,7 +5,7 @@ import constants from "../../common/constants.mjs";
 export default {
   ...common,
   name: "Chat using Functions",
-  version: "0.0.12",
+  version: "0.1.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

@@ -5,7 +5,7 @@ import constants from "../../common/constants.mjs";
 export default {
   ...common,
   name: "Chat using File Search",
-  version: "0.0.11",
+  version: "0.1.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
