@@ -27,12 +27,10 @@ export default {
       ],
     },
     rowIds: {
-      type: "string",
-      label: "Row IDs",
-      description:
-        "Comma-separated list of row IDs to delete, or a JSON array."
-        + " Example: `1234567890, 9876543210`, `[1234567890, 9876543210]` or `[\"1234567890\", \"9876543210\"]`."
-        + " Use **Get Sheet** to find row IDs.",
+      propDefinition: [
+        smartsheet,
+        "rowIds",
+      ],
     },
   },
   async run({ $ }) {

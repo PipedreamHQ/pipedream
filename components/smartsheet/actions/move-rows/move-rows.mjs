@@ -27,12 +27,10 @@ export default {
       description: "The sheet the rows are moved out of. Accepts a numeric sheet ID (e.g. `1234567890123456`), or a Smartsheet sheet URL, which is resolved to the ID for you. Use **List Sheets** to enumerate sheets, or **Search** to find one by name.",
     },
     rowIds: {
-      type: "string",
-      label: "Row IDs",
-      description:
-        "Comma-separated list of row IDs to move, or a JSON array."
-        + " Example: `1234567890, 9876543210`, `[1234567890, 9876543210]` or `[\"1234567890\", \"9876543210\"]`."
-        + " Use **Get Sheet** to find row IDs.",
+      propDefinition: [
+        smartsheet,
+        "rowIds",
+      ],
     },
     destinationSheetId: {
       propDefinition: [

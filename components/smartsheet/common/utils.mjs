@@ -1,8 +1,7 @@
 import { ConfigurationError } from "@pipedream/platform";
-import { MAX_CONCURRENT_REQUESTS } from "./constants.mjs";
-
-const ROW_ID_TOKEN = /^(?:"([1-9]\d*)"|([1-9]\d*))$/;
-const ROW_IDS_ERROR = "`Row IDs` must be a comma-separated list of positive integer row IDs or a JSON array of them (quoted or unquoted).";
+import {
+  MAX_CONCURRENT_REQUESTS, ROW_ID_TOKEN, ROW_IDS_ERROR,
+} from "./constants.mjs";
 
 // IDs are 16 digits and never converted to numbers, so none can round. The spec types them
 // `number`, but the API accepts strings.

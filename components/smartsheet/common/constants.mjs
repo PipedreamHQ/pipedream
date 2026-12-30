@@ -88,3 +88,7 @@ export const EMAIL_FORMATS = [
 ];
 
 export const MAX_SUMMARY_ROW_IDS = 10;
+
+export const ROW_ID_TOKEN = /^(?:"([1-9]\d*)"|([1-9]\d*))$/;
+
+export const ROW_IDS_ERROR = "`Row IDs` must be a comma-separated list of positive integer row IDs or a JSON array of them (quoted or unquoted).";
