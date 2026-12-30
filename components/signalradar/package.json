@@ -1,0 +1,18 @@
+{
+  "name": "@pipedream/signalradar",
+  "version": "0.0.1",
+  "description": "Pipedream SignalRadar Components",
+  "main": "signalradar.app.mjs",
+  "keywords": [
+    "pipedream",
+    "signalradar"
+  ],
+  "homepage": "https://pipedream.com/apps/signalradar",
+  "author": "AdPulse Labs <ops@adpulselabs.dev> (https://openagentgateway.shop/)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@pipedream/platform": "^3.1.1"
+  }
+}
