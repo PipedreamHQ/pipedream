@@ -4,7 +4,7 @@ export default {
   key: "openai-list-responses-model-id-options",
   name: "List Model Options",
   description: "Retrieves available options for the Model field.",
-  version: "0.0.2",
+  version: "0.1.0",
   type: "action",
   annotations: {
     destructiveHint: false,

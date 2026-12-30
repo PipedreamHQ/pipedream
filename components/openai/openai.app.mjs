@@ -30,7 +30,7 @@ export default {
     },
     responsesModelId: {
       label: "Model",
-      description: "The ID of the vision-capable model to use with the Responses API (e.g. `gpt-6-luna`, `gpt-5`)",
+      description: "The ID of the vision-capable model to use with the Responses API (e.g. `gpt-6-luna`)",
       type: "string",
       async options() {
         return (await this.getResponsesModels({})).map((model) => model.id);
