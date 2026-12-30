@@ -7,6 +7,7 @@ export default {
   description: "Check a document number and/or a name against Peru's five official debarment and sanctions lists. A `no_match` verdict means only that there is no match in those five lists at their stated dates — it is not a general clearance. Possible (unconfirmed) matches are returned separately from confirmed ones. Charges 20 credits. [See the documentation](https://onomark.com/developers/)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -17,7 +18,7 @@ export default {
     document: {
       type: "string",
       label: "Document",
-      description: "Document number (RUC or DNI), digits only or with separators; at least 8 digits. Provide the document and/or the name. Example: `20100994128`",
+      description: "Document number issued in Peru — RUC (from the SUNAT tax registry) or DNI (from the RENIEC civil registry); digits only or with separators, at least 8 digits. Provide the document and/or the name. Example: `20100994128`",
       optional: true,
     },
     name: {
