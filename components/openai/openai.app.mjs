@@ -3,6 +3,7 @@ import constants from "./common/constants.mjs";
 import {
   ASSISTANTS_MODEL_EXCLUDED,
   ASSISTANTS_MODEL_INCLUDE_SUBSTRINGS,
+  DEFAULT_CHAT_MODEL,
   FINE_TUNING_MODEL_OPTIONS, TTS_MODELS,
 } from "./common/models.mjs";
 
@@ -21,21 +22,38 @@ export default {
     },
     chatCompletionModelId: {
       label: "Model",
-      description: "The ID of the model to use for chat completions",
+      description: "The ID of the model to use, e.g. `gpt-6-luna`. Use **List Model Options** to see the models available to the account.",
       type: "string",
       async options() {
         return (await this.getChatCompletionModels({})).map((model) => model.id);
       },
-      default: "gpt-5-mini",
+      default: DEFAULT_CHAT_MODEL,
     },
     responsesModelId: {
       label: "Model",
-      description: "The ID of the vision-capable model to use with the Responses API (e.g. `gpt-4o`, `gpt-4.1`, `gpt-4.1-mini`, `gpt-5`)",
+      description: "The ID of the vision-capable model to use with the Responses API, e.g. `gpt-6-luna`. Use **List Model Options** to see the models available to the account.",
       type: "string",
       async options() {
         return (await this.getChatCompletionModels({})).map((model) => model.id);
       },
-      default: "gpt-4o",
+      default: DEFAULT_CHAT_MODEL,
+    },
+    jsonSchema: {
+      type: "string",
+      label: "JSON Schema",
+      description: "The structure the output must follow, as a JSON object with `name` and `schema`. Required when **Response Format** is `json_schema`, ignored otherwise. Example: `{\"name\":\"person\",\"schema\":{\"type\":\"object\",\"properties\":{\"age\":{\"type\":\"integer\"}},\"required\":[\"age\"],\"additionalProperties\":false}}`. [See the supported schemas](https://platform.openai.com/docs/guides/structured-outputs/supported-schemas).",
+      optional: true,
+    },
+    reasoningEffort: {
+      type: "string",
+      label: "Reasoning Effort",
+      description: "How much the model reasons before it answers. Lower is faster and cheaper, e.g. `low`. Only applies to reasoning models (o-series, GPT-5 and GPT-6), ignored otherwise.",
+      optional: true,
+      options: [
+        "low",
+        "medium",
+        "high",
+      ],
     },
     embeddingsModelId: {
       label: "Model",
@@ -354,7 +372,7 @@ export default {
       });
     },
     isReasoningModel(model) {
-      return model.match(/^o[1-9]/gi)?.length;
+      return model.match(/^(o[1-9]|gpt-[56])/gi)?.length;
     },
     async models({ $ }) {
       const { data: models } = await this._makeRequest({
@@ -367,7 +385,9 @@ export default {
       const models = await this.models({
         $,
       });
-      return models.filter((model) => model.id.match(/4o|o[1-9]|4\.1|gpt-5/gi));
+      // `gpt-6-cyber` doesn't support Chat Completions
+      return models.filter(({ id }) => id.match(/4o|o[1-9]|4\.1|gpt-[56]/gi)
+        && !id.startsWith("gpt-6-cyber"));
     },
     async getCompletionModels({ $ }) {
       const models = await this.models({

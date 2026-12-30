@@ -5,14 +5,14 @@ import constants from "../../common/constants.mjs";
 export default {
   ...common,
   name: "Chat",
-  version: "0.3.6",
+  version: "0.4.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: false,
   },
   key: "openai-chat",
-  description: "The Chat API, using the `gpt-3.5-turbo` or `gpt-4` model. [See the documentation](https://platform.openai.com/docs/api-reference/chat)",
+  description: "Send a message to an OpenAI model with the Chat Completions API and get a reply. Use it for general questions, writing and conversations, optionally with images or earlier messages. To let the model search the web, use **Chat using Web Search**; to answer from uploaded files, use **Chat using File Search**; to call functions, use **Chat using Functions**. The model doesn't remember earlier calls, so pass them in **Prior Message History**. Returns the API response, with the reply in `choices[0].message.content`, plus the full conversation in `original_messages_with_assistant_response`. [See the documentation](https://platform.openai.com/docs/api-reference/chat)",
   type: "action",
   props: {
     openai,
@@ -69,7 +69,7 @@ export default {
     toolTypes: {
       type: "string[]",
       label: "Tool Types",
-      description: "The types of tools to enable on the assistant",
+      description: "The types of tools to enable. Example: `[\"function\"]`. Some GPT-6 models, including GPT-6 Astra and GPT-6.1 Sol, don't support functions in this action. Use **Chat using Functions** for those.",
       options: constants.TOOL_TYPES.filter((toolType) => toolType === "function"),
       optional: true,
       reloadProps: true,
@@ -150,12 +150,18 @@ export default {
   },
   async run({ $ }) {
     const args = await this._getChatArgs();
+    const tools = this._buildTools();
+
+    // GPT-6 Luna supports functions in Chat Completions only with reasoning off
+    if (tools && this.modelId === "gpt-6-luna") {
+      args.reasoning_effort = "none";
+    }
 
     const response = await this.openai.createChatCompletion({
       $,
       data: {
         ...args,
-        tools: this._buildTools(),
+        tools,
       },
     });
 

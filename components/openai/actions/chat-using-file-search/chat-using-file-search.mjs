@@ -5,15 +5,16 @@ import constants from "../../common/constants.mjs";
 export default {
   ...common,
   name: "Chat using File Search",
-  version: "0.0.10",
+  version: "0.1.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: true,
   },
   key: "openai-chat-using-file-search",
-  description: "Chat with your files knowledge base (vector stores). [See the documentation](https://platform.openai.com/docs/guides/tools-file-search)",
+  description: "Ask an OpenAI model a question and have it answer from the files in a vector store. Use it to search or question documents that were already uploaded. The vector store must exist and contain files: use **List Vector Stores** to find one, or **Create Vector Store** and **Create Vector Store File** to set one up. To search the web instead, use **Chat using Web Search**. Returns the API response; the answer is in the `message` item of `output`, after the `file_search_call` item. [See the documentation](https://platform.openai.com/docs/guides/tools-file-search)",
   type: "action",
+  ai: "optimized",
   props: {
     openai,
     alert: {
@@ -32,7 +33,7 @@ export default {
         openai,
         "vectorStoreId",
       ],
-      description: "The identifier of a vector store. Currently supports only one vector store at a time",
+      description: "The ID of the vector store to search, e.g. `vs_abc123`. Use **List Vector Stores** to find it. Only one vector store at a time.",
     },
     input: {
       type: "string",
@@ -61,9 +62,8 @@ export default {
     metadataFiltering: {
       type: "boolean",
       label: "Metadata Filtering",
-      description: "Configure how the search results are filtered based on file metadata",
+      description: "Not needed: set **Filters** directly. Kept so existing workflows keep working. Example: `false`.",
       optional: true,
-      reloadProps: true,
     },
     previousResponseId: {
       type: "string",
@@ -92,7 +92,6 @@ export default {
       ],
       default: "text",
       optional: true,
-      reloadProps: true,
     },
     skipThisStep: {
       type: "boolean",
@@ -101,60 +100,24 @@ export default {
       optional: true,
       default: false,
     },
-  },
-  additionalProps() {
-    const {
-      modelId,
-      metadataFiltering,
-      responseFormat,
-    } = this;
-    const props = {};
-
-    if (this.openai.isReasoningModel(modelId)) {
-      props.reasoningEffort = {
-        type: "string",
-        label: "Reasoning Effort",
-        description: "Constrains effort on reasoning for reasoning models",
-        optional: true,
-        options: [
-          "low",
-          "medium",
-          "high",
-        ],
-      };
-
-      // aparrently not supported yet as of 12/march/2025
-      // props.generateSummary = {
-      //   type: "string",
-      //   label: "Generate Reasoning Summary",
-      //   description: "A summary of the reasoning performed by the model",
-      //   optional: true,
-      //   options: [
-      //     "concise",
-      //     "detailed",
-      //   ],
-      // };
-    }
-
-    // TODO: make this configuration user-friendly
-    // https://platform.openai.com/docs/guides/retrieval?attributes-filter-example=region#attribute-filtering
-    if (metadataFiltering) {
-      props.filters = {
-        type: "object",
-        label: "Filters",
-        description: "Filter the search results based on file metadata. [See the documentation here](https://platform.openai.com/docs/guides/retrieval#attribute-filtering)",
-      };
-    }
-
-    if (responseFormat === constants.CHAT_RESPONSE_FORMAT.JSON_SCHEMA.value) {
-      props.jsonSchema = {
-        type: "string",
-        label: "JSON Schema",
-        description: "Define the schema that the model's output must adhere to. [Generate one here](https://platform.openai.com/docs/guides/structured-outputs/supported-schemas).",
-      };
-    }
-
-    return props;
+    reasoningEffort: {
+      propDefinition: [
+        openai,
+        "reasoningEffort",
+      ],
+    },
+    filters: {
+      type: "object",
+      label: "Filters",
+      description: "Only search files whose metadata matches this filter. Example: `{\"type\":\"eq\",\"key\":\"region\",\"value\":\"us\"}`. [See the documentation](https://platform.openai.com/docs/guides/retrieval#attribute-filtering).",
+      optional: true,
+    },
+    jsonSchema: {
+      propDefinition: [
+        openai,
+        "jsonSchema",
+      ],
+    },
   },
   methods: {
     ...common.methods,

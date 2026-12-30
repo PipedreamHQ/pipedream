@@ -6,15 +6,16 @@ import { WEB_SEARCH_CHAT_MODELS } from "../../common/models.mjs";
 export default {
   ...common,
   name: "Chat using Web Search",
-  version: "0.0.10",
+  version: "0.1.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: true,
   },
   key: "openai-chat-using-web-search",
-  description: "Chat using the web search tool. [See the documentation](https://platform.openai.com/docs/guides/tools-web-search)",
+  description: "Ask an OpenAI model a question and let it search the web before it answers. Use it for current events, prices, or anything newer than the model's training data. To answer from uploaded files, use **Chat using File Search**; for questions that don't need the web, use **Chat**. Set **City**, **Region**, **Country** or **Timezone** to get local results. Returns the API response; the answer and its source links are in the `message` item of `output`, after the `web_search_call` items. [See the documentation](https://platform.openai.com/docs/guides/tools-web-search)",
   type: "action",
+  ai: "optimized",
   props: {
     openai,
     modelId: {
@@ -55,7 +56,7 @@ export default {
     userLocation: {
       type: "string[]",
       label: "User Location",
-      description: "Additional configuration for approximate location parameters for the search",
+      description: "Not needed: set **City**, **Region**, **Country** or **Timezone** directly. Kept so existing workflows keep working. Example: `[\"City\",\"Country\"]`.",
       optional: true,
       options: [
         "City",
@@ -86,7 +87,6 @@ export default {
       ],
       default: "text",
       optional: true,
-      reloadProps: true,
     },
     skipThisStep: {
       type: "boolean",
@@ -95,55 +95,36 @@ export default {
       optional: true,
       default: false,
     },
-  },
-  additionalProps() {
-    const {
-      responseFormat,
-      userLocation,
-    } = this;
-    const props = {};
-
-    if (userLocation?.includes("City")) {
-      props.city = {
-        type: "string",
-        label: "City",
-        description: "Free text input for the city of the user, e.g. `San Francisco`",
-      };
-    }
-
-    if (userLocation?.includes("Region")) {
-      props.region = {
-        type: "string",
-        label: "Region",
-        description: "Free text input for the region of the user, e.g. `California`",
-      };
-    }
-
-    if (userLocation?.includes("Country")) {
-      props.country = {
-        type: "string",
-        label: "Country",
-        description: "The two-letter [ISO country code](https://en.wikipedia.org/wiki/ISO_3166-1) of the user, e.g. `US`",
-      };
-    }
-
-    if (userLocation?.includes("Timezone")) {
-      props.timezone = {
-        type: "string",
-        label: "Timezone",
-        description: "The [IANA timezone](https://timeapi.io/documentation/iana-timezones) of the user, e.g. `America/Los_Angeles`",
-      };
-    }
-
-    if (responseFormat === constants.CHAT_RESPONSE_FORMAT.JSON_SCHEMA.value) {
-      props.jsonSchema = {
-        type: "string",
-        label: "JSON Schema",
-        description: "Define the schema that the model's output must adhere to. [Generate one here](https://platform.openai.com/docs/guides/structured-outputs/supported-schemas).",
-      };
-    }
-
-    return props;
+    city: {
+      type: "string",
+      label: "City",
+      description: "The user's city, e.g. `San Francisco`",
+      optional: true,
+    },
+    region: {
+      type: "string",
+      label: "Region",
+      description: "The user's region or state, e.g. `California`",
+      optional: true,
+    },
+    country: {
+      type: "string",
+      label: "Country",
+      description: "The user's two-letter [ISO country code](https://en.wikipedia.org/wiki/ISO_3166-1), e.g. `US`",
+      optional: true,
+    },
+    timezone: {
+      type: "string",
+      label: "Timezone",
+      description: "The user's [IANA timezone](https://timeapi.io/documentation/iana-timezones), e.g. `America/Los_Angeles`",
+      optional: true,
+    },
+    jsonSchema: {
+      propDefinition: [
+        openai,
+        "jsonSchema",
+      ],
+    },
   },
   methods: {
     ...common.methods,
@@ -162,7 +143,7 @@ export default {
       truncation: this.truncation,
       tools: [
         {
-          type: "web_search_preview",
+          type: "web_search",
           user_location: {
             type: "approximate",
             city: this.city,

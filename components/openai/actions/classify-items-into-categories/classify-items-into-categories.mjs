@@ -3,15 +3,16 @@ import common from "../common/common-helper.mjs";
 export default {
   ...common,
   name: "Classify Items into Categories",
-  version: "0.1.12",
+  version: "0.2.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: true,
   },
   key: "openai-classify-items-into-categories",
-  description: "Classify items into specific categories using the Chat API. [See the documentation](https://platform.openai.com/docs/api-reference/chat)",
+  description: "Sort a list of items into categories you provide, with an OpenAI model. Use it to label tickets, tag feedback, or group names. The model is told to use only the given categories, so include a catch-all such as `Other` if some items may not fit. For labels that need more explanation, use **Chat** instead. Returns `categorizations`, a list of objects with `item` and `category`, plus the prompt in `messages`; `categorizations` is missing if the model didn't return valid JSON. If **N** is above 1, it holds one such list per completion instead, skipping any with invalid JSON, so it can be empty. Example: items=`[\"dog\",\"George Washington\"]`, categories=`[\"people\",\"pets\"]` → `[{\"item\":\"dog\",\"category\":\"pets\"},{\"item\":\"George Washington\",\"category\":\"people\"}]`. [See the documentation](https://platform.openai.com/docs/api-reference/chat)",
   type: "action",
+  ai: "optimized",
   props: {
     ...common.props,
     info: {
@@ -26,12 +27,12 @@ export default {
     },
     items: {
       label: "Items",
-      description: "Items to categorize",
+      description: "The items to categorize, e.g. `[\"dog\",\"George Washington\"]`",
       type: "string[]",
     },
     categories: {
       label: "Categories",
-      description: "Categories to classify items into",
+      description: "The categories to choose from, e.g. `[\"people\",\"pets\"]`",
       type: "string[]",
     },
   },

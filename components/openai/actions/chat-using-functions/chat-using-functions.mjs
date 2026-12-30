@@ -5,15 +5,16 @@ import constants from "../../common/constants.mjs";
 export default {
   ...common,
   name: "Chat using Functions",
-  version: "0.0.11",
+  version: "0.1.0",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
     readOnlyHint: false,
   },
   key: "openai-chat-using-functions",
-  description: "Chat with your models and allow them to invoke functions. Optionally, you can build and invoke workflows as functions. [See the documentation](https://platform.openai.com/docs/guides/function-calling)",
+  description: "Send a message to an OpenAI model that can choose to call functions you define. Use it to turn a request into a structured function call, for example picking the right function and filling in its arguments. This action doesn't run the functions, and it only accepts text input, so it can't send a function's result back to the model. To do that, use a code step that sends a `function_call_output` item with the matching `call_id`. To chat without functions, use **Chat**. Returns the API response; function calls are `function_call` items in `output`, with `name` and `arguments`. [See the documentation](https://platform.openai.com/docs/guides/function-calling)",
   type: "action",
+  ai: "optimized",
   props: {
     openai,
     alert: {
@@ -120,7 +121,6 @@ export default {
       ],
       default: "text",
       optional: true,
-      reloadProps: true,
     },
     skipThisStep: {
       type: "boolean",
@@ -129,49 +129,18 @@ export default {
       optional: true,
       default: false,
     },
-  },
-  additionalProps() {
-    const {
-      modelId,
-      responseFormat,
-    } = this;
-    const props = {};
-
-    if (this.openai.isReasoningModel(modelId)) {
-      props.reasoningEffort = {
-        type: "string",
-        label: "Reasoning Effort",
-        description: "Constrains effort on reasoning for reasoning models",
-        optional: true,
-        options: [
-          "low",
-          "medium",
-          "high",
-        ],
-      };
-
-      // aparrently not supported yet as of 12/march/2025
-      // props.generateSummary = {
-      //   type: "string",
-      //   label: "Generate Reasoning Summary",
-      //   description: "A summary of the reasoning performed by the model",
-      //   optional: true,
-      //   options: [
-      //     "concise",
-      //     "detailed",
-      //   ],
-      // };
-    }
-
-    if (responseFormat === constants.CHAT_RESPONSE_FORMAT.JSON_SCHEMA.value) {
-      props.jsonSchema = {
-        type: "string",
-        label: "JSON Schema",
-        description: "Define the schema that the model's output must adhere to. [Generate one here](https://platform.openai.com/docs/guides/structured-outputs/supported-schemas).",
-      };
-    }
-
-    return props;
+    reasoningEffort: {
+      propDefinition: [
+        openai,
+        "reasoningEffort",
+      ],
+    },
+    jsonSchema: {
+      propDefinition: [
+        openai,
+        "jsonSchema",
+      ],
+    },
   },
   methods: {
     ...common.methods,

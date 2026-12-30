@@ -16,7 +16,7 @@ export default {
     },
     temperature: {
       label: "Temperature",
-      description: "**Optional**. What [sampling temperature](https://towardsdatascience.com/how-to-sample-from-language-models-682bceb97277) to use. Higher values means the model will take more risks. Try 0.9 for more creative applications, and 0 (argmax sampling) for ones with a well-defined answer.",
+      description: "**Optional**. What [sampling temperature](https://towardsdatascience.com/how-to-sample-from-language-models-682bceb97277) to use. Higher values means the model will take more risks. Use a higher value, e.g. `0.9`, for more creative applications, and `0` (argmax sampling) for ones with a well-defined answer. Reasoning models can reject custom values.",
       type: "string",
       optional: true,
     },
@@ -28,13 +28,13 @@ export default {
     },
     n: {
       label: "N",
-      description: "How many completions to generate for each prompt",
+      description: "How many completions to generate for each prompt. Newer models reject this, so leave it empty unless the model supports it. Example: `2`.",
       type: "integer",
       optional: true,
     },
     stop: {
       label: "Stop",
-      description: "Up to 4 sequences where the API will stop generating further tokens. The returned text will not contain the stop sequence.",
+      description: "Up to 4 sequences where the API will stop generating further tokens. The returned text will not contain the stop sequence. Not supported by `gpt-6-luna`. Example: `[\"END\"]`.",
       type: "string[]",
       optional: true,
     },
@@ -79,7 +79,8 @@ export default {
         best_of: this.bestOf,
         user: this.user,
       };
-      if (this.modelId.startsWith("o1") || this.modelId.startsWith("o3") || this.modelId.startsWith("o4")) {
+      // Reasoning models reject `max_tokens`
+      if (/^(o[1-9]|gpt-[56])/.test(this.modelId)) {
         args.max_completion_tokens = this.maxTokens;
       } else {
         args.max_tokens = this.maxTokens;

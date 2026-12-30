@@ -10,7 +10,6 @@ export default {
         openai,
         "chatCompletionModelId",
       ],
-      description: "The ID of the model to use for chat completions",
     },
     ...common.props,
   },
