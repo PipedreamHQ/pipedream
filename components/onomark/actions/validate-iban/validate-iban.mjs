@@ -6,6 +6,7 @@ export default {
   description: "Validate an IBAN's structure (country format and check digits). Charges 1 credit. [See the documentation](https://onomark.com/developers/)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -14,9 +15,10 @@ export default {
   props: {
     onomark,
     iban: {
-      type: "string",
-      label: "IBAN",
-      description: "IBAN, with or without spaces. Example: `DE89 3704 0044 0532 0130 00`",
+      propDefinition: [
+        onomark,
+        "iban",
+      ],
     },
   },
   async run({ $ }) {
