@@ -2,6 +2,8 @@
 
 Confirm that you received the result of a charged call, by its `usage_id`. Free of charge and idempotent: confirming an already-confirmed delivery returns `already: true` and changes nothing.
 
+The action returns the API's flat confirmation response — `usage_id`, `delivery_status` and `already` — with no wrapping envelope.
+
 Confirming closes the delivery loop of the ONOMARK delivery protocol: unconfirmed results stay listed as pending for the account, and the stored result remains recoverable for 7 days either way.
 
 # Example Use Cases
@@ -11,7 +13,7 @@ Confirming closes the delivery loop of the ONOMARK delivery protocol: unconfirme
 
 # Getting Started
 
-Enter the **Usage ID** from the original call's response envelope.
+Enter the **Usage ID** returned by the original call.
 
 # Troubleshooting
 
