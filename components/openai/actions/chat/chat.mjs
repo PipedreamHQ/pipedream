@@ -12,7 +12,7 @@ export default {
     readOnlyHint: false,
   },
   key: "openai-chat",
-  description: "Send a message to an OpenAI model with the Chat Completions API and receive a response. [See the documentation](https://platform.openai.com/docs/api-reference/chat)",
+  description: "Send a message to an OpenAI model with the Chat Completions API and get a reply. Use it for general questions, writing and conversations, optionally with images or earlier messages. To let the model search the web, use **Chat using Web Search**; to answer from uploaded files, use **Chat using File Search**; to call functions, use **Chat using Functions**. The model doesn't remember earlier calls, so pass them in **Prior Message History**. Returns the API response, with the reply in `choices[0].message.content`, plus the full conversation in `original_messages_with_assistant_response`. [See the documentation](https://platform.openai.com/docs/api-reference/chat)",
   type: "action",
   props: {
     openai,

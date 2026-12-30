@@ -1,3 +1,4 @@
+import { ConfigurationError } from "@pipedream/platform";
 import openai from "../../openai.app.mjs";
 import common from "../common/common.mjs";
 import constants from "../../common/constants.mjs";
@@ -16,12 +17,12 @@ export default {
     openWorldHint: true,
     readOnlyHint: false,
   },
-  description: "Send a chat via the Responses API, mixing built-in tools and MCP server tools. [See the documentation](https://platform.openai.com/docs/guides/tools?api-mode=responses).",
+  description: "Send a message to an OpenAI model with the Responses API, optionally with built-in tools and remote MCP servers. Use it when one request needs several tools, or an MCP server. For a single tool, **Chat using Web Search**, **Chat using File Search** and **Chat using Functions** have more settings. To continue a conversation, pass the `id` of the last response as **Previous Response ID**. Returns the API response; the reply is in the `message` item of `output`, which can come after reasoning and tool items. [See the documentation](https://platform.openai.com/docs/guides/tools?api-mode=responses)",
   type: "action",
+  ai: "optimized",
   props: {
     openai,
     modelId: {
-      description: "Model used to generate the response",
       propDefinition: [
         openai,
         "chatCompletionModelId",
@@ -69,7 +70,6 @@ export default {
       ],
       default: "text",
       optional: true,
-      reloadProps: true,
     },
     builtInTools: {
       type: "string[]",
@@ -94,26 +94,21 @@ export default {
     otherTools: {
       type: "string[]",
       label: "Other Tools",
-      description: "Other tools to include in the chat. [See the documentation](https://platform.openai.com/docs/guides/tools-remote-mcp). Example: `{ type: \"mcp\", server_label: \"gmail\", server_url: \"https://remote.mcp.pipedream.net\", headers: {}, require_approval: \"never\" }`",
+      description: "Other tools to include in the chat. [See the documentation](https://platform.openai.com/docs/guides/tools-remote-mcp). Each entry is a JSON object. Example: `{\"type\":\"mcp\",\"server_label\":\"gmail\",\"server_url\":\"https://remote.mcp.pipedream.net\",\"require_approval\":\"never\"}`",
       optional: true,
     },
-  },
-  additionalProps() {
-    if (this.responseFormat === constants.CHAT_RESPONSE_FORMAT.JSON_SCHEMA.value) {
-      return {
-        schemaName: {
-          type: "string",
-          label: "Name",
-          description: "The name of the schema.",
-        },
-        schema: {
-          type: "string",
-          label: "JSON Schema",
-          description: "Define the schema that the model's output must adhere to. The model must support [Structured Outputs](https://platform.openai.com/docs/guides/structured-outputs).",
-        },
-      };
-    }
-    return {};
+    schemaName: {
+      type: "string",
+      label: "Schema Name",
+      description: "The name of the schema, e.g. `person`. Required when **Response Format** is `json_schema`, ignored otherwise.",
+      optional: true,
+    },
+    schema: {
+      type: "string",
+      label: "JSON Schema",
+      description: "The JSON schema the output must follow. Required when **Response Format** is `json_schema`, ignored otherwise. Example: `{\"type\":\"object\",\"properties\":{\"age\":{\"type\":\"integer\"}},\"required\":[\"age\"],\"additionalProperties\":false}`. [See the supported schemas](https://platform.openai.com/docs/guides/structured-outputs/supported-schemas).",
+      optional: true,
+    },
   },
   async run({ $ }) {
     const {
@@ -128,6 +123,11 @@ export default {
       schemaName,
       schema,
     } = this;
+
+    if (responseFormat === constants.CHAT_RESPONSE_FORMAT.JSON_SCHEMA.value
+      && !(schemaName && schema)) {
+      throw new ConfigurationError("**Schema Name** and **JSON Schema** are required when **Response Format** is `json_schema`.");
+    }
 
     const tools = builtInTools.map((tool) => ({
       type: tool,

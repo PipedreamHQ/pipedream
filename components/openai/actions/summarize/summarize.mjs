@@ -11,18 +11,19 @@ export default {
     readOnlyHint: true,
   },
   key: "openai-summarize",
-  description: "Summarizes text using the Chat API. [See the documentation](https://platform.openai.com/docs/api-reference/chat)",
+  description: "Summarize a piece of text with an OpenAI model. Use it to shorten articles, emails, transcripts or notes. Set **Summary Length** to control the size: a word, sentence, paragraph or page. To ask questions about the text or give your own instructions, use **Chat** instead. Returns the summary in `summary`, plus the prompt in `messages`. Example: text=`<a long article>`, length=`sentence` → `summary`: one sentence. [See the documentation](https://platform.openai.com/docs/api-reference/chat)",
   type: "action",
+  ai: "optimized",
   props: {
     ...common.props,
     text: {
       label: "Text",
-      description: "The text to summarize",
+      description: "The full text to summarize. Pass the text itself, not a URL or file path.",
       type: "string",
     },
     length: {
       label: "Summary Length",
-      description: "The length of the summary",
+      description: "How long the summary should be. Leave empty to let the model decide.",
       type: "string",
       optional: true,
       options: constants.SUMMARIZE_LENGTH,

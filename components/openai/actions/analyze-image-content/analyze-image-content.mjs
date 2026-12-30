@@ -1,13 +1,11 @@
 import openai from "../../openai.app.mjs";
-import common from "../common/common-assistants.mjs";
 import FormData from "form-data";
 import { getFileStreamAndMetadata } from "@pipedream/platform";
 
 export default {
-  ...common,
   key: "openai-analyze-image-content",
   name: "Analyze Image Content",
-  description: "Send a message or question about an image and receive a response. [See the documentation](https://developers.openai.com/api/reference/resources/responses/methods/create)",
+  description: "Ask a question about an image and get a text answer from an OpenAI vision model. Use it to describe an image, read text in it, or answer questions about what it shows. Provide the image as **File URL**, **File Path** or **File ID**; without one, the model only sees the message. To create an image, use **Create Image (Dall-E)** instead. Returns the answer in `response`, plus the full API response in `run` and the conversation in `messages`. Example: message=`What animal is this?`, fileUrl=`https://example.com/cat.jpg` → `response`: `A cat.` [See the documentation](https://developers.openai.com/api/reference/resources/responses/methods/create)",
   version: "1.3.0",
   annotations: {
     destructiveHint: false,
@@ -15,6 +13,7 @@ export default {
     readOnlyHint: false,
   },
   type: "action",
+  ai: "optimized",
   props: {
     openai,
     modelId: {
@@ -26,7 +25,7 @@ export default {
     message: {
       type: "string",
       label: "Message",
-      description: "The message or question to send",
+      description: "The question or instruction about the image, e.g. `What text is on this sign?`",
     },
     imageFileId: {
       propDefinition: [
@@ -36,6 +35,7 @@ export default {
           purpose: "vision",
         }),
       ],
+      description: "The ID of an image already uploaded to OpenAI, e.g. `file-abc123`. Use **List Files** to find it.",
       optional: true,
     },
     filePath: {
