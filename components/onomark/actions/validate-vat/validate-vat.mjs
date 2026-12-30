@@ -6,6 +6,7 @@ export default {
   description: "Validate an EU VAT number. Charges 1 credit. [See the documentation](https://onomark.com/developers/)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -13,32 +14,34 @@ export default {
   },
   props: {
     onomark,
-    countryCode: {
-      type: "string",
-      label: "Country Code",
-      description: "EU member state code of the VAT number. Example: `IE`",
+    vatCountryCode: {
+      propDefinition: [
+        onomark,
+        "vatCountryCode",
+      ],
     },
     vatNumber: {
-      type: "string",
-      label: "VAT Number",
-      description: "The VAT number without the country prefix. Example: `6388047V`",
+      propDefinition: [
+        onomark,
+        "vatNumber",
+      ],
     },
     requesterCountryCode: {
-      type: "string",
-      label: "Requester Country Code",
-      description: "Optional. Your own country code. Provide together with your VAT number to receive the official consultation number. Example: `ES`",
-      optional: true,
+      propDefinition: [
+        onomark,
+        "requesterCountryCode",
+      ],
     },
     requesterVatNumber: {
-      type: "string",
-      label: "Requester VAT Number",
-      description: "Optional. Your own VAT number. It must be a real VAT number: the EU VIES service rejects fictitious requester numbers",
-      optional: true,
+      propDefinition: [
+        onomark,
+        "requesterVatNumber",
+      ],
     },
   },
   async run({ $ }) {
     const data = {
-      country_code: this.countryCode,
+      country_code: this.vatCountryCode,
       vat_number: this.vatNumber,
     };
     if (this.requesterCountryCode) {
@@ -51,7 +54,7 @@ export default {
       $,
       data,
     });
-    $.export("$summary", `Successfully validated VAT ${this.countryCode}${this.vatNumber} — valid: ${response.data?.valid ?? "unknown"}; ${response.credits_charged} credit charged, balance ${response.balance_after}`);
+    $.export("$summary", `Successfully validated VAT ${this.vatCountryCode}${this.vatNumber} — valid: ${response.data?.valid ?? "unknown"}; ${response.credits_charged} credit charged, balance ${response.balance_after}`);
     return response;
   },
 };
