@@ -12,7 +12,7 @@ export default {
     countries: {
       type: "string[]",
       label: "Countries",
-      description: "Registers to search. The US and EU registers are queried live; Canada, Singapore, Brazil, Chile, Colombia, Peru and Ecuador are answered from ONOMARK's own register databases, each with its own coverage note in the response. One charge per call, however many registers you pick",
+      description: "Registers to search. The US and EU registers are queried live; Canada, Singapore, Brazil, Chile, Colombia, Peru and Ecuador are answered from ONOMARK's own register databases, each with its own coverage note in the response. One charge per call, however many registers you pick. Example: `['US', 'EU']`",
       options: [
         {
           label: "Brazil",
@@ -56,15 +56,54 @@ export default {
         "CA",
       ],
     },
+    limit: {
+      type: "integer",
+      label: "Limit",
+      description: "Maximum results to return. Example: `10`",
+      optional: true,
+      default: 10,
+    },
+    vatCountryCode: {
+      type: "string",
+      label: "VAT Country Code",
+      description: "EU member state code of the VAT number to check. Example: `IE`",
+    },
+    vatNumber: {
+      type: "string",
+      label: "VAT Number",
+      description: "The VAT number without the country prefix. Example: `6388047V`",
+    },
+    requesterCountryCode: {
+      type: "string",
+      label: "Requester Country Code",
+      description: "Optional. Your own EU member state code. Provide it together with your requester VAT number to receive the official consultation number. Example: `ES`",
+      optional: true,
+    },
+    requesterVatNumber: {
+      type: "string",
+      label: "Requester VAT Number",
+      description: "Optional. Your own VAT number. It is only used when the Requester Country Code is also provided: VIES ignores a requester number without its country code, and rejects fictitious requester numbers. Example: `B87654321`",
+      optional: true,
+    },
+    iban: {
+      type: "string",
+      label: "IBAN",
+      description: "IBAN, with or without spaces. Example: `DE89 3704 0044 0532 0130 00`",
+    },
+    email: {
+      type: "string",
+      label: "Email",
+      description: "Email address to check. Mailbox existence is never claimed. Example: `someone@example.com`",
+    },
     usageId: {
       type: "string",
       label: "Usage ID",
-      description: "The `usage_id` of one of your own calls, as returned in that call's response envelope. Example: `3f8a1c2e-9b4d-4e5f-a6b7-c8d9e0f1a2b3`",
+      description: "The `usage_id` of one of your own calls, as returned by that call. It is the key used by the **Recover Result** and **Confirm Delivery** actions. Example: `3f8a1c2e-9b4d-4e5f-a6b7-c8d9e0f1a2b3`",
     },
   },
   methods: {
     _baseUrl() {
-      return "https://nqnqpbusjrsartwjfznu.supabase.co/functions/v1/onomark-gateway";
+      return "https://vfhudshifrwdnjgppvpq.supabase.co/functions/v1/onomark-api-gateway";
     },
     _headers() {
       return {
@@ -145,7 +184,7 @@ export default {
     /**
      * Start a trademark logo check (US or EU). The call charges 200 credits,
      * queues the comparison and answers with a `usage_id`; the full result is
-     * collected with `recoverResult`.
+     * collected with the **Recover Result** action.
      * @param {Object} opts - The request options
      * @param {Object} [opts.$] - The Pipedream step object
      * @param {Object} opts.data - Logo check body: `name`, `country` (`US` or
@@ -153,7 +192,7 @@ export default {
      * @returns {Promise<Object>} The API envelope with the `usage_id` of the
      * queued check
      */
-    async logoCheck({
+    async checkLogo({
       $,
       data,
     }) {
@@ -211,7 +250,8 @@ export default {
      * @param {Object} opts - The request options
      * @param {Object} [opts.$] - The Pipedream step object
      * @param {string} opts.usageId - The `usage_id` of the call to confirm
-     * @returns {Promise<Object>} The API envelope with the delivery status
+     * @returns {Promise<Object>} The flat confirmation response: `usage_id`,
+     * `delivery_status` and `already` — there is no wrapping envelope
      */
     async confirmDelivery({
       $,
@@ -295,7 +335,7 @@ export default {
      * `country_code` and `vat_number`), `iban` and `email`
      * @returns {Promise<Object>} The API envelope with the combined results
      */
-    async smeBundle({
+    async runSmeCheck({
       $,
       data,
     }) {
