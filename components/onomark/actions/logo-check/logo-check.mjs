@@ -1,4 +1,5 @@
 import onomark from "../../onomark.app.mjs";
+import { sleep } from "../../common/utils.mjs";
 
 // Logo checks are delivered asynchronously: the API charges 200 credits,
 // queues the comparison and answers with a usage_id. The stored result is
@@ -8,16 +9,13 @@ import onomark from "../../onomark.app.mjs";
 const POLL_INTERVAL_MS = 20000;
 const MAX_WAIT_MS = 15 * 60 * 1000;
 
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 export default {
   key: "onomark-logo-check",
   name: "Logo Check",
-  description: "Compare a name and a logo against the trademark register of the US or the EU. Only these two registers are checked, because official logo images are retrieved and compared only where a verified official logo source exists; any other market is rejected before charging. The check runs asynchronously: this action charges 200 credits, waits for the comparison (about a minute, up to 15 minutes) and returns the full result. If the check cannot be completed, the charge is refunded in full automatically. If your workflow times out first, the result stays stored for 7 days under the exported `usage_id` — fetch it with the Recover Result action. [See the documentation](https://onomark.com/developers/)",
+  description: "Compare a name and a logo against the trademark register of the US or the EU. Only these two registers are checked, because official logo images are retrieved and compared only where a verified official logo source exists; any other market is rejected before charging. The check runs asynchronously: this action charges 200 credits, waits for the comparison (about a minute, up to 15 minutes) and returns the full result. If the check cannot be completed, the charge is refunded in full automatically. If your workflow times out first, the result stays stored for 7 days under the exported `usage_id` — fetch it with the **Recover Result** action. [See the documentation](https://onomark.com/developers/)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -52,11 +50,11 @@ export default {
     logo: {
       type: "string",
       label: "Logo (Base64)",
-      description: "Your logo as a base64 PNG, JPEG or WebP image (a `data:` prefix is accepted), at most about 1 MB. It is kept only while the check runs and is deleted the moment it finishes",
+      description: "Your logo as a base64 PNG, JPEG or WebP image (a `data:` prefix is accepted), at most about 1 MB. Example: a PNG whose base64 starts `iVBORw0KGgoAAAANSUhEUg`. It is kept only while the check runs and is deleted the moment it finishes",
     },
   },
   async run({ $ }) {
-    const response = await this.onomark.logoCheck({
+    const response = await this.onomark.checkLogo({
       $,
       data: {
         name: this.name,
