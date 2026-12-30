@@ -6,6 +6,7 @@ export default {
   description: "Fetch the complete stored result of a charged call by its `usage_id` — for example a logo check that finished after your workflow timed out. Free of charge, as many times as needed within the 7-day retention. [See the documentation](https://onomark.com/developers/)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
