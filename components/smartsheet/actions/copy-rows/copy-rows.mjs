@@ -8,7 +8,7 @@ export default {
   description:
     "Copy rows from one sheet to another. The rows stay in the source sheet and are duplicated in the destination. Cell values and formatting always come across; attachments and comments only if you ask for them via Include. Columns the destination sheet is missing are created automatically, so it does not have to match the source first. Returns `rowMappings` pairing each source row ID with its new ID in the destination. To move rows instead, removing them from the source, use **Move Rows**."
     + " [See the documentation](https://developers.smartsheet.com/api/smartsheet/openapi/rows/copy-rows)",
-  version: "0.1.2",
+  version: "0.1.3",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -27,12 +27,10 @@ export default {
       description: "The sheet the rows are copied from. Accepts a numeric sheet ID (e.g. `1234567890123456`), or a Smartsheet sheet URL, which is resolved to the ID for you. Use **List Sheets** to enumerate sheets, or **Search** to find one by name.",
     },
     rowIds: {
-      type: "string",
-      label: "Row IDs",
-      description:
-        "Comma-separated list of row IDs to copy, or a JSON array."
-        + " Example: `1234567890, 9876543210` or `[1234567890, 9876543210]`."
-        + " Use **Get Sheet** to find row IDs.",
+      propDefinition: [
+        smartsheet,
+        "rowIds",
+      ],
     },
     destinationSheetId: {
       propDefinition: [

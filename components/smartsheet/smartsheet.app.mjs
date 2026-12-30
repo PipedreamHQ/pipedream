@@ -55,6 +55,14 @@ export default {
       label: "Row ID",
       description: "The numeric ID of the row (e.g. `9876543210123456`). Use **Get Sheet** or **Search** to find row IDs — a row's position number in the UI is not its ID.",
     },
+    rowIds: {
+      type: "string",
+      label: "Row IDs",
+      description:
+        "Comma-separated list of row IDs, or a JSON array."
+        + " Example: `1234567890, 9876543210`, `[1234567890, 9876543210]` or `[\"1234567890\", \"9876543210\"]`."
+        + " Use **Get Sheet** to find row IDs.",
+    },
     commentId: {
       type: "string",
       label: "Comment ID",
