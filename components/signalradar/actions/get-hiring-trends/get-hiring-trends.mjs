@@ -24,7 +24,7 @@ export default {
     company: {
       type: "string",
       label: "Company Name or Slug",
-      description: "Optional company name or ATS board slug to filter trends.",
+      description: "Optional company name or ATS board slug to filter trends. Example: `stripe`.",
       optional: true,
     },
     ats: {

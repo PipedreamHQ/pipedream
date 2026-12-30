@@ -42,7 +42,7 @@ export default {
     engines: {
       type: "string[]",
       label: "Engines",
-      description: "Optional subset of enrichment engines to execute.",
+      description: "Optional subset of enrichment engines to execute. Example: `[\"ats\", \"sec\"]`.",
       options: [
         "ats",
         "adpulse",
