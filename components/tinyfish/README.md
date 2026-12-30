@@ -15,7 +15,7 @@ TinyFish gives workflows and AI agents live access to the web through three APIs
 # Example Use Cases
 
 - **Research a topic**: Use **Search** to find relevant pages, then **Fetch Pages** to read the top results as markdown and send them to an AI step.
-- **Monitor a page**: Use **Fetch Pages** on a schedule to read a pricing or changelog page, then compare it with the previous result.
+- **Monitor a page**: Use **Fetch Pages** on a schedule to read a pricing or changelog page, then compare it with the previous result. Turn on **Prefer Live Fetch** so each check reads the current page instead of a cached copy.
 - **Automate a site**: Use **Run Web Agent** to start a task such as extracting product details, then use **Get Run** to check the status and read the result.
 
 # Troubleshooting

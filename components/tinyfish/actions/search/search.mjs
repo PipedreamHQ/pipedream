@@ -76,7 +76,7 @@ export default {
     recencyMinutes: {
       type: "integer",
       label: "Recency (Minutes)",
-      description: "Only return results from the last N minutes, from `1` to `5256000`, e.g. `1440` for the last day. Cannot be combined with After Date or Before Date.",
+      description: "Only return results from the last N minutes, from `1` to `5256000`, e.g. `1440` for the last day. Cannot be combined with After Date or Before Date. Not supported for research papers.",
       min: 1,
       max: 5256000,
       optional: true,
