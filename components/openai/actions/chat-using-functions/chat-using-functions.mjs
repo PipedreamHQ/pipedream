@@ -12,7 +12,7 @@ export default {
     readOnlyHint: false,
   },
   key: "openai-chat-using-functions",
-  description: "Send a message to an OpenAI model that can choose to call functions you define. Use it to turn a request into a structured function call, for example picking the right function and filling in its arguments. This action doesn't run the functions: run them yourself, then send the result in a new message with **Previous Response ID**. To chat without functions, use **Chat**. Returns the API response; function calls are `function_call` items in `output`, with `name` and `arguments`. [See the documentation](https://platform.openai.com/docs/guides/function-calling)",
+  description: "Send a message to an OpenAI model that can choose to call functions you define. Use it to turn a request into a structured function call, for example picking the right function and filling in its arguments. This action doesn't run the functions, and it only accepts text input, so it can't send a function's result back to the model. To do that, use a code step that sends a `function_call_output` item with the matching `call_id`. To chat without functions, use **Chat**. Returns the API response; function calls are `function_call` items in `output`, with `name` and `arguments`. [See the documentation](https://platform.openai.com/docs/guides/function-calling)",
   type: "action",
   ai: "optimized",
   props: {

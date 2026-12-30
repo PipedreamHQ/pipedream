@@ -47,7 +47,7 @@ export default {
     reasoningEffort: {
       type: "string",
       label: "Reasoning Effort",
-      description: "How much the model reasons before it answers. Lower is faster and cheaper. Only applies to reasoning models (o-series, GPT-5 and GPT-6), ignored otherwise.",
+      description: "How much the model reasons before it answers. Lower is faster and cheaper, e.g. `low`. Only applies to reasoning models (o-series, GPT-5 and GPT-6), ignored otherwise.",
       optional: true,
       options: [
         "low",

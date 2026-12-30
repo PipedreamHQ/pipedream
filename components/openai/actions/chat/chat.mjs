@@ -69,7 +69,7 @@ export default {
     toolTypes: {
       type: "string[]",
       label: "Tool Types",
-      description: "The types of tools to enable on the assistant",
+      description: "The types of tools to enable. Example: `[\"function\"]`. Some GPT-6 models, including GPT-6 Astra and GPT-6.1 Sol, don't support functions in this action. Use **Chat using Functions** for those.",
       options: constants.TOOL_TYPES.filter((toolType) => toolType === "function"),
       optional: true,
       reloadProps: true,

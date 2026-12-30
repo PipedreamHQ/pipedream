@@ -56,7 +56,7 @@ export default {
     userLocation: {
       type: "string[]",
       label: "User Location",
-      description: "Not needed: set **City**, **Region**, **Country** or **Timezone** directly. Kept so existing workflows keep working.",
+      description: "Not needed: set **City**, **Region**, **Country** or **Timezone** directly. Kept so existing workflows keep working. Example: `[\"City\",\"Country\"]`.",
       optional: true,
       options: [
         "City",

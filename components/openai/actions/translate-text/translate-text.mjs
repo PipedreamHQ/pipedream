@@ -16,14 +16,14 @@ export default {
     readOnlyHint: true,
   },
   key: "openai-translate-text",
-  description: "Translate text from one language to another with an OpenAI model. Use it when the source and target languages are both known. To translate with extra instructions, such as tone or terms to keep, use **Chat** instead. This action takes text only: for audio, run **Create Transcription** first. Returns the translation in `translation`, plus `source_lang`, `target_lang` and the prompt in `messages`. Example: text=`Good morning`, sourceLang=`en`, targetLang=`es` → `translation`: `Buenos días`. [See the documentation](https://platform.openai.com/docs/api-reference/chat)",
+  description: "Translate text from one language to another with an OpenAI model. Use it when the source and target languages are both known. To translate with extra instructions, such as tone or terms to keep, use **Chat** instead. This action takes text only: for audio, run **Create Transcription** first. Returns the translation in `translation` (or a list in `translations` if **N** is above 1), plus `source_lang`, `target_lang` and the prompt in `messages`. Example: text=`Good morning`, sourceLang=`en`, targetLang=`es` → `translation`: `Buenos días`. [See the documentation](https://platform.openai.com/docs/api-reference/chat)",
   type: "action",
   ai: "optimized",
   props: {
     ...common.props,
     text: {
       label: "Text",
-      description: "The text to translate. Pass the text itself, not a URL or file path.",
+      description: "The text to translate. Pass the text itself, not a URL or file path. Example: `Good morning`.",
       type: "string",
     },
     sourceLang: {
