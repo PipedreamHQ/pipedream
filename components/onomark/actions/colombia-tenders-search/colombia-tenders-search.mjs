@@ -7,6 +7,7 @@ export default {
   description: "Search Colombian public procurement processes by keyword, category and/or department. The source publishes with a lag of about 4 days and every answer states its `data_as_of`; deadlines the source does not publish are returned as `null`, never invented. Charges 20 credits. [See the documentation](https://onomark.com/developers/)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -23,7 +24,7 @@ export default {
     category: {
       type: "string",
       label: "Category",
-      description: "Plain-language category group. At least one of keyword, category or region is required",
+      description: "Plain-language category group. At least one of keyword, category or region is required. Example: `salud`",
       optional: true,
       options: [
         {
@@ -107,11 +108,11 @@ export default {
       optional: true,
     },
     limit: {
-      type: "integer",
-      label: "Limit",
-      description: "Maximum processes to return (1-20)",
-      optional: true,
-      default: 10,
+      propDefinition: [
+        onomark,
+        "limit",
+      ],
+      description: "Maximum processes to return (1-20). Example: `10`",
       min: 1,
       max: 20,
     },
