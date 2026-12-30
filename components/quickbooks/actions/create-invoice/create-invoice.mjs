@@ -13,7 +13,7 @@ export default {
   name: "Create Invoice",
   description: "Creates a QuickBooks invoice for an existing customer with one or more line items, and returns the created Invoice resource (`Invoice.Id`, `DocNumber`, `TotalAmt`, `SyncToken`, `Line[]`)."
     + " Use **List Customer Reference Options** or **Search Customers** to get `customerRefValue`, and **List Currency Code Options** for `currencyRefValue`."
-    + " To change an existing invoice use **Update Invoice** or **Sparse Update Invoice**; to email one use **Send Invoice**; to cancel one use **Void Invoice**; for a quote use **Create Estimate**."
+    + " To change an existing invoice use **Update Invoice** or **Sparse Update Invoice**; to email one use **Send Invoice**; to cancel one use **Void Invoice**; for a quote use **Create Estimate**; for a sale already paid in full use **Create Sales Receipt**."
     + " Omit `currencyRefValue` to use the customer's own currency. Each line item's `DetailType` must be `SalesItemLineDetail`, `GroupLineDetail` or `DescriptionOnly`."
     + " Example: customerRefValue=`165`, txnDate=`2026-12-30`, lineItems=[`{\"DetailType\":\"SalesItemLineDetail\",\"Amount\":250,\"SalesItemLineDetail\":{\"ItemRef\":{\"value\":\"1\"},\"Qty\":1,\"UnitPrice\":250}}`] → the new invoice with its Id and total."
     + " [See the documentation](https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/invoice#create-an-invoice)",
@@ -52,7 +52,7 @@ export default {
     billEmail: {
       type: "string",
       label: "Bill Email",
-      description: "Email address where the invoice should be sent, e.g. `billing@example.com`.",
+      description: "Billing email address to save on the invoice, e.g. `billing@example.com`. This does not send the invoice; use **Send Invoice** after creating it.",
       optional: true,
     },
     dueDate: {
@@ -112,7 +112,7 @@ export default {
     taxCodeId: {
       type: "string",
       label: "Tax Code ID",
-      description: "ID of the tax code to apply to the line items. Use **List Tax Code ID Options** to get it, e.g. `5`.",
+      description: "ID of the sales tax code for the whole invoice, e.g. `5`. US QuickBooks companies only. Use **List Tax Code ID Options** to get it, and also set `\"TaxCodeRef\":{\"value\":\"TAX\"}` inside `SalesItemLineDetail` on each taxable line in `lineItems`. For non-US companies, omit this and set each line's `TaxCodeRef` to a tax code ID instead, e.g. `\"TaxCodeRef\":{\"value\":\"5\"}`.",
       optional: true,
     },
   },
@@ -175,7 +175,7 @@ export default {
     });
 
     if (!response?.Invoice?.Id) {
-      throw new ConfigurationError(`QuickBooks did not return an invoice ID, so the invoice may not have been created. Response: ${JSON.stringify(response?.Fault ?? response)}`);
+      throw new Error(`QuickBooks did not return an invoice ID, so the invoice may not have been created. Response: ${JSON.stringify(response?.Fault ?? response)}`);
     }
 
     $.export("$summary", `Successfully created invoice with ID ${response.Invoice.Id}`);
