@@ -6,6 +6,7 @@ export default {
   description: "Check an email address's format and mail server. Mailbox existence is never claimed. Charges 1 credit. [See the documentation](https://onomark.com/developers/)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -14,9 +15,10 @@ export default {
   props: {
     onomark,
     email: {
-      type: "string",
-      label: "Email",
-      description: "Email address to check. Example: `someone@example.com`",
+      propDefinition: [
+        onomark,
+        "email",
+      ],
     },
   },
   async run({ $ }) {
