@@ -1,5 +1,6 @@
 import { ConfigurationError } from "@pipedream/platform";
 import app from "../../tiktok_ads_manager.app.mjs";
+import { generateRequestId } from "../../common/utils.mjs";
 
 export default {
   key: "tiktok_ads_manager-create-smart-plus-ad-group",
@@ -10,7 +11,7 @@ export default {
     + " Match `promotion_type` to the campaign objective: `WEBSITE` for website sales, `APP_ANDROID` or `APP_IOS` for app installs (needs `app_id`), `LEAD_GENERATION` for leads."
     + " `CONVERT` needs `pixel_id` and an `optimization_event`. Ask the user for app and pixel IDs from TikTok Ads Manager."
     + " Get location IDs from **List Locations**. Next, call **Create Smart+ Ad**."
-    + " [See the documentation](https://business-api.tiktok.com/portal/docs/marketing-api/v1.3)",
+    + " [See the documentation](https://business-api.tiktok.com/portal/docs/create-an-upgraded-smart-ad-group/v1.3)",
   version: "0.0.1",
   type: "action",
   ai: "optimized",
@@ -28,19 +29,23 @@ export default {
       ],
     },
     campaignId: {
-      type: "string",
-      label: "Campaign ID",
-      description: "Smart+ campaign ID returned by **Create Smart+ Campaign**.",
+      propDefinition: [
+        app,
+        "campaignId",
+      ],
+      description: "Smart+ campaign ID returned by **Create Smart+ Campaign**. Example: `1886124853246065`.",
     },
     adgroupName: {
-      type: "string",
-      label: "Ad Group Name",
-      description: "Up to 512 characters, no emoji.",
+      propDefinition: [
+        app,
+        "adgroupName",
+      ],
+      description: "Up to 512 characters, no emoji. Example: `US prospecting`.",
     },
     promotionType: {
       type: "string",
       label: "Promotion Type",
-      description: "Where people convert.",
+      description: "Where people convert. Example: `WEBSITE`.",
       options: [
         "WEBSITE",
         "APP_ANDROID",
@@ -51,7 +56,7 @@ export default {
     promotionTargetType: {
       type: "string",
       label: "Lead Destination",
-      description: "Lead generation only: `INSTANT_PAGE` (TikTok Instant Form) or `EXTERNAL_WEBSITE`.",
+      description: "Lead generation only: `INSTANT_PAGE` (TikTok Instant Form) or `EXTERNAL_WEBSITE`. Example: `INSTANT_PAGE`.",
       options: [
         "INSTANT_PAGE",
         "EXTERNAL_WEBSITE",
@@ -59,9 +64,11 @@ export default {
       optional: true,
     },
     optimizationGoal: {
-      type: "string",
-      label: "Optimization Goal",
-      description: "Result to optimize for. `CONVERT` for website conversions, `INSTALL` for app installs, `LEAD_GENERATION` for instant forms.",
+      propDefinition: [
+        app,
+        "optimizationGoal",
+      ],
+      description: "Result to optimize for. `CONVERT` for website conversions, `INSTALL` for app installs, `LEAD_GENERATION` for instant forms. Example: `CLICK`.",
       options: [
         "CLICK",
         "CONVERT",
@@ -72,42 +79,50 @@ export default {
       ],
     },
     locationIds: {
-      type: "string[]",
-      label: "Location IDs",
-      description: "Target location IDs from **List Locations**. Example: `6252001` (United States).",
+      propDefinition: [
+        app,
+        "locationIds",
+      ],
     },
     scheduleStartTime: {
-      type: "string",
+      propDefinition: [
+        app,
+        "scheduleStartTime",
+      ],
       label: "Start Time",
-      description: "UTC, format `YYYY-MM-DD HH:MM:SS`.",
+      description: "UTC, format `YYYY-MM-DD HH:MM:SS`. Example: `2027-02-01 00:00:00`.",
     },
     scheduleEndTime: {
-      type: "string",
+      propDefinition: [
+        app,
+        "scheduleEndTime",
+      ],
       label: "End Time",
-      description: "UTC, same format. Omit to run continuously (only with a dynamic daily budget).",
+      description: "UTC, same format. Omit to run continuously (only with a dynamic daily budget). Example: `2027-02-28 23:59:59`.",
       optional: true,
     },
     bidType: {
-      type: "string",
-      label: "Bid Type",
-      description: "`BID_TYPE_NO_BID` (default) maximizes delivery. `BID_TYPE_CUSTOM` caps cost and needs `bid_price`.",
-      options: [
-        "BID_TYPE_NO_BID",
-        "BID_TYPE_CUSTOM",
+      propDefinition: [
+        app,
+        "bidType",
       ],
+      description: "`BID_TYPE_NO_BID` (default) maximizes delivery. `BID_TYPE_CUSTOM` caps cost and needs `bid_price`. Example: `BID_TYPE_NO_BID`.",
       optional: true,
       default: "BID_TYPE_NO_BID",
     },
     bidPrice: {
-      type: "string",
+      propDefinition: [
+        app,
+        "bidPrice",
+      ],
       label: "Target Cost",
-      description: "Target cost per click (for `CLICK`) or per result (other goals). Only with `BID_TYPE_CUSTOM`.",
+      description: "Target cost per click (for `CLICK`) or per result (other goals). Only with `BID_TYPE_CUSTOM`. Example: `1.50`.",
       optional: true,
     },
     pixelId: {
       type: "string",
       label: "Pixel ID",
-      description: "Pixel ID from TikTok Ads Manager. Needed for `CONVERT`.",
+      description: "Needed for `CONVERT`. Ask the user to copy it from TikTok Ads Manager. Example: `7012345678901234567`.",
       optional: true,
     },
     optimizationEvent: {
@@ -119,67 +134,57 @@ export default {
     appId: {
       type: "string",
       label: "App ID",
-      description: "App ID from TikTok Ads Manager. Required for app installs.",
+      description: "Required for app installs. Ask the user to copy it from TikTok Ads Manager. Example: `7012345678901234567`.",
       optional: true,
     },
     placements: {
-      type: "string[]",
-      label: "Placements",
-      description: "Where ads appear. Omit for TikTok only.",
-      options: [
-        "PLACEMENT_TIKTOK",
-        "PLACEMENT_PANGLE",
-        "PLACEMENT_GLOBAL_APP_BUNDLE",
+      propDefinition: [
+        app,
+        "placements",
       ],
+      description: "Omit for TikTok only. Example: `[\"PLACEMENT_TIKTOK\"]`.",
       optional: true,
     },
     languages: {
       type: "string[]",
       label: "Languages",
-      description: "Language codes. Example: `en`.",
+      description: "Language codes. Example: `[\"en\"]`.",
       optional: true,
     },
     ageGroups: {
-      type: "string[]",
-      label: "Age Groups",
-      description: "Omit for all ages. Setting it switches to manual targeting.",
-      options: [
-        "AGE_13_17",
-        "AGE_18_24",
-        "AGE_25_34",
-        "AGE_35_44",
-        "AGE_45_54",
-        "AGE_55_100",
+      propDefinition: [
+        app,
+        "ageGroups",
       ],
+      description: "Omit for automatic targeting, which reaches ages 18 and over. Setting it switches to manual targeting. Example: `[\"AGE_25_34\"]`.",
       optional: true,
     },
     gender: {
-      type: "string",
-      label: "Gender",
-      description: "Setting a single gender switches to manual targeting.",
-      options: [
-        "GENDER_UNLIMITED",
-        "GENDER_MALE",
-        "GENDER_FEMALE",
+      propDefinition: [
+        app,
+        "gender",
       ],
+      description: "Setting a single gender switches to manual targeting. Example: `GENDER_FEMALE`.",
       optional: true,
     },
     interestCategoryIds: {
-      type: "string[]",
-      label: "Interest Category IDs",
-      description: "Setting it switches to manual targeting.",
+      propDefinition: [
+        app,
+        "interestCategoryIds",
+      ],
+      description: "Returned as `interest_category_id` by **List Interest Categories**. Setting it switches to manual targeting. Example: `[\"15\"]`.",
       optional: true,
     },
     budget: {
       type: "string",
       label: "Ad Group Budget",
-      description: "Only for campaigns with campaign budget optimization off. Campaigns from **Create Smart+ Campaign** do not need it.",
+      description: "Only for campaigns with campaign budget optimization off. Campaigns from **Create Smart+ Campaign** do not need it. Example: `20.00`.",
       optional: true,
     },
     budgetMode: {
       type: "string",
       label: "Ad Group Budget Mode",
-      description: "Required with `budget`.",
+      description: "Required with `budget`. Example: `BUDGET_MODE_DAY`.",
       options: [
         "BUDGET_MODE_DYNAMIC_DAILY_BUDGET",
         "BUDGET_MODE_DAY",
@@ -188,14 +193,11 @@ export default {
       optional: true,
     },
     operationStatus: {
-      type: "string",
-      label: "Status",
-      description: "`DISABLE` (default) creates it paused. `ENABLE` makes it live and it can start spending.",
-      options: [
-        "ENABLE",
-        "DISABLE",
+      propDefinition: [
+        app,
+        "operationStatus",
       ],
-      optional: true,
+      description: "`DISABLE` (default) creates it paused. `ENABLE` makes it live and it can start spending. Example: `DISABLE`.",
       default: "DISABLE",
     },
   },
@@ -217,7 +219,7 @@ export default {
       $,
       data: {
         advertiser_id: this.advertiserId,
-        request_id: this.app.generateRequestId(),
+        request_id: generateRequestId(),
         campaign_id: this.campaignId,
         adgroup_name: this.adgroupName,
         promotion_type: this.promotionType,

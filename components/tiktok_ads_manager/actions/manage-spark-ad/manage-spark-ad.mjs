@@ -27,36 +27,39 @@ export default {
       ],
     },
     identityType: {
-      type: "string",
-      label: "Identity Type",
-      description: "The type of identity that published the TikTok post. `AUTH_CODE` = Authorized Post User. `TT_USER` = TikTok Business Account User. `BC_AUTH_TT` = TikTok account authorized via Business Center.",
-      options: [
-        "AUTH_CODE",
-        "TT_USER",
-        "BC_AUTH_TT",
+      propDefinition: [
+        app,
+        "identityType",
       ],
+      description: "The type of identity that published the TikTok post. `AUTH_CODE` = Authorized Post User. `TT_USER` = TikTok Business Account User. `BC_AUTH_TT` = TikTok account authorized via Business Center. Example: `TT_USER`.",
     },
     identityId: {
-      type: "string",
-      label: "Identity ID",
-      description: "The ID of the identity. Find it in TikTok Ads Manager.",
+      propDefinition: [
+        app,
+        "identityId",
+      ],
     },
     identityAuthorizedBcId: {
-      type: "string",
+      propDefinition: [
+        app,
+        "identityAuthorizedBcId",
+      ],
       label: "Identity Authorized BC ID",
-      description: "Required when `identity_type` is `BC_AUTH_TT`. ID of the Business Center associated with the TikTok account.",
       optional: true,
     },
     itemId: {
-      type: "string",
+      propDefinition: [
+        app,
+        "tiktokItemId",
+      ],
       label: "Post ID",
-      description: "ID of a single TikTok post to look up. Use either this or `item_ids` (not both).",
+      description: "ID of a single post to look up: the number after `/video/` in its URL, e.g. `7123456789012345678`. Use either this or `item_ids` (not both).",
       optional: true,
     },
     itemIds: {
       type: "string[]",
       label: "Post IDs",
-      description: "IDs of multiple TikTok posts to look up (max 20). Use either this or `item_id` (not both).",
+      description: "IDs of multiple TikTok posts to look up (max 20). Use either this or `item_id` (not both). Example: `[\"7123456789012345678\"]`.",
       optional: true,
     },
   },

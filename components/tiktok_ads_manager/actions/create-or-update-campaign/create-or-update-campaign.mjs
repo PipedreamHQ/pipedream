@@ -39,21 +39,27 @@ export default {
       ],
     },
     campaignId: {
-      type: "string",
-      label: "Campaign ID",
-      description: "ID of an existing campaign to update. Omit to create a new campaign. Use **List Campaigns** to find existing IDs.",
+      propDefinition: [
+        app,
+        "campaignId",
+      ],
+      description: "ID of an existing campaign to update. Omit to create a new campaign. Use **List Campaigns** to find existing IDs. Example: `1886124853246065`.",
       optional: true,
     },
     campaignName: {
-      type: "string",
-      label: "Campaign Name",
-      description: "Campaign name. Required when creating. Maximum 512 characters.",
+      propDefinition: [
+        app,
+        "campaignName",
+      ],
+      description: "Campaign name. Required when creating. Maximum 512 characters. Example: `Spring Sale`.",
       optional: true,
     },
     objectiveType: {
-      type: "string",
-      label: "Objective Type",
-      description: "Advertising objective. Required when creating. Not accepted by the update endpoint.",
+      propDefinition: [
+        app,
+        "objectiveType",
+      ],
+      description: "Advertising objective. Required when creating. Not accepted by the update endpoint. Example: `TRAFFIC`.",
       optional: true,
       options: [
         "REACH",

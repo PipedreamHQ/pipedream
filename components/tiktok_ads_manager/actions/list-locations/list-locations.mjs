@@ -23,9 +23,11 @@ export default {
       ],
     },
     objectiveType: {
-      type: "string",
-      label: "Objective Type",
-      description: "Objective of the campaign.",
+      propDefinition: [
+        app,
+        "objectiveType",
+      ],
+      description: "Objective of the campaign. Example: `WEB_CONVERSIONS`.",
       options: [
         "WEB_CONVERSIONS",
         "APP_PROMOTION",
@@ -33,20 +35,17 @@ export default {
       ],
     },
     placements: {
-      type: "string[]",
-      label: "Placements",
-      description: "Defaults to TikTok.",
-      options: [
-        "PLACEMENT_TIKTOK",
-        "PLACEMENT_PANGLE",
-        "PLACEMENT_GLOBAL_APP_BUNDLE",
+      propDefinition: [
+        app,
+        "placements",
       ],
+      description: "Defaults to TikTok. Example: `[\"PLACEMENT_TIKTOK\"]`.",
       optional: true,
     },
     query: {
       type: "string",
       label: "Name Contains",
-      description: "Case-insensitive filter. Recommended, since the full list is large.",
+      description: "Case-insensitive filter. Recommended, since the full list is large. Example: `United States`.",
       optional: true,
     },
   },
@@ -68,12 +67,12 @@ export default {
       .filter((region) => !query || region.name?.toLowerCase().includes(query))
     // `next_level_ids` lists every child location and can run to thousands of IDs
       .map(({
-        location_id, name, level, area_type,
+        location_id: locationId, name, level, area_type: areaType,
       }) => ({
-        location_id,
+        location_id: locationId,
         name,
         level,
-        area_type,
+        area_type: areaType,
       }));
     $.export("$summary", `Found ${regions.length} location(s)`);
     return regions;

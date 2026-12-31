@@ -1,5 +1,6 @@
 import { ConfigurationError } from "@pipedream/platform";
 import app from "../../tiktok_ads_manager.app.mjs";
+import { toList } from "../../common/utils.mjs";
 
 export default {
   key: "tiktok_ads_manager-create-smart-plus-ad",
@@ -10,7 +11,7 @@ export default {
     + " Either promote an existing post (ask the user for the `tiktok_item_id`), or supply new media from **Upload Creative**:"
     + " a video needs `video_id` plus one cover in `image_ids`; a carousel needs `image_ids` and `music_id`."
     + " `ad_texts` is required for new media."
-    + " [See the documentation](https://business-api.tiktok.com/portal/docs/marketing-api/v1.3)",
+    + " [See the documentation](https://business-api.tiktok.com/portal/docs/create-an-upgraded-smart-ad/v1.3)",
   version: "0.0.1",
   type: "action",
   ai: "optimized",
@@ -28,40 +29,44 @@ export default {
       ],
     },
     adgroupId: {
-      type: "string",
-      label: "Ad Group ID",
-      description: "Smart+ ad group ID returned by **Create Smart+ Ad Group**.",
+      propDefinition: [
+        app,
+        "adgroupId",
+      ],
+      description: "Smart+ ad group ID returned by **Create Smart+ Ad Group**. Example: `1886124967991361`.",
     },
     adName: {
-      type: "string",
-      label: "Ad Name",
-      description: "Up to 512 characters, no emoji.",
+      propDefinition: [
+        app,
+        "adName",
+      ],
+      description: "Up to 512 characters, no emoji. Example: `Spring video 1`.",
     },
     identityType: {
-      type: "string",
-      label: "Identity Type",
-      description: "TikTok identity, from TikTok Ads Manager.",
-      options: [
-        "AUTH_CODE",
-        "TT_USER",
-        "BC_AUTH_TT",
+      propDefinition: [
+        app,
+        "identityType",
       ],
     },
     identityId: {
-      type: "string",
-      label: "Identity ID",
-      description: "TikTok identity, from TikTok Ads Manager.",
+      propDefinition: [
+        app,
+        "identityId",
+      ],
     },
     identityAuthorizedBcId: {
-      type: "string",
-      label: "Business Center ID",
-      description: "Required when `identity_type` is `BC_AUTH_TT`.",
+      propDefinition: [
+        app,
+        "identityAuthorizedBcId",
+      ],
       optional: true,
     },
     adFormat: {
-      type: "string",
-      label: "Ad Format",
-      description: "Defaults to `SINGLE_VIDEO`, or `CAROUSEL_ADS` when `image_ids` or `music_id` is given without a video. Set `CAROUSEL_ADS` for a photo post.",
+      propDefinition: [
+        app,
+        "adFormat",
+      ],
+      description: "Defaults to `SINGLE_VIDEO`, or `CAROUSEL_ADS` when `image_ids` or `music_id` is given without a video. Set `CAROUSEL_ADS` for a photo post. Example: `SINGLE_VIDEO`.",
       options: [
         "SINGLE_VIDEO",
         "CAROUSEL_ADS",
@@ -69,62 +74,65 @@ export default {
       optional: true,
     },
     tiktokItemId: {
-      type: "string",
-      label: "TikTok Post ID",
-      description: "Existing post to promote.",
+      propDefinition: [
+        app,
+        "tiktokItemId",
+      ],
       optional: true,
     },
     videoId: {
-      type: "string",
-      label: "Video ID",
-      description: "Uploaded video ID.",
+      propDefinition: [
+        app,
+        "videoId",
+      ],
       optional: true,
     },
     imageIds: {
-      type: "string[]",
-      label: "Image IDs",
-      description: "Video cover (one) or carousel images (up to 35).",
+      propDefinition: [
+        app,
+        "imageIds",
+      ],
+      description: "Video cover (one) or carousel images (up to 35), returned as `image_id` by **Upload Creative**. Example: `[\"ad-site-i18n-sg/202701015d0dabcd1234\"]`.",
       optional: true,
     },
     musicId: {
       type: "string",
       label: "Music ID",
-      description: "Required for a carousel of uploaded images.",
+      description: "Required for a carousel of uploaded images. Ask the user for it. Example: `7012345678901234567`.",
       optional: true,
     },
     adTexts: {
       type: "string[]",
       label: "Ad Texts",
-      description: "Up to 5 text variations.",
+      description: "Up to 5 text variations. Example: `[\"Shop the spring sale\"]`.",
       optional: true,
     },
     callToActions: {
       type: "string[]",
       label: "Calls to Action",
-      description: "Up to 3. Example: `LEARN_MORE`, `SHOP_NOW`, `SIGN_UP`, `DOWNLOAD_NOW`. Some ad types require one.",
+      description: "Up to 3, such as `LEARN_MORE`, `SHOP_NOW`, `SIGN_UP` or `DOWNLOAD_NOW`. Some ad types require one. Example: `[\"SHOP_NOW\"]`.",
       optional: true,
     },
     landingPageUrl: {
-      type: "string",
-      label: "Landing Page URL",
-      description: "Where the ad sends people (website ads).",
+      propDefinition: [
+        app,
+        "landingPageUrl",
+      ],
+      description: "Where the ad sends people (website ads). Example: `https://example.com/offer`.",
       optional: true,
     },
     pageId: {
       type: "string",
       label: "Instant Form ID",
-      description: "Instant Form page ID from TikTok Ads Manager.",
+      description: "Instant Form page ID. Ask the user to copy it from TikTok Ads Manager. Example: `7012345678901234567`.",
       optional: true,
     },
     operationStatus: {
-      type: "string",
-      label: "Status",
-      description: "`DISABLE` (default) creates it paused. `ENABLE` makes it live and it can start spending.",
-      options: [
-        "ENABLE",
-        "DISABLE",
+      propDefinition: [
+        app,
+        "operationStatus",
       ],
-      optional: true,
+      description: "`DISABLE` (default) creates it paused. `ENABLE` makes it live and it can start spending. Example: `DISABLE`.",
       default: "DISABLE",
     },
   },
@@ -147,12 +155,6 @@ export default {
         throw new ConfigurationError("A carousel ad needs `image_ids` and `music_id`, or a `tiktok_item_id`.");
       }
     }
-    const toList = (values, key) => values?.length
-      ? values.map((value) => ({
-        [key]: value,
-      }))
-      : undefined;
-
     const creativeInfo = {
       ad_format: adFormat,
       identity_type: this.identityType,

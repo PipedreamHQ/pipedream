@@ -34,37 +34,46 @@ export default {
       optional: true,
     },
     adgroupId: {
-      type: "string",
-      label: "Ad Group ID",
-      description: "Ad group to place this ad in. Required for create and update. Use **List Ad Groups** to find IDs.",
+      propDefinition: [
+        app,
+        "adgroupId",
+      ],
+      description: "Ad group to place this ad in. Required for create and update. Use **List Ad Groups** to find IDs. Example: `1886124967991361`.",
     },
     adName: {
-      type: "string",
-      label: "Ad Name",
-      description: "Internal name for the ad. Maximum 512 characters.",
+      propDefinition: [
+        app,
+        "adName",
+      ],
     },
     identityType: {
-      type: "string",
-      label: "Identity Type",
-      description: "Required in v1.3. Use `CUSTOMIZED_USER` for standard (non-Spark) ads. `AUTH_CODE` or `BC_AUTH_TT` for Spark Ads. See TikTok Identities documentation for details.",
-      optional: true,
+      propDefinition: [
+        app,
+        "identityType",
+      ],
+      description: "Required in v1.3. Use `CUSTOMIZED_USER` for standard (non-Spark) ads. `AUTH_CODE` or `BC_AUTH_TT` for Spark Ads. Example: `AUTH_CODE`.",
       options: [
         "CUSTOMIZED_USER",
         "AUTH_CODE",
         "TT_USER",
         "BC_AUTH_TT",
       ],
+      optional: true,
     },
     identityId: {
-      type: "string",
-      label: "Identity ID",
-      description: "Required in v1.3. The ID of the identity corresponding to `identity_type`.",
+      propDefinition: [
+        app,
+        "identityId",
+      ],
+      description: "Required in v1.3. The ID of the identity corresponding to `identity_type`. Example: `7012345678901234567`.",
       optional: true,
     },
     adFormat: {
-      type: "string",
-      label: "Ad Format",
-      description: "`SINGLE_VIDEO` requires `video_id`. `SINGLE_IMAGE` requires `image_ids`. `CAROUSEL_ADS` for standard carousel.",
+      propDefinition: [
+        app,
+        "adFormat",
+      ],
+      description: "`SINGLE_VIDEO` requires `video_id`. `SINGLE_IMAGE` requires `image_ids`. `CAROUSEL_ADS` for standard carousel. Example: `SINGLE_VIDEO`.",
       optional: true,
       options: [
         "SINGLE_VIDEO",
@@ -75,15 +84,19 @@ export default {
       ],
     },
     imageIds: {
-      type: "string[]",
-      label: "Image IDs",
-      description: "Asset IDs of uploaded images from **Upload Creative**. Required for `SINGLE_IMAGE`. Also used as video cover/thumbnail for `SINGLE_VIDEO` (one ID only).",
+      propDefinition: [
+        app,
+        "imageIds",
+      ],
+      description: "Asset IDs of uploaded images from **Upload Creative**. Required for `SINGLE_IMAGE`. Also used as video cover/thumbnail for `SINGLE_VIDEO` (one ID only). Example: `[\"ad-site-i18n-sg/202701015d0dabcd1234\"]`.",
       optional: true,
     },
     videoId: {
-      type: "string",
-      label: "Video ID",
-      description: "Asset ID of an uploaded video from **Upload Creative**. Required for `SINGLE_VIDEO` when `identity_type` is `CUSTOMIZED_USER`.",
+      propDefinition: [
+        app,
+        "videoId",
+      ],
+      description: "Asset ID of an uploaded video from **Upload Creative**. Required for `SINGLE_VIDEO` when `identity_type` is `CUSTOMIZED_USER`. Example: `v10033g50000abcd1234`.",
       optional: true,
     },
     adText: {
@@ -99,9 +112,11 @@ export default {
       optional: true,
     },
     landingPageUrl: {
-      type: "string",
-      label: "Landing Page URL",
-      description: "URL users are redirected to when they click the ad.",
+      propDefinition: [
+        app,
+        "landingPageUrl",
+      ],
+      description: "URL users are redirected to when they click the ad. Example: `https://example.com/offer`.",
       optional: true,
     },
     displayName: {

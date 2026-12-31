@@ -1,4 +1,5 @@
 import app from "../../tiktok_ads_manager.app.mjs";
+import { generateRequestId } from "../../common/utils.mjs";
 
 export default {
   key: "tiktok_ads_manager-create-smart-plus-campaign",
@@ -8,7 +9,7 @@ export default {
     + " Use this for those objectives. Use **Create or Update Campaign** for reach, traffic, video views and engagement."
     + " The budget is set on the campaign (campaign budget optimization)."
     + " Next, call **Create Smart+ Ad Group**."
-    + " [See the documentation](https://business-api.tiktok.com/portal/docs/marketing-api/v1.3)",
+    + " [See the documentation](https://business-api.tiktok.com/portal/docs/create-an-upgraded-smart-campaign/v1.3)",
   version: "0.0.1",
   type: "action",
   ai: "optimized",
@@ -26,14 +27,18 @@ export default {
       ],
     },
     campaignName: {
-      type: "string",
-      label: "Campaign Name",
-      description: "Up to 512 characters, no emoji.",
+      propDefinition: [
+        app,
+        "campaignName",
+      ],
+      description: "Up to 512 characters, no emoji. Example: `Spring Sale`.",
     },
     objectiveType: {
-      type: "string",
-      label: "Objective Type",
-      description: "`WEB_CONVERSIONS` is for website sales, `APP_PROMOTION` for app installs, `LEAD_GENERATION` for leads.",
+      propDefinition: [
+        app,
+        "objectiveType",
+      ],
+      description: "`WEB_CONVERSIONS` is for website sales, `APP_PROMOTION` for app installs, `LEAD_GENERATION` for leads. Example: `WEB_CONVERSIONS`.",
       options: [
         "WEB_CONVERSIONS",
         "APP_PROMOTION",
@@ -41,14 +46,18 @@ export default {
       ],
     },
     budget: {
-      type: "string",
-      label: "Budget",
+      propDefinition: [
+        app,
+        "budget",
+      ],
       description: "Campaign budget in the account's currency. Example: `50.00`.",
     },
     budgetMode: {
-      type: "string",
-      label: "Budget Mode",
-      description: "Daily average over a week (default), fixed daily, or lifetime. `BUDGET_MODE_DAY` and `BUDGET_MODE_TOTAL` require an end time on each ad group.",
+      propDefinition: [
+        app,
+        "budgetMode",
+      ],
+      description: "Daily average over a week (default), fixed daily, or lifetime. `BUDGET_MODE_DAY` and `BUDGET_MODE_TOTAL` require an end time on each ad group. Example: `BUDGET_MODE_DYNAMIC_DAILY_BUDGET`.",
       options: [
         "BUDGET_MODE_DYNAMIC_DAILY_BUDGET",
         "BUDGET_MODE_DAY",
@@ -60,7 +69,7 @@ export default {
     specialIndustries: {
       type: "string[]",
       label: "Special Ad Categories",
-      description: "Set if the ad is about housing, employment or credit (US and Canada advertisers).",
+      description: "Set if the ad is about housing, employment or credit (US and Canada advertisers). Example: `[\"HOUSING\"]`.",
       options: [
         "HOUSING",
         "EMPLOYMENT",
@@ -69,14 +78,11 @@ export default {
       optional: true,
     },
     operationStatus: {
-      type: "string",
-      label: "Status",
-      description: "`DISABLE` (default) creates it paused. `ENABLE` makes it live and it can start spending.",
-      options: [
-        "ENABLE",
-        "DISABLE",
+      propDefinition: [
+        app,
+        "operationStatus",
       ],
-      optional: true,
+      description: "`DISABLE` (default) creates it paused. `ENABLE` makes it live and it can start spending. Example: `DISABLE`.",
       default: "DISABLE",
     },
   },
@@ -85,7 +91,7 @@ export default {
       $,
       data: {
         advertiser_id: this.advertiserId,
-        request_id: this.app.generateRequestId(),
+        request_id: generateRequestId(),
         campaign_name: this.campaignName,
         objective_type: this.objectiveType,
         sales_destination: this.objectiveType === "WEB_CONVERSIONS"
