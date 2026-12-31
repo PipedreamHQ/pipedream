@@ -7,11 +7,12 @@ export default {
     "Create a new TikTok ad group or update an existing one."
     + " Omit `adgroup_id` to create; provide it to update."
     + " Ad groups control placement, targeting, budget, schedule, bidding, and optimization within a campaign."
+    + " From 2027-01-01 this cannot create ad groups in sales, app promotion or lead generation campaigns; use **Create Smart+ Ad Group** with a Smart+ campaign."
     + " `billing_event` must correspond to the chosen `optimization_goal` — e.g., CLICK → CPC, CONVERT/INSTALL → OCPM, REACH/SHOW → CPM, ENGAGED_VIEW → CPV."
     + " Use campaign IDs from **Create or Update Campaign** or **List Campaigns**."
     + " For create, see [documentation](https://business-api.tiktok.com/portal/docs/create-an-ad-group-reference/v1.3)."
     + " For update, see [documentation](https://business-api.tiktok.com/portal/docs/update-an-ad-group/v1.3).",
-  version: "0.0.2",
+  version: "0.0.3",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -28,21 +29,26 @@ export default {
       ],
     },
     adgroupId: {
-      type: "string",
-      label: "Ad Group ID",
-      description: "ID of an existing ad group to update. Omit to create a new ad group. Use **List Ad Groups** to find existing IDs.",
+      propDefinition: [
+        app,
+        "adgroupId",
+      ],
+      description: "ID of an existing ad group to update. Omit to create a new ad group. Use **List Ad Groups** to find existing IDs. Example: `1886124967991361`.",
       optional: true,
     },
     campaignId: {
-      type: "string",
-      label: "Campaign ID",
-      description: "Campaign to place this ad group in. Required for new ad groups. Use **List Campaigns** to find campaign IDs.",
+      propDefinition: [
+        app,
+        "campaignId",
+      ],
+      description: "Campaign to place this ad group in. Required for new ad groups. Use **List Campaigns** to find campaign IDs. Example: `1886124853246065`.",
       optional: true,
     },
     adgroupName: {
-      type: "string",
-      label: "Ad Group Name",
-      description: "Name for the ad group. Maximum 512 characters.",
+      propDefinition: [
+        app,
+        "adgroupName",
+      ],
     },
     placementType: {
       type: "string",
@@ -55,15 +61,12 @@ export default {
       ],
     },
     placements: {
-      type: "string[]",
-      label: "Placements",
+      propDefinition: [
+        app,
+        "placements",
+      ],
       description: "Required when `placement_type` is `PLACEMENT_TYPE_NORMAL`. Apps where your ads will be delivered. Example: `[\"PLACEMENT_TIKTOK\"]`.",
       optional: true,
-      options: [
-        "PLACEMENT_TIKTOK",
-        "PLACEMENT_PANGLE",
-        "PLACEMENT_GLOBAL_APP_BUNDLE",
-      ],
     },
     budgetMode: {
       propDefinition: [
@@ -87,20 +90,26 @@ export default {
       ],
     },
     scheduleStartTime: {
-      type: "string",
-      label: "Schedule Start Time",
-      description: "Ad group start time in UTC+0, format `YYYY-MM-DD HH:MM:SS`. Can be up to 12 hours before current time.",
+      propDefinition: [
+        app,
+        "scheduleStartTime",
+      ],
+      description: "Ad group start time in UTC+0, format `YYYY-MM-DD HH:MM:SS`. Can be up to 12 hours before current time. Example: `2027-02-01 00:00:00`.",
     },
     scheduleEndTime: {
-      type: "string",
-      label: "Schedule End Time",
-      description: "Ad group end time in UTC+0, format `YYYY-MM-DD HH:MM:SS`. Required when `schedule_type` is `SCHEDULE_START_END` or `budget_mode` is `BUDGET_MODE_TOTAL`.",
+      propDefinition: [
+        app,
+        "scheduleEndTime",
+      ],
+      description: "Ad group end time in UTC+0, format `YYYY-MM-DD HH:MM:SS`. Required when `schedule_type` is `SCHEDULE_START_END` or `budget_mode` is `BUDGET_MODE_TOTAL`. Example: `2027-02-28 23:59:59`.",
       optional: true,
     },
     optimizationGoal: {
-      type: "string",
-      label: "Optimization Goal",
-      description: "What TikTok optimizes for. Common values: `CLICK`, `CONVERT`, `INSTALL`, `REACH`, `SHOW`, `ENGAGED_VIEW`, `IN_APP_EVENT`, `VALUE`.",
+      propDefinition: [
+        app,
+        "optimizationGoal",
+      ],
+      description: "What TikTok optimizes for. Common values: `CLICK`, `CONVERT`, `INSTALL`, `REACH`, `SHOW`, `ENGAGED_VIEW`, `IN_APP_EVENT`, `VALUE`. Example: `CLICK`.",
     },
     billingEvent: {
       type: "string",
@@ -123,56 +132,50 @@ export default {
       ],
     },
     bidType: {
-      type: "string",
-      label: "Bid Type",
-      description: "Bidding strategy. `BID_TYPE_NO_BID` = automatic. `BID_TYPE_CUSTOM` = target cost cap. See TikTok bidding documentation for details.",
-      optional: true,
-      options: [
-        "BID_TYPE_NO_BID",
-        "BID_TYPE_CUSTOM",
+      propDefinition: [
+        app,
+        "bidType",
       ],
+      optional: true,
     },
     bidPrice: {
-      type: "string",
-      label: "Bid Price",
-      description: "Target bid amount in the account currency. Required when `bid_type` is `BID_TYPE_CUSTOM`.",
+      propDefinition: [
+        app,
+        "bidPrice",
+      ],
+      description: "Target bid amount in the account currency. Required when `bid_type` is `BID_TYPE_CUSTOM`. Example: `1.50`.",
       optional: true,
     },
     locationIds: {
-      type: "string[]",
-      label: "Location IDs",
-      description: "Target geographic locations by TikTok location ID. Example: `6252001` = United States, `6269131` = United Kingdom.",
+      propDefinition: [
+        app,
+        "locationIds",
+      ],
+      description: "Target geographic locations by TikTok location ID. Example: `[\"6252001\"]` (United States).",
       optional: true,
     },
     ageGroups: {
-      type: "string[]",
-      label: "Age Groups",
-      description: "Target age groups. Leave blank for all ages.",
-      optional: true,
-      options: [
-        "AGE_13_17",
-        "AGE_18_24",
-        "AGE_25_34",
-        "AGE_35_44",
-        "AGE_45_54",
-        "AGE_55_100",
+      propDefinition: [
+        app,
+        "ageGroups",
       ],
+      description: "Target age groups. Leave blank for all ages. Example: `[\"AGE_25_34\"]`.",
+      optional: true,
     },
     gender: {
-      type: "string",
-      label: "Gender",
-      description: "Target gender. `GENDER_UNLIMITED` targets all genders.",
-      optional: true,
-      options: [
-        "GENDER_UNLIMITED",
-        "GENDER_MALE",
-        "GENDER_FEMALE",
+      propDefinition: [
+        app,
+        "gender",
       ],
+      description: "Target gender. `GENDER_UNLIMITED` targets all genders. Example: `GENDER_UNLIMITED`.",
+      optional: true,
     },
     interestCategoryIds: {
-      type: "string[]",
-      label: "Interest Category IDs",
-      description: "TikTok interest category IDs for audience targeting. Leave blank to skip interest targeting.",
+      propDefinition: [
+        app,
+        "interestCategoryIds",
+      ],
+      description: "Interest category IDs from **List Interest Categories**. Leave blank to skip interest targeting. Example: `[\"15\"]`.",
       optional: true,
     },
     operationStatus: {
