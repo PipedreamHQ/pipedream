@@ -52,11 +52,11 @@ export default {
       optional: true,
     },
     insertionIndex: {
-      type: "integer",
-      label: "Insertion Index",
+      propDefinition: [
+        googleSlides,
+        "slideInsertionIndex",
+      ],
       description: "The zero-based position to insert the slide at (e.g. `0` for the first slide). Must not exceed the current number of slides. If omitted, the slide is added at the end.",
-      min: 0,
-      optional: true,
     },
   },
   async run({ $ }) {

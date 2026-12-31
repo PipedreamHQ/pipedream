@@ -100,7 +100,7 @@ export default {
     layoutId: {
       type: "string",
       label: "Layout",
-      description: "The layout to base the slide on, given as its name (e.g. `TITLE_AND_BODY`, `TITLE`, `TITLE_AND_TWO_COLUMNS`), its display name (e.g. `Title and body`) or its object ID. Use **Get Presentation** and read `layouts[]` to see the layouts in a deck with a custom template. If omitted, the slide uses the BLANK layout and has no title or body placeholders.",
+      description: "The layout to base the slide on, given as its name (e.g. `TITLE_AND_BODY`, `TITLE`, `TITLE_AND_TWO_COLUMNS`), its display name (e.g. `Title and body`) or its object ID. To see the layouts in a deck with a custom template, use **Get Presentation** with `Fields` set to `layouts.objectId,layouts.layoutProperties.name,layouts.layoutProperties.displayName`. If omitted, the slide uses the BLANK layout and has no title or body placeholders.",
       optional: true,
     },
     slideId: {
