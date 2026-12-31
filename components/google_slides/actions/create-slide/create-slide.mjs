@@ -4,8 +4,8 @@ import googleSlides from "../../google_slides.app.mjs";
 export default {
   key: "google_slides-create-slide",
   name: "Create Slide",
-  description: "Create a slide from one of the presentation's layouts and, optionally, fill its title, subtitle and body placeholders in the same request. When building a deck, set `Layout` and the text in one call per slide instead of following up with **Insert Text**: no positioning is needed. Pick a layout that has the placeholders you fill, e.g. `TITLE_AND_BODY` for a title and body, `TITLE` for a title and subtitle, or `TITLE_AND_TWO_COLUMNS` for a title and two bodies; if a placeholder is missing, the error lists the ones the layout has. Without `Layout` the slide uses the BLANK layout and cannot take text. Create slides one at a time rather than in parallel. Returns the new slide's `objectId` and a `placeholders` array (`type`, `index`, `objectId`, `filled`) for each title, subtitle and body placeholder, so unfilled ones can be written later with **Insert Text**. [See the documentation](https://developers.google.com/workspace/slides/api/reference/rest/v1/presentations/request#CreateSlideRequest)",
-  version: "0.1.0",
+  description: "Create a slide from one of the presentation's layouts and, optionally, fill its title, subtitle and body placeholders in the same request. It cannot copy an existing slide: use **Duplicate Slide** to copy one within a deck. No action copies a slide between two presentations, so tell the user that is unsupported instead of adding a blank slide. When building a deck, set `Layout` and the text in one call per slide instead of following up with **Insert Text**: no positioning is needed. Pick a layout that has the placeholders you fill, e.g. `TITLE_AND_BODY` for a title and body, `TITLE` for a title and subtitle, or `TITLE_AND_TWO_COLUMNS` for a title and two bodies; if a placeholder is missing, the error lists the ones the layout has. Without `Layout` the slide uses the BLANK layout and cannot take text. Create slides one at a time rather than in parallel. Returns the new slide's `objectId` and a `placeholders` array (`type`, `index`, `objectId`, `filled`) for each title, subtitle and body placeholder, so unfilled ones can be written later with **Insert Text**. [See the documentation](https://developers.google.com/workspace/slides/api/reference/rest/v1/presentations/request#CreateSlideRequest)",
+  version: "0.1.1",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -52,11 +52,11 @@ export default {
       optional: true,
     },
     insertionIndex: {
-      type: "integer",
-      label: "Insertion Index",
+      propDefinition: [
+        googleSlides,
+        "slideInsertionIndex",
+      ],
       description: "The zero-based position to insert the slide at (e.g. `0` for the first slide). Must not exceed the current number of slides. If omitted, the slide is added at the end.",
-      min: 0,
-      optional: true,
     },
   },
   async run({ $ }) {
