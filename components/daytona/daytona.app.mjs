@@ -4,6 +4,7 @@ import { Daytona as DaytonaV0 } from "@daytonaio/sdk";
 import { Daytona as DaytonaV2 } from "@daytona/sdk";
 import {
   API_VERSIONS,
+  CLEANUP_SECONDS,
   DEFAULT_LIMIT,
   LANGUAGE_LABEL,
   MAX_PAGE_SIZE,
@@ -27,7 +28,7 @@ export default {
     apiVersion: {
       type: "string",
       label: "API Version",
-      description: "The Daytona API to use: `v0` or `v2`, e.g. `v2`. New Daytona accounts can create only GPU sandboxes on `v0`, so they need `v2`. Each version has its own sandboxes. Defaults to `v0`.",
+      description: "The Daytona API to use: `v0` or `v2`, e.g. `v2`. New Daytona accounts can create only GPU sandboxes on `v0`, so they need `v2`: on `v0`, they get the error `Total CPU limit exceeded. Maximum allowed: 0.` Each version has its own sandboxes. Defaults to `v0`.",
       options: API_VERSIONS,
       optional: true,
       default: "v0",
@@ -35,7 +36,7 @@ export default {
     snapshotId: {
       type: "string",
       label: "Snapshot ID",
-      description: "The ID of a snapshot, e.g. `b6d2c7a4-1f0e-4c3b-9a58-7e2d4c6f8a10`. On `v2`, snapshots are called images, e.g. `img_7HqXw2LkPz9RtVbNcMdFgJ`. Use **List Snapshots** with the same API version to find it (the `id` field).",
+      description: "The ID of a snapshot, e.g. `b6d2c7a4-1f0e-4c3b-9a58-7e2d4c6f8a10`. On `v2`, the ID of an image that was pulled or built there, e.g. `img_7HqXw2LkPz9RtVbNcMdFgJ`. Use **List Snapshots** with the same API version to find it (the `id` field).",
       async options({
         page, apiVersion,
       }) {
@@ -121,14 +122,17 @@ export default {
      * Creates and returns a new Daytona SDK client for the v2 API,
      * authenticated with the user's API key.
      *
+     * @param {number} [requestTimeoutSeconds=60] - The longest time for a request that
+     * is not a wait
      * @returns {DaytonaV2Client} Authenticated Daytona v2 client instance
      */
-    _clientV2() {
+    _clientV2(requestTimeoutSeconds) {
       if (!isDaytonaCloud(this.$auth.api_url)) {
         throw new ConfigurationError("Daytona v2 is available only on Daytona Cloud, but this account has a custom API URL. Use v0 sandboxes with this account.");
       }
       return new DaytonaV2({
         apiKey: this.$auth.api_key,
+        requestTimeoutSeconds,
       }).v2;
     },
     /**
@@ -180,8 +184,8 @@ export default {
       };
     },
     /**
-     * Returns one page of snapshots. On v2 these are the project's images, which
-     * take the place of v0 snapshots.
+     * Returns one page of snapshots. On v2, these are the images of the project that
+     * a sandbox can start from.
      *
      * @param {number} [page=1] - Page number (1-indexed)
      * @param {number} [limit=DEFAULT_LIMIT] - Max results per page
@@ -193,12 +197,36 @@ export default {
         const images = this._clientV2().images.iter({
           limit: Math.min(limit, MAX_PAGE_SIZE),
         });
+        // v2 also lists snapshots copied from v0. They are ready, but in an outdated format,
+        // and can't start yet.
+        const canStart = ({
+          status, formatOutdated,
+        }) => status === "ready" && !formatOutdated;
         return {
-          items: await takePage(images, page, limit),
+          items: await takePage(images, page, limit, canStart),
           page,
         };
       }
       return this._client().snapshot.list(page, limit);
+    },
+    /**
+     * Returns one page of volumes.
+     *
+     * @param {number} [page=1] - Page number (1-indexed)
+     * @param {number} [limit=DEFAULT_LIMIT] - Max results per page
+     * @param {string} [apiVersion="v0"] - `v0` or `v2`
+     * @returns {Promise<{items: Volume[], page: number}>} The volumes of that page
+     */
+    async listVolumes(page = 1, limit = DEFAULT_LIMIT, apiVersion = "v0") {
+      const volumes = apiVersion === "v2"
+        ? this._clientV2().volumes.iter({
+          limit: Math.min(limit, MAX_PAGE_SIZE),
+        })
+        : await this._client().volume.list();
+      return {
+        items: await takePage(volumes, page, limit),
+        page,
+      };
     },
     /**
      * Creates a new v0 sandbox from a snapshot, image, or the default snapshot.
@@ -216,7 +244,7 @@ export default {
      * is deleted: it could start later, with nobody using it.
      *
      * @param {Object} params - Creation parameters
-     * @param {string} [params.snapshotId] - ID or name of a Daytona image
+     * @param {string} [params.snapshotId] - ID or name of an image on v2
      * @param {string} [params.image] - Registry image to import, without a `snapshotId`
      * @param {CreateSandboxOptions} [params.options] - Options of the v2 SDK
      * @param {number} [timeout] - Timeout in seconds, image import included
@@ -225,7 +253,7 @@ export default {
     async createSandboxV2({
       snapshotId, image, options,
     }, timeout) {
-      const client = this._clientV2();
+      const client = this._clientV2(CLEANUP_SECONDS);
       const waitSeconds = toWaitSeconds(timeout);
       const deadline = Date.now() + waitSeconds * 1000;
       const secondsLeft = () => Math.max(1, Math.round((deadline - Date.now()) / 1000));
@@ -257,7 +285,10 @@ export default {
         sandbox = await client.create(source, createOptions).catch((error) => {
           if (!error.idempotencyKey) throw error;
           // The answer got lost, so the sandbox may exist. The same key returns it.
-          return client.create(source, createOptions);
+          return client.create(source, {
+            ...createOptions,
+            waitSeconds: secondsLeft(),
+          });
         });
         if (sandbox.state !== "started") {
           await sandbox.wait({
@@ -267,11 +298,19 @@ export default {
         }
       } catch (error) {
         const sandboxId = sandbox?.id ?? error.sandboxId;
-        if (!sandboxId) throw error;
-        const outcome = await client.delete(sandboxId, {
-          timeoutSeconds: 30,
-        }).then(() => "It was deleted.", () => "Use **Delete Sandbox** to make sure that it is deleted.");
-        throw new Error(`Sandbox ${sandboxId} did not start within ${waitSeconds} seconds. ${outcome} Reason: ${error.message}`);
+        if (sandboxId) {
+          const outcome = await client.delete(sandboxId, {
+            timeoutSeconds: CLEANUP_SECONDS,
+          }).then(() => "It was deleted.", () => "Use **Delete Sandbox** to make sure that it is deleted.");
+          throw new Error(`Sandbox ${sandboxId} did not start within ${waitSeconds} seconds. ${outcome} Reason: ${error.message}`);
+        }
+        if (error.idempotencyKey) {
+          throw new Error(`Daytona did not confirm the new sandbox, but it may exist. Check **List Sandboxes** with API Version \`v2\`. Reason: ${error.message}`);
+        }
+        if (snapshotId && error.statusCode === 404) {
+          throw new Error(`Daytona v2 can't start a sandbox from \`${snapshotId}\`: ${error.message}. It has to be an image that was pulled or built on v2. **List Snapshots** with API Version \`v2\` shows them.`);
+        }
+        throw error;
       }
       return toSandboxData(sandbox);
     },
@@ -392,25 +431,41 @@ export default {
      */
     async runCode(sandboxId, code, params, timeout) {
       const sandbox = await this._getSandbox(sandboxId);
+      const language = sandbox.labels?.[LANGUAGE_LABEL] ?? "python";
       if (!isV2SandboxId(sandboxId)) {
-        return sandbox.process.codeRun(code, params, timeout);
+        const response = await sandbox.process.codeRun(code, params, timeout);
+        if (language !== "typescript") return response;
+        // v0 runs TypeScript with npx, which can add npm's update notice to the output
+        const result = response.result.replace(/^npm notice.*\n?/gm, "");
+        return {
+          ...response,
+          result,
+          artifacts: {
+            ...response.artifacts,
+            stdout: result,
+          },
+        };
       }
       const seconds = toWaitSeconds(timeout, MAX_WAIT_SECONDS);
       const deadline = Date.now() + seconds * 1000;
       const {
         process: {
-          exitCode, signal,
+          reason, exitCode, signal,
         }, logs: {
           stdout, stderr,
         }, error, results,
       } = await sandbox.runCode(code, {
-        language: sandbox.labels?.[LANGUAGE_LABEL] ?? "python",
+        language,
         isolated: true,
         timeoutSeconds: seconds,
       });
       const result = `${stdout}${stderr}${error?.traceback?.join("\n") ?? ""}`;
-      // Interrupted code can look like any other failure, so only the time tells them apart
-      if (exitCode !== 0 && Date.now() >= deadline) {
+      // The SDK does not say that the time ran out. The code is killed, or it ends with the
+      // error of an interrupt.
+      const isInterrupted = reason !== "exited"
+        || error?.name === "KeyboardInterrupt"
+        || error?.value === "Execution failed";
+      if (isInterrupted && Date.now() >= deadline) {
         throw new Error(`The code did not finish within ${seconds} seconds. Output: ${result}`);
       }
       return {
@@ -486,6 +541,7 @@ export default {
           commitId,
           username,
           password,
+          timeoutSeconds: MAX_WAIT_SECONDS,
         });
       }
       return sandbox.git.clone(url, path, branch, commitId, username, password);

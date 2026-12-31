@@ -79,18 +79,20 @@ export const toWaitSeconds = (timeout, defaultSeconds = DEFAULT_WAIT_SECONDS) =>
   Math.min((timeout ?? defaultSeconds) || MAX_WAIT_SECONDS, MAX_WAIT_SECONDS);
 
 /**
- * Collects one page of an async iterable.
+ * Collects one page of an iterable.
  *
- * @param {AsyncIterable} iterable - The items
+ * @param {AsyncIterable|Array} iterable - The items
  * @param {number} page - Page number (1-indexed)
  * @param {number} limit - Results per page
+ * @param {Function} [isIncluded] - Returns false for items to leave out
  * @returns {Promise<Array>} The items of that page
  */
-export const takePage = async (iterable, page, limit) => {
+export const takePage = async (iterable, page, limit, isIncluded = () => true) => {
   const start = (page - 1) * limit;
   const items = [];
   let index = 0;
   for await (const item of iterable) {
+    if (!isIncluded(item)) continue;
     if (index++ < start) continue;
     items.push(item);
     if (items.length >= limit) break;
@@ -137,7 +139,7 @@ export const toV2SandboxOptions = (props) => {
     throw new ConfigurationError(`Daytona v2 has no equivalent for: ${unsupported.join(", ")}. Clear these props, or set API Version to \`v0\`.`);
   }
   if (V0_SNAPSHOT_ID.test(props.snapshotId)) {
-    throw new ConfigurationError("This is the ID of a v0 snapshot. Use **List Snapshots** with API Version `v2` to find the image that takes its place.");
+    throw new ConfigurationError("This is the ID of a v0 snapshot, and v2 can't start one yet. Use an image that was pulled or built on v2: **List Snapshots** with API Version `v2` shows them.");
   }
 
   // As on v0: stop an idle sandbox and keep its disk, or delete it if it is ephemeral

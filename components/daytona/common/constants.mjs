@@ -22,6 +22,9 @@ export const MAX_WAIT_SECONDS = 240;
 // How much longer than v2 the client waits, to get v2's reason why a sandbox did not start
 export const WAIT_MARGIN_SECONDS = 15;
 
+// How long a request may take that finds or deletes a sandbox after the wait
+export const CLEANUP_SECONDS = 10;
+
 // v0 stops an idle sandbox after 15 minutes by default, v2 needs to be told
 export const DEFAULT_AUTO_STOP_MINUTES = 15;
 

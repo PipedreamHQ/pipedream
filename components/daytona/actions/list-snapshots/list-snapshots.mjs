@@ -3,7 +3,7 @@ import daytona from "../../daytona.app.mjs";
 export default {
   key: "daytona-list-snapshots",
   name: "List Snapshots",
-  description: "List the snapshots that **Create Sandbox** can start from. Returns `items` with the `id` and `name` of each snapshot. On v2, these are the images of the project, which take the place of snapshots. [See the documentation](https://www.daytona.io/docs/en/typescript-sdk/snapshot/#list)",
+  description: "List the snapshots that **Create Sandbox** can start from. Returns `items` with the `id` and `name` of each snapshot. On v2, these are images that were pulled or built there. Snapshots copied from v0 are left out, because v2 can't start them yet. [See the documentation](https://www.daytona.io/docs/en/typescript-sdk/snapshot/#list)",
   version: "0.1.0",
   type: "action",
   ai: "optimized",

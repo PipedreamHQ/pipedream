@@ -39,7 +39,7 @@ export default {
           apiVersion,
         }),
       ],
-      description: "Pre-built snapshot to use as the sandbox base, e.g. `b6d2c7a4-1f0e-4c3b-9a58-7e2d4c6f8a10`. On v2, the ID or name of an image, e.g. `img_7HqXw2LkPz9RtVbNcMdFgJ`. Use **List Snapshots** with the same API version to find it. **Takes precedence over Image if both are provided.** If neither Snapshot nor Image is specified, the Daytona default is used.",
+      description: "Pre-built snapshot to use as the sandbox base, e.g. `b6d2c7a4-1f0e-4c3b-9a58-7e2d4c6f8a10`. On v2, the ID or name of an image that was pulled or built there, e.g. `img_7HqXw2LkPz9RtVbNcMdFgJ`. v2 can't start a snapshot from v0 yet. Use **List Snapshots** with the same API version to find it. **Takes precedence over Image if both are provided.** If neither Snapshot nor Image is specified, the Daytona default is used.",
       optional: true,
     },
     image: {
@@ -144,7 +144,7 @@ export default {
     volumes: {
       type: "object",
       label: "Volumes",
-      description: "Optional array of volumes to mount to the Sandbox, e.g. `[{\"volumeId\": \"vol_123\", \"mountPath\": \"/data\"}]`. Find the volume ID on the Volumes page of the Daytona dashboard ([v0](https://app.daytona.io/dashboard/volumes), [v2](https://app.daytona.com/dashboard/volumes)). [See the documentation](https://www.daytona.io/docs/en/typescript-sdk/daytona/#volumemount) for more details.",
+      description: "Optional array of volumes to mount to the Sandbox, e.g. `[{\"volumeId\": \"vol_123\", \"mountPath\": \"/data\"}]`. Use **List Volumes** with the same API version to find the volume ID (the `id` field). [See the documentation](https://www.daytona.io/docs/en/typescript-sdk/daytona/#volumemount) for more details.",
       optional: true,
     },
     timeout: {

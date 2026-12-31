@@ -39,7 +39,7 @@ What is different on v2:
 |---|---|---|
 | Default image | Has Python and Node.js | Has Python, but no Node.js. For Node.js, set **Image**, e.g. to `node:22-bookworm-slim` |
 | Default user and directory | `daytona`, `/home/daytona` | `root`, `/root` |
-| **Snapshot ID** | A snapshot | An image. **List Snapshots** with **API Version** `v2` lists them |
+| **Snapshot ID** | A snapshot | An image that was pulled or built on v2. **List Snapshots** with **API Version** `v2` lists them. A snapshot from v0 could not be started on v2 yet in December 2026 |
 | **Image**, for an account in the `eu` region | Available | Import the image in Daytona first, to an EU region, and set **Snapshot ID** to its name |
 | **Auto Stop Interval** | Stops an idle sandbox | The same. The sandbox also stops 24 hours after its last start |
 | **Ephemeral** | Deletes the sandbox when it stops | Deletes the sandbox instead of stopping it. It can't be stopped |
@@ -60,7 +60,8 @@ Accounts with a custom API URL can use only v0, because v2 runs only on Daytona 
 | **Get Sandbox** | Retrieve details about a specific sandbox |
 | **Get Preview Link** | Get a preview URL for a service running on a specific port in a sandbox |
 | **List Sandboxes** | List sandboxes with optional label filtering and pagination |
-| **List Snapshots** | List available sandbox snapshots (pre-configured templates), or images on v2 |
+| **List Snapshots** | List available sandbox snapshots (pre-configured templates), or the images on v2 |
+| **List Volumes** | List the volumes that a sandbox can mount |
 | **Start Sandbox** | Start a stopped sandbox |
 | **Stop Sandbox** | Stop a running sandbox |
 | **Run Command** | Execute a shell command inside a sandbox |
@@ -82,6 +83,10 @@ Accounts with a custom API URL can use only v0, because v2 runs only on Daytona 
 ## Toolbox actions fail with a validation error
 
 Actions that interact with a running sandbox (Run Code, Run Command, Clone Git Repository, Get Preview Link) require the sandbox to be in a **started** state. If your sandbox has auto-stopped due to inactivity, run **Start Sandbox** before these actions. It does nothing if the sandbox is already running.
+
+## Create Sandbox fails with "Total CPU limit exceeded. Maximum allowed: 0."
+
+[New Daytona accounts](https://www.daytona.com/docs/v0/limits#new-accounts) can create only GPU sandboxes on v0. Set **API Version** to `v2`.
 
 ## Create Sandbox fails because the sandbox did not start in time
 
