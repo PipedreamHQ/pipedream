@@ -4,7 +4,7 @@ export default {
   key: "zambo-get-receipt",
   name: "Get a Receipt",
   description:
-    "Fetch the full AER-1 receipt record for a Zambo job by receipt ID: which tool ran, what it was given, what it returned, and when. Free, no key required.",
+    "Fetch the full AER-1 receipt record for a Zambo job by receipt ID: which tool ran, what it was given, what it returned, and when. Free, no key required. [See the documentation](https://zambo.dev/docs)",
   version: "0.0.1",
   annotations: {
     destructiveHint: false,
@@ -12,6 +12,7 @@ export default {
     readOnlyHint: true,
   },
   type: "action",
+  ai: "optimized",
   props: {
     zambo,
     receiptId: {
