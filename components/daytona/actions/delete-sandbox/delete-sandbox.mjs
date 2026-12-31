@@ -3,9 +3,10 @@ import daytona from "../../daytona.app.mjs";
 export default {
   key: "daytona-delete-sandbox",
   name: "Delete Sandbox",
-  description: "Deletes a sandbox on Daytona. This action is irreversible and all data in the sandbox will be lost. [See the documentation](https://www.daytona.io/docs/en/typescript-sdk/sandbox/#delete)",
-  version: "0.0.1",
+  description: "Permanently delete a sandbox and all its data. This can't be undone: use **Stop Sandbox** to keep the disk. [See the documentation](https://www.daytona.io/docs/en/typescript-sdk/sandbox/#delete)",
+  version: "0.1.0",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: true,
     openWorldHint: true,
