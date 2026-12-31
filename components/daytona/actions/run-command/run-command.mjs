@@ -3,7 +3,7 @@ import daytona from "../../daytona.app.mjs";
 export default {
   key: "daytona-run-command",
   name: "Run Command",
-  description: "Run a shell command in a sandbox. Returns the `exitCode` and the output in `result`. A command that fails doesn't fail this action, so check `exitCode`. The sandbox must be running: use **Start Sandbox** first if it may have stopped. [See the documentation](https://www.daytona.io/docs/en/typescript-sdk/process/#executecommand)",
+  description: "Run a shell command in a sandbox. Returns the `exitCode` and the output in `result`. A command that fails doesn't fail this action, so check `exitCode`. If the command was killed, there is a `signal` instead (v2). The sandbox must be running: use **Start Sandbox** first if it may have stopped. [See the documentation](https://www.daytona.io/docs/en/typescript-sdk/process/#executecommand)",
   version: "0.1.0",
   type: "action",
   ai: "optimized",

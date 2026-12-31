@@ -54,13 +54,22 @@ export default {
         // This prop accepts sandboxes of both versions. v2 exists only on Daytona Cloud.
         const versions = API_VERSIONS.filter((version) =>
           version === "v0" || isDaytonaCloud(this.$auth.api_url));
-        const lists = await Promise.all(versions.map((version) =>
+        const lists = await Promise.allSettled(versions.map((version) =>
           this.listSandboxes({}, page + 1, DEFAULT_LIMIT, version)));
-        return lists.flatMap(({ items }) => items.map((sandbox) => ({
+        const failed = lists.filter(({ status }) => status === "rejected");
+        if (failed.length === lists.length) throw failed[0].reason;
+        failed.forEach(({ reason }) => console.log(`Some sandboxes are missing: ${reason.message}`));
+        return lists.flatMap(({ value }) => value?.items ?? []).map((sandbox) => ({
           label: sandbox.name,
           value: sandbox.id,
-        })));
+        }));
       },
+    },
+    labels: {
+      type: "object",
+      label: "Labels",
+      description: "Labels of the sandbox, e.g. `{\"team\": \"docs\"}`",
+      optional: true,
     },
     timeout: {
       type: "integer",
@@ -235,15 +244,20 @@ export default {
         }
       }
 
+      const createOptions = {
+        ...options,
+        region: this.$auth.target || undefined,
+        // Without a key, a second create with the same name returns the first sandbox
+        idempotencyKey: randomUUID(),
+        createTimeoutSeconds: secondsLeft(),
+        waitSeconds: secondsLeft() + WAIT_MARGIN_SECONDS,
+      };
       let sandbox;
       try {
-        sandbox = await client.create(source, {
-          ...options,
-          region: this.$auth.target || undefined,
-          // Without a key, a second create with the same name returns the first sandbox
-          idempotencyKey: randomUUID(),
-          createTimeoutSeconds: secondsLeft(),
-          waitSeconds: secondsLeft() + WAIT_MARGIN_SECONDS,
+        sandbox = await client.create(source, createOptions).catch((error) => {
+          if (!error.idempotencyKey) throw error;
+          // The answer got lost, so the sandbox may exist. The same key returns it.
+          return client.create(source, createOptions);
         });
         if (sandbox.state !== "started") {
           await sandbox.wait({
@@ -351,7 +365,7 @@ export default {
       }
       const seconds = toWaitSeconds(timeout, MAX_WAIT_SECONDS);
       const {
-        reason, exitCode, output, stdout, stderr,
+        reason, exitCode, signal, output, stdout, stderr,
       } = await sandbox.exec(command, {
         cwd,
         executionTimeoutSeconds: seconds,
@@ -361,6 +375,7 @@ export default {
       }
       return {
         exitCode,
+        signal,
         result: output,
         stdout,
         stderr,
@@ -383,7 +398,9 @@ export default {
       const seconds = toWaitSeconds(timeout, MAX_WAIT_SECONDS);
       const deadline = Date.now() + seconds * 1000;
       const {
-        process: { exitCode }, logs: {
+        process: {
+          exitCode, signal,
+        }, logs: {
           stdout, stderr,
         }, error, results,
       } = await sandbox.runCode(code, {
@@ -391,13 +408,15 @@ export default {
         isolated: true,
         timeoutSeconds: seconds,
       });
-      // The SDK reports a timeout as interrupted code, which looks like any other failure
+      const result = `${stdout}${stderr}${error?.traceback?.join("\n") ?? ""}`;
+      // Interrupted code can look like any other failure, so only the time tells them apart
       if (exitCode !== 0 && Date.now() >= deadline) {
-        throw new Error(`The code was stopped after ${seconds} seconds. Output so far: ${stdout}${stderr}`);
+        throw new Error(`The code did not finish within ${seconds} seconds. Output: ${result}`);
       }
       return {
         exitCode,
-        result: `${stdout}${stderr}${error?.traceback?.join("\n") ?? ""}`,
+        signal,
+        result,
         stdout,
         stderr,
         error,
@@ -495,24 +514,26 @@ export default {
       };
     },
     /**
-     * Polls until the sandbox reaches the stopped state.
+     * Polls until the sandbox is stopped or destroyed.
      *
      * @param {string} sandboxId - The ID of the sandbox
      * @param {number} [timeout] - Timeout in seconds (0 means no timeout)
-     * @returns {Promise<void>}
+     * @returns {Promise<string>} The state that ended the wait
      */
     async waitUntilStopped(sandboxId, timeout) {
       const sandbox = await this._getSandbox(sandboxId);
-      if (!isV2SandboxId(sandboxId)) {
-        return sandbox.waitUntilStopped(timeout);
+      if (isV2SandboxId(sandboxId)) {
+        await sandbox.wait({
+          until: [
+            "stopped",
+            "destroyed",
+          ],
+          timeoutSeconds: toWaitSeconds(timeout),
+        });
+      } else {
+        await sandbox.waitUntilStopped(timeout);
       }
-      await sandbox.wait({
-        until: [
-          "stopped",
-          "destroyed",
-        ],
-        timeoutSeconds: toWaitSeconds(timeout),
-      });
+      return sandbox.state;
     },
   },
 };

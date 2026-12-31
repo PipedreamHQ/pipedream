@@ -4,7 +4,7 @@ export default {
   key: "daytona-list-sandboxes",
   name: "List Sandboxes",
   description: "List sandboxes, optionally filtered by labels. Returns `items` with the `id`, `name`, and `state` of each sandbox. v0 and v2 sandboxes are listed separately. Use **Get Sandbox** for one sandbox. [See the documentation](https://www.daytona.io/docs/en/typescript-sdk/daytona/#list)",
-  version: "0.1.0",
+  version: "1.0.0",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -21,10 +21,11 @@ export default {
       ],
     },
     labels: {
-      type: "object",
-      label: "Labels",
+      propDefinition: [
+        daytona,
+        "labels",
+      ],
       description: "Labels to filter sandboxes by, e.g. `{\"team\": \"docs\"}`",
-      optional: true,
     },
     page: {
       propDefinition: [

@@ -40,7 +40,7 @@ export default {
     commitId: {
       type: "string",
       label: "Commit ID",
-      description: "Specific commit SHA to checkout, e.g. `7fd1a60b01f91b314f59955a4e4d4e80d8edf11d`. If specified, the repository will be left in a detached HEAD state at this commit.",
+      description: "Specific commit SHA to checkout, e.g. `7fd1a60b01f91b314f59955a4e4d4e80d8edf11d`. Find it in the commit history of the repository. If specified, the repository will be left in a detached HEAD state at this commit.",
       optional: true,
     },
     username: {

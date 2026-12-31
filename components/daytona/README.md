@@ -95,6 +95,8 @@ On v2, **Run Command** stops a command after 240 seconds. Run longer commands in
 nohup ./long-task.sh > /tmp/task.log 2>&1 &
 ```
 
+A background task doesn't keep a v2 sandbox running: the sandbox still stops after its **Auto Stop Interval**, which is 15 idle minutes by default. For longer tasks, create the sandbox with a longer interval, or with `0` to turn it off, and stop or delete the sandbox when the task is done. The limit of 24 hours still applies.
+
 ## Clone Git Repository returns a 400 error
 
 The destination path likely already exists in the sandbox from a previous run. Use a unique path for each execution, or add a **Run Command** step before the clone to remove the existing directory:

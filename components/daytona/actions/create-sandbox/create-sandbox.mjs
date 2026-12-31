@@ -100,10 +100,11 @@ export default {
       optional: true,
     },
     labels: {
-      type: "object",
-      label: "Labels",
+      propDefinition: [
+        daytona,
+        "labels",
+      ],
       description: "Labels to set on the Sandbox, e.g. `{\"team\": \"docs\"}`. **List Sandboxes** can filter by them.",
-      optional: true,
     },
     language: {
       type: "string",
@@ -143,7 +144,7 @@ export default {
     volumes: {
       type: "object",
       label: "Volumes",
-      description: "Optional array of volumes to mount to the Sandbox, e.g. `[{\"volumeId\": \"vol_123\", \"mountPath\": \"/data\"}]`. [See the documentation](https://www.daytona.io/docs/en/typescript-sdk/daytona/#volumemount) for more details.",
+      description: "Optional array of volumes to mount to the Sandbox, e.g. `[{\"volumeId\": \"vol_123\", \"mountPath\": \"/data\"}]`. Find the volume ID on the Volumes page of the Daytona dashboard ([v0](https://app.daytona.io/dashboard/volumes), [v2](https://app.daytona.com/dashboard/volumes)). [See the documentation](https://www.daytona.io/docs/en/typescript-sdk/daytona/#volumemount) for more details.",
       optional: true,
     },
     timeout: {
