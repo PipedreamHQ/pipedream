@@ -1,4 +1,7 @@
 import { axios } from "@pipedream/platform";
+import {
+  mapAlert, mapMonitor, mapCreatedMonitor,
+} from "./common/utils.mjs";
 
 const DEFAULT_BASE_URL = "https://alerts.change-monitor-alerts.com";
 
@@ -9,7 +12,7 @@ export default {
     vertical: {
       type: "string",
       label: "Monitor Type",
-      description: "The RailWatch monitor vertical slug (defaults to `2gis-places-saas`).",
+      description: "The RailWatch monitor vertical slug, e.g. `2gis-places-saas`. Defaults to `2gis-places-saas`. Options list the verticals configured for your account from the `list_monitor_verticals` MCP tool; see https://alerts.change-monitor-alerts.com/monitors/2gis-places-saas/ for the 2GIS anchor.",
       async options() {
         const verticals = await this.listMonitorVerticals();
         return verticals
@@ -23,7 +26,7 @@ export default {
     watchId: {
       type: "string",
       label: "Monitor",
-      description: "Select one of your active RailWatch monitors.",
+      description: "The ID of one of your RailWatch monitors, e.g. `wat_pd_2gis_almaty_001`. Use **Find Monitors** to find the monitor ID (the `watchId` field).",
       async options() {
         const monitors = await this.listMyMonitors();
         return monitors.map((monitor) => ({
@@ -40,13 +43,13 @@ export default {
     name: {
       type: "string",
       label: "Monitor Name",
-      description: "Optional display name for the monitor.",
+      description: "Optional display name for the monitor, e.g. `Almaty Dentists`.",
       optional: true,
     },
     minDropPct: {
       type: "integer",
       label: "Minimum Price Drop (%)",
-      description: "Optional minimum price-drop percentage for price-monitoring verticals (not used by 2GIS place alerts).",
+      description: "Optional minimum price-drop percentage for price-monitoring verticals, e.g. `15` (not used by 2GIS place alerts).",
       min: 1,
       max: 95,
       optional: true,
@@ -54,10 +57,10 @@ export default {
     limit: {
       type: "integer",
       label: "Limit",
-      description: "Maximum number of recent change alerts to fetch (1 to 100).",
+      description: "Maximum number of recent change alerts to fetch, e.g. `25` (1 to 25; defaults to 25).",
       default: 25,
       min: 1,
-      max: 100,
+      max: 25,
       optional: true,
     },
   },
@@ -108,46 +111,6 @@ export default {
       }
       throw new Error("RailWatch returned an empty MCP response.");
     },
-    mapAlert(event) {
-      return {
-        id: event.eventId || "",
-        eventId: event.eventId || "",
-        watchId: event.watchId || "",
-        watchName: event.watchName || "",
-        vertical: event.vertical || "",
-        changeType: event.changeType || "",
-        title: event.title || "",
-        summary: event.summary || "",
-        url: event.url || "",
-        detectedAt: event.detectedAt || "",
-      };
-    },
-    mapMonitor(monitor) {
-      return {
-        id: monitor.watchId || "",
-        watchId: monitor.watchId || "",
-        name: monitor.name || "",
-        vertical: monitor.vertical || "",
-        query: monitor.query || "",
-        channel: monitor.channel || "",
-        intervalMinutes: Number(monitor.intervalMinutes || 0),
-        active: Boolean(monitor.active),
-        alertsSent: Number(monitor.alertsSent || 0),
-        createdAt: monitor.createdAt || "",
-      };
-    },
-    mapCreatedMonitor(data) {
-      return {
-        id: data.watchId || "",
-        watchId: data.watchId || "",
-        vertical: data.vertical || "",
-        query: data.query || "",
-        intervalMinutes: Number(data.intervalMinutes || 0),
-        channel: data.channel || "",
-        plan: data.plan || "",
-        sharedSubscribers: Number(data.sharedSubscribers || 0),
-      };
-    },
     async listMonitorVerticals($) {
       const data = await this._callMcpTool($, "list_monitor_verticals", {});
       return Array.isArray(data.verticals)
@@ -159,7 +122,7 @@ export default {
       const monitors = Array.isArray(data.monitors)
         ? data.monitors
         : [];
-      return monitors.map((item) => this.mapMonitor(item));
+      return monitors.map((item) => mapMonitor(item));
     },
     async getRecentAlerts($, {
       watchId, limit = 25,
@@ -174,7 +137,7 @@ export default {
       const events = Array.isArray(data.events)
         ? data.events
         : [];
-      return events.map((item) => this.mapAlert(item));
+      return events.map((item) => mapAlert(item));
     },
     async createFreeMonitor($, {
       vertical = "2gis-places-saas",
@@ -193,7 +156,7 @@ export default {
         args.min_drop_pct = minDropPct;
       }
       const data = await this._callMcpTool($, "create_free_monitor", args);
-      return this.mapCreatedMonitor(data);
+      return mapCreatedMonitor(data);
     },
     async pauseMyMonitor($, {
       watchId, active = false,

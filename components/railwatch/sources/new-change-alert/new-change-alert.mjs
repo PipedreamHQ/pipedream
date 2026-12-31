@@ -6,14 +6,9 @@ export default {
   key: "railwatch-new-change-alert",
   name: "New Change Alert",
   version: "0.0.1",
-  description: "Emit new event when RailWatch detects a new 2GIS business listing or a change to business name, category, status, location, or URL (or any other configured vertical).",
+  description: "Emit new event when RailWatch detects a new 2GIS business listing or a change to business name, category, status, location, or URL (or any other configured vertical). [See the documentation](https://alerts.change-monitor-alerts.com/mcp/connectors/)",
   type: "source",
   dedupe: "unique",
-  annotations: {
-    destructiveHint: false,
-    openWorldHint: true,
-    readOnlyHint: true,
-  },
   props: {
     railwatch,
     db: "$.service.db",

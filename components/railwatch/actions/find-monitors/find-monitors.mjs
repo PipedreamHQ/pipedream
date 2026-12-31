@@ -6,6 +6,7 @@ export default {
   version: "0.0.1",
   description: "Lists and filters your active RailWatch change monitors by monitor type, name, query, or watch ID. [See the documentation](https://alerts.change-monitor-alerts.com/mcp/connectors/)",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -30,13 +31,13 @@ export default {
     name: {
       type: "string",
       label: "Monitor Name Contains",
-      description: "Case-insensitive substring filter on the monitor name.",
+      description: "Case-insensitive substring filter on the monitor name, e.g. `Dentists`.",
       optional: true,
     },
     query: {
       type: "string",
       label: "Query Contains",
-      description: "Case-insensitive substring filter on the monitored 2GIS search or URL.",
+      description: "Case-insensitive substring filter on the monitored 2GIS search or URL, e.g. `kz/almaty`.",
       optional: true,
     },
   },

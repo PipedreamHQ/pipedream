@@ -6,6 +6,7 @@ export default {
   version: "0.0.1",
   description: "Pauses an active RailWatch change monitor by watch ID. [See the documentation](https://alerts.change-monitor-alerts.com/mcp/connectors/)",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

@@ -13,7 +13,7 @@ Each event includes `eventId`, `watchId`, `watchName`, `vertical`, `changeType`,
 # Getting Started
 
 1. Connect the RailWatch app and approve the `monitors:read monitors:write` OAuth scopes.
-2. Add the **New Change Alert** trigger, select a monitor if you want to limit the trigger to one watch, keep Monitor Type on `2gis-places-saas` or choose another configured vertical, and set the maximum number of recent alerts to fetch.
+2. Add the **New Change Alert** trigger, select a monitor if you want to limit the trigger to one watch, keep Monitor Type on `2gis-places-saas` or choose another configured vertical, and set the maximum number of recent alerts to fetch (1 to 25).
 3. Deploy the trigger. The default polling interval is 15 minutes.
 
 # Troubleshooting
