@@ -278,22 +278,27 @@ export default {
         // Without a key, a second create with the same name returns the first sandbox
         idempotencyKey: randomUUID(),
         createTimeoutSeconds: secondsLeft(),
-        waitSeconds: secondsLeft() + WAIT_MARGIN_SECONDS,
       };
+      // The SDK repeats a create that is refused for lack of capacity for up to `waitSeconds`,
+      // and then waits as long again for the answer. Together they have to fit in the time left.
+      const create = () => client.create(source, {
+        ...createOptions,
+        waitSeconds: Math.ceil(secondsLeft() / 2),
+      });
+
       let sandbox;
+      let isUnconfirmed = false;
       try {
-        sandbox = await client.create(source, createOptions).catch((error) => {
+        sandbox = await create().catch((error) => {
           if (!error.idempotencyKey) throw error;
           // The answer got lost, so the sandbox may exist. The same key returns it.
-          return client.create(source, {
-            ...createOptions,
-            waitSeconds: secondsLeft(),
-          });
+          isUnconfirmed = true;
+          return create();
         });
         if (sandbox.state !== "started") {
           await sandbox.wait({
             until: "started",
-            timeoutSeconds: secondsLeft(),
+            timeoutSeconds: secondsLeft() + WAIT_MARGIN_SECONDS,
           });
         }
       } catch (error) {
@@ -304,7 +309,7 @@ export default {
           }).then(() => "It was deleted.", () => "Use **Delete Sandbox** to make sure that it is deleted.");
           throw new Error(`Sandbox ${sandboxId} did not start within ${waitSeconds} seconds. ${outcome} Reason: ${error.message}`);
         }
-        if (error.idempotencyKey) {
+        if (isUnconfirmed) {
           throw new Error(`Daytona did not confirm the new sandbox, but it may exist. Check **List Sandboxes** with API Version \`v2\`. Reason: ${error.message}`);
         }
         if (snapshotId && error.statusCode === 404) {
@@ -431,20 +436,15 @@ export default {
      */
     async runCode(sandboxId, code, params, timeout) {
       const sandbox = await this._getSandbox(sandboxId);
-      const language = sandbox.labels?.[LANGUAGE_LABEL] ?? "python";
       if (!isV2SandboxId(sandboxId)) {
-        const response = await sandbox.process.codeRun(code, params, timeout);
-        if (language !== "typescript") return response;
-        // v0 runs TypeScript with npx, which can add npm's update notice to the output
-        const result = response.result.replace(/^npm notice.*\n?/gm, "");
-        return {
-          ...response,
-          result,
-          artifacts: {
-            ...response.artifacts,
-            stdout: result,
+        return sandbox.process.codeRun(code, {
+          ...params,
+          env: {
+            // v0 runs TypeScript with npx, which can add npm's update notice to the output
+            NPM_CONFIG_UPDATE_NOTIFIER: "false",
+            ...params?.env,
           },
-        };
+        }, timeout);
       }
       const seconds = toWaitSeconds(timeout, MAX_WAIT_SECONDS);
       const deadline = Date.now() + seconds * 1000;
@@ -455,7 +455,7 @@ export default {
           stdout, stderr,
         }, error, results,
       } = await sandbox.runCode(code, {
-        language,
+        language: sandbox.labels?.[LANGUAGE_LABEL] ?? "python",
         isolated: true,
         timeoutSeconds: seconds,
       });
