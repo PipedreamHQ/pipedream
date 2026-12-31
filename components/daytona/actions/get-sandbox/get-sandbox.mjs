@@ -3,9 +3,10 @@ import daytona from "../../daytona.app.mjs";
 export default {
   key: "daytona-get-sandbox",
   name: "Get Sandbox",
-  description: "Get a sandbox on Daytona. [See the documentation](https://www.daytona.io/docs/en/typescript-sdk/daytona/#get)",
-  version: "0.0.2",
+  description: "Get the details of a sandbox, such as its `state`, resources, and labels. Use **List Sandboxes** to find sandboxes. [See the documentation](https://www.daytona.io/docs/en/typescript-sdk/daytona/#get)",
+  version: "0.1.0",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

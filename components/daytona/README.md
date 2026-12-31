@@ -22,6 +22,34 @@ Daytona uses API key-based authentication. To connect your Daytona account:
 2. Click **Create Key** and generate a new API key
 3. In Pipedream, add a new Daytona connection and paste your API key
 
+The same API key works for Daytona v0 and v2.
+
+## Daytona v0 and v2
+
+Daytona has two APIs, and each has its own sandboxes. Set **API Version** in **Create Sandbox** to choose one:
+
+- **v2**: use this if your Daytona account is new. New accounts can create only GPU sandboxes on v0.
+- **v0**: the default, so existing integrations keep working. Use it for sandboxes and snapshots that you already have on v0.
+
+Actions that take a **Sandbox ID** work with both. They recognize a v2 sandbox by its ID, which starts with `sbx_`.
+
+What is different on v2:
+
+| | v0 | v2 |
+|---|---|---|
+| Default image | Has Python and Node.js | Has Python, but no Node.js. For Node.js, set **Image**, e.g. to `node:22-bookworm-slim` |
+| Default user and directory | `daytona`, `/home/daytona` | `root`, `/root` |
+| **Snapshot ID** | A snapshot | An image. **List Snapshots** with **API Version** `v2` lists them |
+| **Image**, for an account in the `eu` region | Available | Import the image in Daytona first, to an EU region, and set **Snapshot ID** to its name |
+| **Auto Stop Interval** | Stops an idle sandbox | The same. The sandbox also stops 24 hours after its last start |
+| **Ephemeral** | Deletes the sandbox when it stops | Deletes the sandbox instead of stopping it. It can't be stopped |
+| **Auto Archive Interval**, **Auto Delete Interval** above 0, **Public** | Available | Not available |
+| TypeScript and JavaScript in **Run Code** | Run on Node.js | Run on Deno |
+| **Revoke SSH Access** | Available | Not available. SSH access ends when it expires, after 24 hours at most |
+| Longest wait or run in one action | Until Pipedream stops the action | 240 seconds |
+
+Accounts with a custom API URL can use only v0, because v2 runs only on Daytona Cloud.
+
 ## Available Actions
 
 | Action | Description |
@@ -32,18 +60,19 @@ Daytona uses API key-based authentication. To connect your Daytona account:
 | **Get Sandbox** | Retrieve details about a specific sandbox |
 | **Get Preview Link** | Get a preview URL for a service running on a specific port in a sandbox |
 | **List Sandboxes** | List sandboxes with optional label filtering and pagination |
-| **List Snapshots** | List available sandbox snapshots (pre-configured templates) |
+| **List Snapshots** | List available sandbox snapshots (pre-configured templates), or images on v2 |
 | **Start Sandbox** | Start a stopped sandbox |
 | **Stop Sandbox** | Stop a running sandbox |
 | **Run Command** | Execute a shell command inside a sandbox |
 | **Run Code** | Execute Python, TypeScript, or JavaScript code inside a sandbox |
 | **Create SSH Access** | Generate a time-limited SSH access token for a sandbox |
-| **Revoke SSH Access** | Revoke an SSH access token |
+| **Revoke SSH Access** | Revoke an SSH access token (v0 only) |
 | **Wait Until Stopped** | Wait for a sandbox to reach the stopped state |
 
 ## Links
 
 - [Daytona Documentation](https://www.daytona.io/docs)
+- [Daytona v2 Documentation](https://www.daytona.com/docs)
 - [Daytona Dashboard](https://app.daytona.io)
 - [Daytona TypeScript SDK](https://www.daytona.io/docs/en/typescript-sdk)
 - [API Reference](https://www.daytona.io/docs/en/tools/api)
@@ -52,7 +81,19 @@ Daytona uses API key-based authentication. To connect your Daytona account:
 
 ## Toolbox actions fail with a validation error
 
-Actions that interact with a running sandbox (Run Code, Run Command, Clone Git Repository, Get Preview Link) require the sandbox to be in a **started** state. If your sandbox has auto-stopped due to inactivity, add a **Start Sandbox** step before these actions in your workflow.
+Actions that interact with a running sandbox (Run Code, Run Command, Clone Git Repository, Get Preview Link) require the sandbox to be in a **started** state. If your sandbox has auto-stopped due to inactivity, run **Start Sandbox** before these actions. It does nothing if the sandbox is already running.
+
+## Create Sandbox fails because the sandbox did not start in time
+
+On v2, a new sandbox can wait for free capacity. If it has not started after **Timeout** seconds (60 by default, 240 at most), the action deletes it and fails. Try again later, or set a longer **Timeout**.
+
+## A command takes longer than 240 seconds
+
+On v2, **Run Command** stops a command after 240 seconds. Run longer commands in the background and write their output to a file, then read the file with another **Run Command**:
+
+```bash
+nohup ./long-task.sh > /tmp/task.log 2>&1 &
+```
 
 ## Clone Git Repository returns a 400 error
 

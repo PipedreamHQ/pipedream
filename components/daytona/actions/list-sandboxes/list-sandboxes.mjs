@@ -1,12 +1,12 @@
 import daytona from "../../daytona.app.mjs";
-import { parseObject } from "../../common/utils.mjs";
 
 export default {
   key: "daytona-list-sandboxes",
   name: "List Sandboxes",
-  description: "Lists sandboxes on Daytona. [See the documentation](https://www.daytona.io/docs/en/typescript-sdk/daytona/#list)",
-  version: "0.0.2",
+  description: "List sandboxes, optionally filtered by labels. Returns `items` with the `id`, `name`, and `state` of each sandbox. v0 and v2 sandboxes are listed separately. Use **Get Sandbox** for one sandbox. [See the documentation](https://www.daytona.io/docs/en/typescript-sdk/daytona/#list)",
+  version: "0.1.0",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -14,10 +14,16 @@ export default {
   },
   props: {
     daytona,
+    apiVersion: {
+      propDefinition: [
+        daytona,
+        "apiVersion",
+      ],
+    },
     labels: {
       type: "object",
       label: "Labels",
-      description: "Labels to filter sandboxes by. Example: { 'my-label': 'my-value' }",
+      description: "Labels to filter sandboxes by, e.g. `{\"team\": \"docs\"}`",
       optional: true,
     },
     page: {
@@ -34,8 +40,12 @@ export default {
     },
   },
   async run({ $ }) {
-    const labels = parseObject(this.labels);
-    const response = await this.daytona.listSandboxes(labels, this.page, this.limit);
+    const response = await this.daytona.listSandboxes(
+      this.labels,
+      this.page,
+      this.limit,
+      this.apiVersion,
+    );
     $.export("$summary", `Successfully retrieved ${response.items?.length} sandbox${response.items?.length === 1
       ? ""
       : "es"}`);
