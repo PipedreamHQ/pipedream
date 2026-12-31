@@ -7,10 +7,11 @@ export default {
   description: "Render a web page in a real browser and save a PNG, JPEG or WebP screenshot of the desktop or mobile view to `/tmp`. [See the documentation](https://domaintrips.com/docs)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
-    readOnlyHint: true,
+    readOnlyHint: false,
   },
   props: {
     domaintrips,
@@ -23,7 +24,7 @@ export default {
     viewport: {
       type: "string",
       label: "Viewport",
-      description: "Render the desktop or the mobile view of the page.",
+      description: "Render the desktop or the mobile view of the page. E.g. `desktop`",
       options: [
         "desktop",
         "mobile",
@@ -34,14 +35,14 @@ export default {
     fullPage: {
       type: "boolean",
       label: "Full Page",
-      description: "Capture the whole page instead of the first screen.",
+      description: "Capture the whole page instead of the first screen. E.g. `true`",
       default: false,
       optional: true,
     },
     format: {
       type: "string",
       label: "Format",
-      description: "The image format.",
+      description: "The image format. E.g. `png`",
       options: [
         "png",
         "jpeg",

@@ -6,6 +6,7 @@ export default {
   description: "Detect the CMS, frameworks, analytics, CDN, servers and other technologies a website uses, with versions and confidence. [See the documentation](https://domaintrips.com/docs)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

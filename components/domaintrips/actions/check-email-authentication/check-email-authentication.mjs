@@ -6,6 +6,7 @@ export default {
   description: "Check a domain's SPF with its DNS lookup count, find DKIM keys and their strength, parse DMARC and explain alignment, with a score. Only DNS is read; no mail is sent. [See the documentation](https://domaintrips.com/docs)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

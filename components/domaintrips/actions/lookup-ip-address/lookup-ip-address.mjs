@@ -6,6 +6,7 @@ export default {
   description: "Look up an IP address, domain or ASN and return its location, network owner, ASN, reverse DNS and hosting flags. [See the documentation](https://domaintrips.com/docs)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

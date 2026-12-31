@@ -10,16 +10,14 @@ DomainTrips runs live domain, DNS, email, network, security and website checks t
 
 # Getting Started
 
-1. Create a free account at [domaintrips.com](https://domaintrips.com). Every account starts with free credits.
+1. Create an account at [domaintrips.com](https://domaintrips.com).
 2. Open **Dashboard → API Keys** and create a key.
 3. In Pipedream, connect your DomainTrips account and paste the key.
 
-Each call uses DomainTrips credits, and only a successful call is charged. Every answer includes `credits.charged` and `credits.remaining`. Plans and prices: [domaintrips.com/pricing](https://domaintrips.com/pricing).
-
-DomainTrips also offers domain and website monitoring with webhook alerts through its API.
+Each call uses DomainTrips credits, and only a successful call is charged. Every answer includes `credits.charged` and `credits.remaining`.
 
 # Troubleshooting
 
 - **401 Invalid or inactive API key**: check the key in your connected account, or create a new one in the DomainTrips dashboard.
-- **402**: the account has run out of credits. Add credits or change plans on the pricing page.
+- **402**: the account has run out of credits.
 - **429**: too many calls at once. Wait a moment and try again.

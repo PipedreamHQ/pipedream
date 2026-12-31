@@ -6,6 +6,7 @@ export default {
   description: "Grade a website's HTTP security headers (CSP, HSTS, framing, referrer and more) from A+ to F, with a score breakdown and the fix for each finding. [See the documentation](https://domaintrips.com/docs)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

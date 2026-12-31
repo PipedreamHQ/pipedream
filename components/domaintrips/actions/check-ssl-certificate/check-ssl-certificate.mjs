@@ -6,6 +6,7 @@ export default {
   description: "Audit a server's TLS setup: protocol versions, cipher suites, certificate chain and trust, expiry, OCSP stapling and HSTS, graded A+ to F with findings and fixes. [See the documentation](https://domaintrips.com/docs)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -22,7 +23,7 @@ export default {
     port: {
       type: "integer",
       label: "Port",
-      description: "The TCP port to check.",
+      description: "The TCP port to check. E.g. `443`",
       default: 443,
       optional: true,
     },

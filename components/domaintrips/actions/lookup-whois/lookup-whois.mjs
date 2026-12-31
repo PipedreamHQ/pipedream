@@ -6,6 +6,7 @@ export default {
   description: "Look up the registration record of a domain: registrar, registry, key dates, lifecycle phase, status codes explained, name servers and DNSSEC. Personal contact data is never returned. [See the documentation](https://domaintrips.com/docs)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

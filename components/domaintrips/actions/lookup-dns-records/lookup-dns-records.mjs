@@ -6,6 +6,7 @@ export default {
   description: "Look up the DNS records of a host from a public resolver and from the zone's own name servers, with TTLs and whether both answers match. [See the documentation](https://domaintrips.com/docs)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
@@ -22,7 +23,7 @@ export default {
     types: {
       type: "string[]",
       label: "Record Types",
-      description: "The record types to look up. Leave empty for the common types.",
+      description: "The record types to look up, e.g. `[\"A\", \"MX\"]`. Leave empty for the common types.",
       options: [
         "A",
         "AAAA",

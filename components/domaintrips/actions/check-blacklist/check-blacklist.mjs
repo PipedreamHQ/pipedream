@@ -6,6 +6,7 @@ export default {
   description: "Check an IP address or domain against DNS blocklists used by mail servers and security filters, with a plain explanation of every listing. [See the documentation](https://domaintrips.com/docs)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,

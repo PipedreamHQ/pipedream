@@ -6,6 +6,7 @@ export default {
   description: "Follow a URL's redirect chain hop by hop with status codes and timing, and report loops, HTTPS and www changes, and meta refresh or JavaScript redirects on the final page. [See the documentation](https://domaintrips.com/docs)",
   version: "0.0.1",
   type: "action",
+  ai: "optimized",
   annotations: {
     destructiveHint: false,
     openWorldHint: true,
