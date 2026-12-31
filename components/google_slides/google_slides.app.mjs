@@ -27,12 +27,19 @@ export default {
     staticPresentationId: {
       type: "string",
       label: "Presentation ID",
-      description: "The ID of the presentation. This is the long string in the URL: `https://docs.google.com/presentation/d/{PRESENTATION_ID}/edit`. A full presentation URL is also accepted. Use **Find Presentation** to resolve a name to its ID.",
+      description: "The ID of the presentation. This is the long string in the URL: `https://docs.google.com/presentation/d/{PRESENTATION_ID}/edit`. A full presentation URL is also accepted. Use **Find a Presentation** to resolve a name to its ID.",
     },
     staticSlideId: {
       type: "string",
       label: "Slide ID",
       description: "The object ID of the slide (e.g. `p1` or `g1a2b3c4d5`). Use **Get Presentation** and read `slides[].objectId`.",
+    },
+    slideInsertionIndex: {
+      type: "integer",
+      label: "Insertion Index",
+      description: "The zero-based position to place the slide at (e.g. `0` for the first slide). Must not exceed the current number of slides.",
+      min: 0,
+      optional: true,
     },
     pageElementId: {
       type: "string",
@@ -160,6 +167,19 @@ export default {
         presentationId,
         requestBody: {
           requests,
+        },
+      });
+    },
+    // Fails with a 400 if the presentation changed since `revisionId` was read.
+    batchUpdateAtRevision(presentationId, requests, revisionId) {
+      const slides = this.slides();
+      return slides.presentations.batchUpdate({
+        presentationId,
+        requestBody: {
+          requests,
+          writeControl: {
+            requiredRevisionId: revisionId,
+          },
         },
       });
     },
@@ -561,7 +581,7 @@ export default {
     },
     validateInsertionIndex(insertionIndex, slideCount) {
       if (insertionIndex != null && (insertionIndex < 0 || insertionIndex > slideCount)) {
-        throw new ConfigurationError(`Insertion Index ${insertionIndex} is out of range: the presentation has ${slideCount} slide(s), so it must be between 0 and ${slideCount}. Omit it to add the slide at the end.`);
+        throw new ConfigurationError(`Insertion Index ${insertionIndex} is out of range: the presentation has ${slideCount} slide(s), so it must be between 0 and ${slideCount}. Omit it to use the default position.`);
       }
     },
     async copyPresentation(fileId, name) {
