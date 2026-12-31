@@ -8,7 +8,7 @@ export default {
       type: "string",
       label: "Receipt ID",
       description:
-        "The AER-1 receipt ID to look up, for example 91e376b1-37f4-4c5b-a93e-5497da7410ce. Receipt IDs appear in every Zambo job result and on the receipt's public page at zambo.dev.",
+        "The AER-1 receipt ID to look up, e.g. `91e376b1-37f4-4c5b-a93e-5497da7410ce`. Receipt IDs appear in every Zambo job result and on the receipt's public page at zambo.dev.",
     },
   },
   methods: {
