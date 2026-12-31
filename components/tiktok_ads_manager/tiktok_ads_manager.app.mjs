@@ -1,4 +1,6 @@
-import { axios } from "@pipedream/platform";
+import {
+  axios, ConfigurationError,
+} from "@pipedream/platform";
 
 export default {
   type: "app",
@@ -87,6 +89,57 @@ export default {
         data,
       });
     },
+    async _makeCheckedRequest(args) {
+      // TikTok reports API errors in the body of an HTTP 200 response
+      const response = await this._makeRequest(args);
+      if (response?.code !== 0) {
+        throw new ConfigurationError(`TikTok error ${response?.code}: ${response?.message}`);
+      }
+      return response;
+    },
+    createSmartPlusCampaign({
+      $, data,
+    }) {
+      return this._makeCheckedRequest({
+        $,
+        method: "POST",
+        path: "/smart_plus/campaign/create/",
+        data,
+      });
+    },
+    createSmartPlusAdGroup({
+      $, data,
+    }) {
+      return this._makeCheckedRequest({
+        $,
+        method: "POST",
+        path: "/smart_plus/adgroup/create/",
+        data,
+      });
+    },
+    createSmartPlusAd({
+      $, data,
+    }) {
+      return this._makeCheckedRequest({
+        $,
+        method: "POST",
+        path: "/smart_plus/ad/create/",
+        data,
+      });
+    },
+    listRegions({
+      $, params,
+    }) {
+      return this._makeCheckedRequest({
+        $,
+        path: "/tool/region/",
+        params,
+      });
+    },
+    generateRequestId() {
+      // Smart+ create endpoints need a unique 64-bit integer string
+      return String((BigInt(Date.now()) * 1000000n) + BigInt(Math.floor(Math.random() * 1000000)));
+    },
     getAdvertiserInfo({
       $, params,
     }) {
@@ -99,7 +152,7 @@ export default {
     listCampaigns({
       $, params,
     }) {
-      return this._makeRequest({
+      return this._makeCheckedRequest({
         $,
         path: "/campaign/get/",
         params,
@@ -128,7 +181,7 @@ export default {
     listAdGroups({
       $, params,
     }) {
-      return this._makeRequest({
+      return this._makeCheckedRequest({
         $,
         path: "/adgroup/get/",
         params,
@@ -157,7 +210,7 @@ export default {
     listAds({
       $, params,
     }) {
-      return this._makeRequest({
+      return this._makeCheckedRequest({
         $,
         path: "/ad/get/",
         params,
@@ -208,7 +261,7 @@ export default {
     getReport({
       $, params,
     }) {
-      return this._makeRequest({
+      return this._makeCheckedRequest({
         $,
         path: "/report/integrated/get/",
         params,
@@ -217,7 +270,7 @@ export default {
     listAudiences({
       $, params,
     }) {
-      return this._makeRequest({
+      return this._makeCheckedRequest({
         $,
         path: "/dmp/custom_audience/list/",
         params,
@@ -277,7 +330,7 @@ export default {
     getSparkAdVideoInfo({
       $, params,
     }) {
-      return this._makeRequest({
+      return this._makeCheckedRequest({
         $,
         path: "/identity/video/info/",
         params,

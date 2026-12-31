@@ -8,9 +8,10 @@ export default {
     + " Omit `ad_id` to create; provide it to update."
     + " Creative assets must be uploaded first using **Upload Creative** — the API requires asset IDs, not file URLs."
     + " `identity_type` and `identity_id` are required in v1.3; use `CUSTOMIZED_USER` for non-Spark Ads."
+    + " From 2027-01-01 this cannot create ads in sales, app promotion or lead generation campaigns; use **Create Smart+ Ad** with a Smart+ campaign."
     + " For create, see [documentation](https://business-api.tiktok.com/portal/docs/create-ads/v1.3)."
     + " For update, see [documentation](https://business-api.tiktok.com/portal/docs/update-ads/v1.3).",
-  version: "0.0.2",
+  version: "0.0.3",
   type: "action",
   ai: "optimized",
   annotations: {

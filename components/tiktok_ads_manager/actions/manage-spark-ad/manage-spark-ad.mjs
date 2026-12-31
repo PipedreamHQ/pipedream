@@ -6,11 +6,11 @@ export default {
   description:
     "Get information about one or more TikTok posts published via a linked identity, for use as Spark Ad creatives."
     + " Returns video duration, dimensions, cover image, authorization status, and visibility."
-    + " Requires an identity (`identity_type` + `identity_id`) — use `/identity/get/` to find identities linked to your ad account."
+    + " Requires an identity (`identity_type` + `identity_id`) — ask the user for these from TikTok Ads Manager."
     + " Pass either `item_id` (single post) or `item_ids` (up to 20 posts)."
     + " Pass the returned `item_id` to **Create or Update Ad** as `tiktok_item_id` to create a Spark Ad."
     + " [See the documentation](https://business-api.tiktok.com/portal/docs/get-info-about-tiktok-posts/v1.3)",
-  version: "0.0.2",
+  version: "0.0.3",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -39,7 +39,7 @@ export default {
     identityId: {
       type: "string",
       label: "Identity ID",
-      description: "The ID of the identity. Use `/identity/get/` to retrieve identities linked to your ad account.",
+      description: "The ID of the identity. Find it in TikTok Ads Manager.",
     },
     identityAuthorizedBcId: {
       type: "string",
@@ -50,7 +50,7 @@ export default {
     itemId: {
       type: "string",
       label: "Post ID",
-      description: "ID of a single TikTok post to look up. Use either this or `item_ids` (not both). Use `/identity/video/get/` to find post IDs for an identity.",
+      description: "ID of a single TikTok post to look up. Use either this or `item_ids` (not both).",
       optional: true,
     },
     itemIds: {

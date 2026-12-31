@@ -7,11 +7,12 @@ export default {
     "Create a new TikTok ad group or update an existing one."
     + " Omit `adgroup_id` to create; provide it to update."
     + " Ad groups control placement, targeting, budget, schedule, bidding, and optimization within a campaign."
+    + " From 2027-01-01 this cannot create ad groups in sales, app promotion or lead generation campaigns; use **Create Smart+ Ad Group** with a Smart+ campaign."
     + " `billing_event` must correspond to the chosen `optimization_goal` — e.g., CLICK → CPC, CONVERT/INSTALL → OCPM, REACH/SHOW → CPM, ENGAGED_VIEW → CPV."
     + " Use campaign IDs from **Create or Update Campaign** or **List Campaigns**."
     + " For create, see [documentation](https://business-api.tiktok.com/portal/docs/create-an-ad-group-reference/v1.3)."
     + " For update, see [documentation](https://business-api.tiktok.com/portal/docs/update-an-ad-group/v1.3).",
-  version: "0.0.2",
+  version: "0.0.3",
   type: "action",
   ai: "optimized",
   annotations: {

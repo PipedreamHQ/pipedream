@@ -1,4 +1,14 @@
+import { ConfigurationError } from "@pipedream/platform";
 import app from "../../tiktok_ads_manager.app.mjs";
+
+// TikTok stopped accepting these on the legacy create endpoint on 2027-01-01
+const SMART_PLUS_ONLY_OBJECTIVES = [
+  "LEAD_GENERATION",
+  "APP_PROMOTION",
+  "CONVERSIONS",
+  "PRODUCT_SALES",
+  "WEB_CONVERSIONS",
+];
 
 export default {
   key: "tiktok_ads_manager-create-or-update-campaign",
@@ -7,11 +17,12 @@ export default {
     "Create a new TikTok campaign or update an existing one."
     + " Omit `campaign_id` to create; provide it to update."
     + " `objective_type`, `budget_mode`, and `budget` are required when creating but are not accepted by the update endpoint."
-    + " Common objective types: `REACH`, `TRAFFIC`, `VIDEO_VIEWS`, `LEAD_GENERATION`, `APP_PROMOTION`, `CONVERSIONS`, `PRODUCT_SALES`."
+    + " Objective types for new campaigns: `REACH`, `TRAFFIC`, `VIDEO_VIEWS`, `ENGAGEMENT`, `RF_REACH`."
+    + " For sales, app promotion or lead generation campaigns use **Create Smart+ Campaign**."
     + " After creating a campaign, use **Create or Update Ad Group** to add targeting and budget."
     + " For create, see [documentation](https://business-api.tiktok.com/portal/docs/create-a-campaign/v1.3)."
     + " For update, see [documentation](https://business-api.tiktok.com/portal/docs/update-a-campaign/v1.3).",
-  version: "0.0.2",
+  version: "0.0.3",
   type: "action",
   ai: "optimized",
   annotations: {
@@ -48,13 +59,8 @@ export default {
         "REACH",
         "TRAFFIC",
         "VIDEO_VIEWS",
-        "LEAD_GENERATION",
-        "APP_PROMOTION",
-        "CONVERSIONS",
-        "PRODUCT_SALES",
         "RF_REACH",
         "ENGAGEMENT",
-        "WEB_CONVERSIONS",
       ],
     },
     budgetMode: {
@@ -83,6 +89,10 @@ export default {
   },
   async run({ $ }) {
     const isUpdate = !!this.campaignId;
+
+    if (!isUpdate && SMART_PLUS_ONLY_OBJECTIVES.includes(this.objectiveType)) {
+      throw new ConfigurationError(`TikTok no longer accepts \`${this.objectiveType}\` here. Use **Create Smart+ Campaign** instead.`);
+    }
 
     let response;
 
