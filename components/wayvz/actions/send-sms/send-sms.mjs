@@ -13,6 +13,7 @@ export default {
     readOnlyHint: false,
   },
   type: "action",
+  ai: "optimized",
   props: {
     wayvz,
     sender: {
@@ -29,24 +30,24 @@ export default {
     text: {
       type: "string",
       label: "Message",
-      description: "Up to 1,600 characters. Long texts are split into parts and billed per part.",
+      description: "The message text, up to 1,600 characters, for example `Your verification code is 123456`. Long texts are split into parts and billed per part.",
     },
     clientMessageId: {
       type: "string",
       label: "Client Message ID",
-      description: "Your own ID for this message, unique in your account. Sending again with the same ID does not send a second message, and you can use it to look the message up later. Letters, digits, dots, underscores, colons and hyphens only. Only allowed with one recipient.",
+      description: "Your own ID for this message, unique in your account. Sending again with the same ID does not send a second message, and you can use it to look the message up later. Letters, digits, dots, underscores, colons and hyphens only, for example `order-123`. Only allowed with one recipient.",
       optional: true,
     },
     deliveryWebhookUrl: {
       type: "string",
       label: "Delivery Webhook URL",
-      description: "Public `https://` URL that receives a delivery report when each message reaches a final status. Use the endpoint URL of the **New Delivery Report (Instant)** source to trigger a workflow.",
+      description: "Public `https://` URL that receives a delivery report when each message reaches a final status, for example `https://example.com/delivery`. Use the endpoint URL of the **New Delivery Report (Instant)** source to trigger a workflow.",
       optional: true,
     },
     callbackData: {
       type: "string",
       label: "Callback Data",
-      description: "Any text you want back, such as JSON with your order ID. Returned unchanged in lookups, reports and webhooks. Up to 4,000 characters.",
+      description: "Any text you want back, such as JSON with your order ID, for example `{\"orderId\":\"123\"}`. Returned unchanged in lookups, reports and webhooks. Up to 4,000 characters.",
       optional: true,
     },
     trafficType: {
@@ -108,10 +109,19 @@ export default {
       },
     });
 
-    const count = recipients.length;
-    $.export("$summary", `Successfully sent SMS to ${count} recipient${count === 1
+    // WAYVZ answers 202 even when it refuses some numbers:
+    // count what was accepted and what was refused.
+    const results = Array.isArray(response?.messages)
+      ? response.messages
+      : [];
+    const refused = results.filter((m) => m?.status?.groupName === "REJECTED").length;
+    const accepted = results.length - refused;
+    const plural = (n) => (n === 1
       ? ""
-      : "s"}`);
+      : "s");
+    $.export("$summary", refused
+      ? `Submitted SMS to ${accepted} recipient${plural(accepted)}, ${refused} refused (see messages[].error)`
+      : `Submitted SMS to ${accepted} recipient${plural(accepted)} for delivery`);
     return response;
   },
 };

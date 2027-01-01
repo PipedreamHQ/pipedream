@@ -4,7 +4,7 @@ import utils from "../../common/utils.mjs";
 export default {
   key: "wayvz-new-delivery-report-instant",
   name: "New Delivery Report (Instant)",
-  description: "Emit new event when a message reaches a final status (delivered, undeliverable, rejected or expired). Put this source's endpoint URL in the Delivery Webhook URL of Send SMS. [See the documentation](https://api.wayvzgroup.com/docs)",
+  description: "Emit new event when a message reaches a final status (delivered, undeliverable, rejected or expired). Put this source's endpoint URL in the Delivery Webhook URL of **Send SMS**. [See the documentation](https://api.wayvzgroup.com/docs)",
   version: "0.0.1",
   type: "source",
   dedupe: "unique",
@@ -17,7 +17,7 @@ export default {
     webhookSecret: {
       type: "string",
       label: "Webhook Secret",
-      description: "The webhook secret WAYVZ issued with your API key. When set, every request is checked against the `X-Wayvz-Signature` header and unsigned or wrong requests are refused.",
+      description: "The webhook secret WAYVZ issued with your API key. When set, every request is checked against the `X-Wayvz-Signature` header and unsigned or wrong requests are refused. For example `example-webhook-secret` (use your own).",
       secret: true,
       optional: true,
     },
@@ -28,7 +28,7 @@ export default {
       const status = result.status?.groupName || "UNKNOWN";
       const ts = Date.parse(result.doneAt || result.sentAt) || Date.now();
       return {
-        id: `${id}-${result.status?.id ?? status}`,
+        id: utils.eventId(id, result.status?.id ?? status),
         summary: `Message ${result.messageId || id} to ${result.to || "recipient"}: ${status}`,
         ts,
       };

@@ -24,6 +24,15 @@ function parseRecipients(value) {
 }
 
 /**
+ * A stable event id of at most 64 characters: the SHA-256 of the message id and
+ * its status, so long ids never exceed the limit and each status stays distinct.
+ */
+function eventId(messageId, status) {
+  return crypto.createHash("sha256").update(`${messageId}\u0000${status}`)
+    .digest("hex");
+}
+
+/**
  * Checks an X-Wayvz-Signature header: t=<unix seconds>,v1=<hex HMAC-SHA256
  * of "<t>.<raw body>">. Returns { ok, reason }.
  */
@@ -84,4 +93,5 @@ function verifySignature({
 export default {
   parseRecipients,
   verifySignature,
+  eventId,
 };

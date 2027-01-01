@@ -7,12 +7,12 @@ export default {
     sender: {
       type: "string",
       label: "Sender",
-      description: "The name or number the message comes from: up to 11 letters or digits, or a phone number of up to 15 digits.",
+      description: "The name or number the message comes from: up to 11 letters or digits, or a phone number of up to 15 digits, for example `WAYVZ`.",
     },
     messageId: {
       type: "string",
       label: "Message ID",
-      description: "The `messageId` from the Send SMS output, or the Client Message ID you set when sending.",
+      description: "The `messages[].messageId` from the **Send SMS** output, or the Client Message ID you set when sending, for example `order-123`.",
     },
   },
   methods: {
