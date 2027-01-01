@@ -66,10 +66,15 @@ export default {
         as_of: asOf,
       }),
     });
-    const pageCount = Array.isArray(response?.pages)
-      ? response.pages.length
-      : 0;
-    $.export("$summary", `Retrieved ${pageCount} Wikipedia page(s)`);
+    const pages = Array.isArray(response?.pages)
+      ? response.pages
+      : [];
+    const foundCount = pages.filter((page) => page?.found === true).length;
+    const missingCount = pages.length - foundCount;
+    const summary = missingCount > 0
+      ? `Retrieved ${foundCount} Wikipedia page(s) (${missingCount} not found)`
+      : `Retrieved ${foundCount} Wikipedia page(s)`;
+    $.export("$summary", summary);
     return response;
   },
 };

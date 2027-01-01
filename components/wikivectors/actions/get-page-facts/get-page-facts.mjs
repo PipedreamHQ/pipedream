@@ -47,7 +47,14 @@ export default {
       }),
     });
     const displayTitle = response?.title || title;
-    $.export("$summary", `Retrieved infobox facts for "${displayTitle}"`);
+    const status = response?.status;
+    let summary = `Retrieved infobox facts for "${displayTitle}"`;
+    if (status === "none") {
+      summary = `No infobox facts found for "${displayTitle}"`;
+    } else if (status === "pending") {
+      summary = `Infobox extraction pending for "${displayTitle}"; call again shortly`;
+    }
+    $.export("$summary", summary);
     return response;
   },
 };

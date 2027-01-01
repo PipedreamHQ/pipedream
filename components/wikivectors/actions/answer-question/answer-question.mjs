@@ -24,7 +24,7 @@ export default {
         "query",
       ],
       label: "Question",
-      description: "Plain-English question to answer from current English Wikipedia.",
+      description: "Plain-English question to answer from current English Wikipedia, e.g. `What causes the northern lights?`.",
     },
     options: {
       propDefinition: [

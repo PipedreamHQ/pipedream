@@ -1,7 +1,7 @@
 const BEARER_PREFIX_REGEX = /^bearer\s+/i;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const MISSING_KEY_MESSAGE =
-  "Missing WikiVectors API key. Connect your WikiVectors account or set WIKIVECTORS_KEY (or WIKIVECTORS_API_KEY). Get 1,000 free searches/month at https://wikivectors.com/account.";
+  "Missing WikiVectors API key. Connect your WikiVectors account (auth.api_key). Get 1,000 free searches/month at https://wikivectors.com/account.";
 
 export function cleanApiKey(raw) {
   let value = "";
@@ -31,14 +31,8 @@ export function cleanApiKey(raw) {
   return value;
 }
 
-export function resolveApiKey(auth, env = process.env) {
-  let safeEnv = {};
-  if (env && typeof env === "object") {
-    safeEnv = env;
-  }
-  const key = cleanApiKey(auth?.api_key)
-    || cleanApiKey(safeEnv.WIKIVECTORS_KEY)
-    || cleanApiKey(safeEnv.WIKIVECTORS_API_KEY);
+export function resolveApiKey(auth) {
+  const key = cleanApiKey(auth?.api_key);
   if (!key) {
     throw new Error(MISSING_KEY_MESSAGE);
   }
