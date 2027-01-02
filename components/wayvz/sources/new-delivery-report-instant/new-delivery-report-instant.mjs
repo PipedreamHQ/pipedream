@@ -17,9 +17,8 @@ export default {
     webhookSecret: {
       type: "string",
       label: "Webhook Secret",
-      description: "The webhook secret WAYVZ issued with your API key. When set, every request is checked against the `X-Wayvz-Signature` header and unsigned or wrong requests are refused. For example `example-webhook-secret` (use your own).",
+      description: "The webhook secret of your WAYVZ account (owners and admins see it in the WAYVZ portal under Webhooks). Every request is checked against the `X-Wayvz-Signature` header, and unsigned or wrong requests are refused. For example `example-webhook-secret` (use your own).",
       secret: true,
-      optional: true,
     },
   },
   methods: {
@@ -39,24 +38,22 @@ export default {
       headers = {}, body, bodyRaw,
     } = event;
 
-    if (this.webhookSecret) {
-      const check = utils.verifySignature({
-        rawBody: bodyRaw ?? (typeof body === "string"
-          ? body
-          : JSON.stringify(body)),
-        header: headers["x-wayvz-signature"],
-        secret: this.webhookSecret,
+    const check = utils.verifySignature({
+      rawBody: bodyRaw ?? (typeof body === "string"
+        ? body
+        : JSON.stringify(body)),
+      header: headers["x-wayvz-signature"],
+      secret: this.webhookSecret,
+    });
+    if (!check.ok) {
+      console.log(`Refused delivery report: ${check.reason}`);
+      this.http.respond({
+        status: 401,
+        body: {
+          error: check.reason,
+        },
       });
-      if (!check.ok) {
-        console.log(`Refused delivery report: ${check.reason}`);
-        this.http.respond({
-          status: 401,
-          body: {
-            error: check.reason,
-          },
-        });
-        return;
-      }
+      return;
     }
 
     this.http.respond({
